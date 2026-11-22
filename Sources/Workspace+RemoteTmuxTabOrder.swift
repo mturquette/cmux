@@ -102,12 +102,21 @@ extension Workspace {
 
 extension Workspace {
     /// Where a file viewer (Markdown or file preview) opened from a tmux mirror pane goes: a tab
-    /// in the pane that holds the mirror's window tabs, as a browser tab does. A split would be
-    /// refused here, because every split in a mirror workspace means tmux `split-window`.
+    /// in the pane that holds the mirror's window tabs, kept in place when tmux reorders its windows.
+    /// A split would be refused here, because every split in a mirror workspace means tmux `split-window`.
     /// Returns nil outside a mirror workspace, so other workspaces keep their placement.
     func remoteTmuxMirrorViewerPane(forSourcePanelId panelId: UUID) -> PaneID? {
         guard isRemoteTmuxMirror else { return nil }
         let containerPanelId = surfaceOwnershipTarget(for: panelId)?.containerPanelID ?? panelId
         return paneId(forPanelId: containerPanelId) ?? bonsplitController.focusedPaneId
+    }
+
+    /// A Markdown viewer asked for as a split (`cmux markdown open`) in a mirror workspace opens as
+    /// a tab beside the window tabs instead, at the requested font size.
+    func remoteTmuxMirrorMarkdownTab(from panelId: UUID, filePath: String, focus: Bool, fontSize: Double?) -> MarkdownPanel? {
+        guard let pane = remoteTmuxMirrorViewerPane(forSourcePanelId: panelId),
+              let panel = newMarkdownSurface(inPane: pane, filePath: filePath, focus: focus) else { return nil }
+        if let fontSize { _ = panel.setFontSize(fontSize) }
+        return panel
     }
 }

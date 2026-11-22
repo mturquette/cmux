@@ -297,8 +297,11 @@ extension RemoteTmuxController {
             mirror.rebuild()
             return false
         }
-        let desired = orderedPanelIds.compactMap { mirror.windowId(forPanel: $0) }
-        guard desired.count == orderedPanelIds.count else { mirror.rebuild(); return false }
+        // A viewer or other non-terminal tab has no tmux window and keeps its place on rebuild,
+        // so only the terminal tabs' order goes to tmux.
+        let windowPanelIds = orderedPanelIds.filter { mirror.workspace?.panels[$0].map { $0 is TerminalPanel } ?? true }
+        let desired = windowPanelIds.compactMap { mirror.windowId(forPanel: $0) }
+        guard desired.count == windowPanelIds.count else { mirror.rebuild(); return false }
         guard desired.count >= 2 else {
             verification?(true)
             return true
