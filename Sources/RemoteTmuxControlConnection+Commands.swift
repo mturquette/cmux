@@ -98,9 +98,15 @@ extension RemoteTmuxControlConnection {
         }
     }
 
+    /// Variables a tmux server copies from the cmux terminal it was started in. Each new pane
+    /// would inherit them, and cmux's Claude wrapper would then post that terminal's notifications
+    /// too, so the attach unsets them for the session's new panes (`set-environment -r`).
+    static let mirrorRemovedEnvironmentKeys = ["CMUX_SURFACE_ID"]
+
     /// Every command a mirror attach sends to set up the session's environment.
     static func mirrorEnvironmentSetupCommands(target: String, pairs: [String: String]) -> [String] {
         mirrorEnvironmentCommands(target: target, pairs: pairs)
+            + mirrorRemovedEnvironmentKeys.map { "set-environment -t \(target) -r \($0)" }
     }
 
     /// Builds the `set-environment -t <target> KEY VALUE` command lines for a
