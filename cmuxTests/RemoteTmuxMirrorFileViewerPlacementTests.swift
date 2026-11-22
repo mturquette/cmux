@@ -25,7 +25,7 @@ import Testing
         let connection: RemoteTmuxControlConnection
         let paneSurfaceID: UUID
 
-        func tearDown() {
+        @MainActor func tearDown() {
             mirror.detachObserver()
             workspace.teardownAllPanels()
         }
