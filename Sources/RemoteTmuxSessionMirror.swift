@@ -159,6 +159,8 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
     /// Per-window renderers, created from each window's first published layout.
     var windowMirrorByWindowId: [Int: RemoteTmuxWindowMirror] = [:]
     private let agentStatusProjector = RemoteTmuxAgentStatusProjector()
+    /// Turn-complete notifications from the pane hooks; replaceable for tests.
+    var agentTurnNotifier = RemoteTmuxAgentTurnNotifier()
     private var pendingExplicitFocusWindowId: Int?
     private var observerToken: UUID?
     private var paneInputForwarder: RemoteTmuxPaneInputForwarder?

@@ -3089,6 +3089,8 @@
 		D57D818EC94C0C5BABDDDF0C /* RemoteTmuxAgentStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEC2BDAFA35356FED02E7288 /* RemoteTmuxAgentStatus.swift */; };
 		621804DA483A796A2872191A /* RemoteTmuxAgentStatusProjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E0FF72B081168595412390F /* RemoteTmuxAgentStatusProjector.swift */; };
 		6F2E1BBFB7E2F084F140F7A7 /* RemoteTmuxAgentStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CAD1205CEE80238E9472FF3 /* RemoteTmuxAgentStatusTests.swift */; };
+		13D1E2FFEF77CDAA4B2E5E15 /* RemoteTmuxAgentTurnNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51D20EFE210659D90C1326A /* RemoteTmuxAgentTurnNotifier.swift */; };
+		449BC6E0C8327C01AA222C32 /* RemoteTmuxAgentTurnNotifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5348E47762C02D8CBFF86BB /* RemoteTmuxAgentTurnNotifierTests.swift */; };
 		0A17C0DE0A17C0DE0A17C002 /* RemoteTmuxAttachOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A17C0DE0A17C0DE0A17C001 /* RemoteTmuxAttachOutcome.swift */; };
 		E3A15591B02F9766A19D62BF /* RemoteTmuxAttachProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6B08C3440526FBE8A2D69E /* RemoteTmuxAttachProgressTests.swift */; };
 		740600000000000000000011 /* RemoteTmuxAttachWindowTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 740600000000000000000010 /* RemoteTmuxAttachWindowTarget.swift */; };
@@ -7777,6 +7779,8 @@
 		CEC2BDAFA35356FED02E7288 /* RemoteTmuxAgentStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxAgentStatus.swift; sourceTree = "<group>"; };
 		2E0FF72B081168595412390F /* RemoteTmuxAgentStatusProjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxAgentStatusProjector.swift; sourceTree = "<group>"; };
 		8CAD1205CEE80238E9472FF3 /* RemoteTmuxAgentStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxAgentStatusTests.swift"; sourceTree = "<group>"; };
+		B51D20EFE210659D90C1326A /* RemoteTmuxAgentTurnNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxAgentTurnNotifier.swift; sourceTree = "<group>"; };
+		E5348E47762C02D8CBFF86BB /* RemoteTmuxAgentTurnNotifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxAgentTurnNotifierTests.swift"; sourceTree = "<group>"; };
 		0A17C0DE0A17C0DE0A17C001 /* RemoteTmuxAttachOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxAttachOutcome.swift; sourceTree = "<group>"; };
 		CB6B08C3440526FBE8A2D69E /* RemoteTmuxAttachProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxAttachProgressTests.swift"; sourceTree = "<group>"; };
 		740600000000000000000010 /* RemoteTmuxAttachWindowTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxAttachWindowTarget.swift; sourceTree = "<group>"; };
@@ -12702,6 +12706,7 @@
 				D4D9700C7689786CCDB82CAE /* TerminalController+AgentMessageClaim.swift */,
 				17A22999A4C0E113B255C2E7 /* NotificationsPopoverView.swift */,
 				067ED4C318664E11B67921F3 /* AppDelegate+NotificationsPopoverDigits.swift */,
+				B51D20EFE210659D90C1326A /* RemoteTmuxAgentTurnNotifier.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -14356,6 +14361,7 @@
 				2E93DBA33C7287FE3D7FA1BB /* NotificationPopoverRowLayoutTests.swift */,
 				C0C7EE23B232921D28CA56FD /* NotificationsPopoverDrawnRowsTests.swift */,
 				9A7B328A8031722C38545CA7 /* SafariCookieImportTests.swift */,
+				E5348E47762C02D8CBFF86BB /* RemoteTmuxAgentTurnNotifierTests.swift */,
 			);
 			path = cmuxTests;
 			sourceTree = "<group>";
@@ -16808,6 +16814,7 @@
 				8ABC3B4ED4D3670DB3D1710E /* RemoteTmuxAgentHookInstaller.swift in Sources */,
 				D57D818EC94C0C5BABDDDF0C /* RemoteTmuxAgentStatus.swift in Sources */,
 				621804DA483A796A2872191A /* RemoteTmuxAgentStatusProjector.swift in Sources */,
+				13D1E2FFEF77CDAA4B2E5E15 /* RemoteTmuxAgentTurnNotifier.swift in Sources */,
 				0A17C0DE0A17C0DE0A17C002 /* RemoteTmuxAttachOutcome.swift in Sources */,
 				740600000000000000000011 /* RemoteTmuxAttachWindowTarget.swift in Sources */,
 				9C988B800BBFB3CFFD46E611 /* RemoteTmuxCommandResult.swift in Sources */,
@@ -19307,6 +19314,7 @@
 				DC72F9033CB70D1AE85CED63 /* RemoteTerminalFilePreviewLoaderTests.swift in Sources */,
 				EB3A6A1EDBC9578986E578DD /* RemoteTmuxAgentProjectionTests.swift in Sources */,
 				6F2E1BBFB7E2F084F140F7A7 /* RemoteTmuxAgentStatusTests.swift in Sources */,
+				449BC6E0C8327C01AA222C32 /* RemoteTmuxAgentTurnNotifierTests.swift in Sources */,
 				E3A15591B02F9766A19D62BF /* RemoteTmuxAttachProgressTests.swift in Sources */,
 				0A17C0DE0A17C0DE0A17C004 /* RemoteTmuxAuthTests.swift in Sources */,
 				B8E2A4C1D5F3096871A2B4A1 /* RemoteTmuxBonsplitImpositionRenderTests.swift in Sources */,
