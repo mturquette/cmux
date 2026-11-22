@@ -190,6 +190,21 @@ import Testing
         #expect(recorder.terminal.map(\.body) == ["Claude needs your permission to use Bash"])
     }
 
+    // tmux's once-a-second check can catch working between the prompt's OSC and the blocked report.
+    @Test func aPermissionPromptSurvivesAWorkingReportBeforeBlocked() throws {
+        let recorder = Recorder()
+        let notifier = recorder.notifier()
+        try observe(notifier, "working")
+        try observe(notifier, "idle")
+        recorder.advance(30)
+        osc(notifier, body: "Claude needs your permission to use Bash")
+        recorder.advance(1)
+        try observe(notifier, "working")
+        recorder.advance(1)
+        try observe(notifier, "blocked")
+        #expect(recorder.terminal.map(\.body) == ["Claude needs your permission to use Bash"])
+    }
+
     @Test func aDroppedReminderIsNotDeliveredWhenTheNextTurnStartsLater() throws {
         let recorder = Recorder()
         let notifier = recorder.notifier()

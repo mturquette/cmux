@@ -88,7 +88,7 @@ extension RemoteTmuxControlConnection {
         else { return }
         var pairs = mirrorEnvironment
         pairs[Self.mirrorMarkerEnvironmentKey] = "1"
-        let commands = Self.mirrorEnvironmentCommands(target: target, pairs: pairs)
+        let commands = Self.mirrorEnvironmentSetupCommands(target: target, pairs: pairs)
         if !commands.isEmpty {
             _ = sendBatchInternal(commands, kinds: commands.map { _ in .other })
         }
@@ -96,6 +96,11 @@ extension RemoteTmuxControlConnection {
         if let command = RemoteTmuxAgentHookInstaller.installCommand(sessionTarget: installTarget) {
             send(command)
         }
+    }
+
+    /// Every command a mirror attach sends to set up the session's environment.
+    static func mirrorEnvironmentSetupCommands(target: String, pairs: [String: String]) -> [String] {
+        mirrorEnvironmentCommands(target: target, pairs: pairs)
     }
 
     /// Builds the `set-environment -t <target> KEY VALUE` command lines for a

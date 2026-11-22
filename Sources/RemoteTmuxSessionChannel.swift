@@ -348,7 +348,7 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
         else { return }
         var pairs = mirrorEnvironment
         pairs[RemoteTmuxControlConnection.mirrorMarkerEnvironmentKey] = "1"
-        for command in RemoteTmuxControlConnection.mirrorEnvironmentCommands(target: target, pairs: pairs) {
+        for command in RemoteTmuxControlConnection.mirrorEnvironmentSetupCommands(target: target, pairs: pairs) {
             guard underlying.send(command) else { return }
         }
         let installTarget = scopedSessionId.map { "$\($0)" } ?? scopedSessionName

@@ -144,6 +144,9 @@ import Testing
         #expect(pushes.contains(
             "set-environment -t 'work' CMUX_WORKSPACE_ID '11111111-2222-3333-4444-555555555555'"
         ))
+        // A local tmux server started from a cmux terminal copies that terminal's surface id into
+        // every new pane, and cmux's Claude wrapper would then also notify that old terminal.
+        #expect(pushes.contains("set-environment -t 'work' -r CMUX_SURFACE_ID"))
         // Session scope is the point of the fix: `-g` values are invisible to
         // the session-scoped `show-environment` the shell integration runs.
         #expect(pushes.allSatisfy { !$0.contains(" -g ") })
