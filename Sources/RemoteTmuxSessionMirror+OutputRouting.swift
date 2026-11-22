@@ -253,7 +253,7 @@ extension RemoteTmuxSessionMirror {
               let workspaceId = mirroredWorkspaceId else { return }
         let surfaceId = windowIdContaining(pane: paneId)
             .flatMap { windowMirrorByWindowId[$0]?.panel(forPane: paneId)?.id }
-        Self.paneNotificationIngress.submit(GhosttyDesktopNotificationRequest(
+        agentTurnNotifier.terminalNotification(paneId: paneId, GhosttyDesktopNotificationRequest(
             tabId: workspaceId,
             surfaceId: surfaceId,
             // No hook directory: the emitting process runs on the remote host,
