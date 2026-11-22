@@ -192,7 +192,8 @@ import Testing
 
         #expect(recorder.notices.count == 1)
         #expect(recorder.notices.first?.workspaceID == workspace.id)
-        #expect(recorder.notices.first.map { workspace.panels[$0.surfaceID] != nil } == true)
+        // The pane's own surface, the one an OSC notification from the pane is attributed to.
+        #expect(recorder.notices.first?.surfaceID == mirror.windowMirrorByWindowId[1]?.panel(forPane: 7)?.id)
         #expect(recorder.terminal.isEmpty)
     }
 }
