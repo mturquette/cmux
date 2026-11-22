@@ -205,7 +205,7 @@ import Testing
         #expect(recorder.terminal.map(\.body) == ["Claude needs your permission to use Bash"])
     }
 
-    @Test func aDroppedReminderIsNotDeliveredWhenTheNextTurnStartsLater() throws {
+    @Test func aDroppedReminderIsNotDeliveredWhenTheNextTurnStartsOrBlocksLater() throws {
         let recorder = Recorder()
         let notifier = recorder.notifier()
         try observe(notifier, "working")
@@ -214,6 +214,8 @@ import Testing
         osc(notifier)
         recorder.advance(40)
         try observe(notifier, "working")
+        recorder.advance(1)
+        try observe(notifier, "blocked")
         #expect(recorder.terminal.isEmpty)
     }
 
