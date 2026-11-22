@@ -2276,4 +2276,93 @@ import Testing
         #expect(sessionMirror.pendingPaneSeedTotalByteCount == 0)
     }
 
+
+    // MARK: - tmux passthrough envelopes are unwrapped before the notification filter
+    //
+    // Claude Code inside tmux wraps its OSC 777 as `ESC P tmux; … ESC \` with every inner ESC
+    // doubled, and a control-mode client gets the envelope raw in `%output`. The mirror unwraps it
+    // first, so the notification filter strips and reports it like a bare OSC 777.
+
+    private struct PassthroughMirror {
+        let fixture: Fixture
+        let manager: TabManager
+        let sessionMirror: RemoteTmuxSessionMirror
+
+        @MainActor func close() {
+            sessionMirror.detachObserver()
+            fixture.close()
+        }
+    }
+
+    /// A session mirror whose pane 7 holds a pending seed, so routed live bytes stay
+    /// readable in `pendingPaneSeedLiveOutput` instead of reaching the surface.
+    private func passthroughMirror() throws -> PassthroughMirror {
+        let fixture = attachedConnection()
+        fixture.connection.windowsByID[1] = RemoteTmuxWindow(
+            id: 1, width: 80, height: 24,
+            layout: RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: 0, content: .pane(7))
+        )
+        fixture.connection.windowOrder = [1]
+        fixture.connection.recordPublishedPaneOwnership(windowId: 1, paneIds: [7])
+        let manager = TabManager(autoWelcomeIfNeeded: false)
+        let workspace = try #require(manager.selectedWorkspace)
+        workspace.isRemoteTmuxMirror = true
+        let sessionMirror = RemoteTmuxSessionMirror(
+            host: fixture.connection.host, sessionName: "work", connection: fixture.connection,
+            tabManager: manager, workspace: workspace
+        )
+        publishLaggingPaneGrid(on: fixture.connection, windowId: 1, paneIds: [7])
+        sessionMirror.routeSeed(
+            paneId: 7,
+            seed: RemoteTmuxPaneSeed(
+                kind: .fullHistory, discardedOutput: [], snapshot: Data("1234".utf8),
+                catchUpOutput: [], state: Data()
+            )
+        )
+        try #require(sessionMirror.pendingPaneSeedBytes[7] != nil)
+        return PassthroughMirror(fixture: fixture, manager: manager, sessionMirror: sessionMirror)
+    }
+
+    @Test func aWrappedNotificationSplitAcrossOutputChunksIsUnwrappedAndIntercepted() throws {
+        let mirror = try passthroughMirror()
+        defer { mirror.close() }
+        let bytes = Array("ok \u{1b}Ptmux;\u{1b}\u{1b}]777;notify;Claude Code;done\u{07}\u{1b}\\$ ".utf8)
+        // Cut between the two ESCs of the doubled pair that opens the wrapped OSC.
+        let cut = 11
+        #expect(bytes[cut - 1] == 0x1b && bytes[cut] == 0x1b)
+
+        mirror.sessionMirror.routeOutput(paneId: 7, data: Data(bytes[..<cut]))
+        mirror.sessionMirror.routeOutput(paneId: 7, data: Data(bytes[cut...]))
+
+        // No envelope and no OSC 777 left: unwrapped first, then taken by the notification filter.
+        let routed = (mirror.sessionMirror.pendingPaneSeedLiveOutput[7] ?? []).reduce(Data(), +)
+        #expect(routed == Data("ok $ ".utf8))
+    }
+
+    @Test func aDroppedConnectionForgetsAnUnfinishedEnvelope() throws {
+        let mirror = try passthroughMirror()
+        defer { mirror.close() }
+        mirror.sessionMirror.routeOutput(paneId: 7, data: Data("\u{1b}Ptmux;\u{1b}\u{1b}]0;ti".utf8))
+        #expect(mirror.sessionMirror.passthroughUnwrappers[7] != nil)
+
+        mirror.fixture.connection.stop()
+
+        #expect(mirror.sessionMirror.passthroughUnwrappers.isEmpty)
+    }
+
+    @Test func aPaneTmuxNoLongerReportsDropsItsUnwrapper() throws {
+        let mirror = try passthroughMirror()
+        defer { mirror.close() }
+        mirror.sessionMirror.routeOutput(paneId: 7, data: Data("\u{1b}Ptmux;".utf8))
+        #expect(mirror.sessionMirror.passthroughUnwrappers[7] != nil)
+
+        mirror.fixture.connection.windowsByID[1] = RemoteTmuxWindow(
+            id: 1, width: 80, height: 24,
+            layout: RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: 0, content: .pane(8))
+        )
+        mirror.fixture.connection.recordPublishedPaneOwnership(windowId: 1, paneIds: [8])
+        mirror.sessionMirror.rebuild()
+
+        #expect(mirror.sessionMirror.passthroughUnwrappers[7] == nil)
+    }
 }
