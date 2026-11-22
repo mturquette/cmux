@@ -17,9 +17,14 @@ import Foundation
 /// channel, so one turn can bring both the hook's report and an OSC
 /// notification, in either order: the hook's tmux subscription can trail
 /// `%output` by up to a second. So, per pane, while the hook reports a status:
-/// - an OSC notification that arrives after the turn ended, while the pane is
-///   still idle, is dropped (this includes Claude's later "waiting for your
-///   input" reminder for the same turn);
+/// - an OSC notification that arrives within ``finishedWindow`` after the turn
+///   ended, while the pane is still idle, is held back (this covers Claude's
+///   "waiting for your input" reminder, sent after about 60 seconds). If the
+///   hook then reports blocked within ``oscOverlap``, the notification was the
+///   next turn's permission prompt, printed before the hook's report, and is
+///   delivered; otherwise it is dropped. After the window, a
+///   status left at idle (a killed agent, or Codex, which has no SessionEnd
+///   hook) no longer holds anything back;
 /// - a turn end that comes at most ``oscOverlap`` after an OSC notification
 ///   posts nothing, because that notification already announced it.
 /// A pane without a hook status passes every OSC notification through.
@@ -37,10 +42,14 @@ final class RemoteTmuxAgentTurnNotifier {
 
     /// How long an OSC notification stands in for a turn end that follows it.
     static let oscOverlap: Duration = .seconds(3)
+    /// How long after a turn ends an OSC notification from the pane is held back.
+    static let finishedWindow: Duration = .seconds(120)
 
     private var stateByPane: [Int: RemoteTmuxAgentStatus.State] = [:]
-    /// Panes whose current idle spell began with a turn end.
-    private var finishedPanes: Set<Int> = []
+    /// When each pane's current idle spell began with a turn end.
+    private var turnEndedAt: [Int: ContinuousClock.Instant] = [:]
+    /// The last OSC notification held back per pane, and when it arrived.
+    private var heldBack: [Int: (request: GhosttyDesktopNotificationRequest, at: ContinuousClock.Instant)] = [:]
     private var lastTerminalNotificationAt: [Int: ContinuousClock.Instant] = [:]
     /// Monotonic, and it keeps counting while the Mac sleeps.
     private let now: () -> ContinuousClock.Instant
@@ -72,11 +81,19 @@ final class RemoteTmuxAgentTurnNotifier {
         }
         stateByPane[paneId] = status.state
         guard status.state == .idle else {
-            finishedPanes.remove(paneId)
+            turnEndedAt[paneId] = nil
+            // Only a permission prompt prints a notification at the start of a turn; tmux may
+            // report working and blocked as one blocked update.
+            if let held = heldBack.removeValue(forKey: paneId), status.state == .blocked,
+               now() - held.at <= Self.oscOverlap {
+                lastTerminalNotificationAt[paneId] = held.at
+                deliverTerminal(held.request)
+            }
             return
         }
         guard previous == .working || previous == .blocked else { return }
-        finishedPanes.insert(paneId)
+        turnEndedAt[paneId] = now()
+        heldBack[paneId] = nil
         if let last = lastTerminalNotificationAt[paneId],
            now() - last <= Self.oscOverlap {
             return
@@ -88,7 +105,10 @@ final class RemoteTmuxAgentTurnNotifier {
     /// An OSC 9/777 notification printed in `paneId`.
     func terminalNotification(paneId: Int, _ request: GhosttyDesktopNotificationRequest) {
         if stateByPane[paneId] != nil {
-            if stateByPane[paneId] == .idle, finishedPanes.contains(paneId) { return }
+            if stateByPane[paneId] == .idle, let ended = turnEndedAt[paneId], now() - ended <= Self.finishedWindow {
+                heldBack[paneId] = (request, now())
+                return
+            }
             lastTerminalNotificationAt[paneId] = now()
         }
         deliverTerminal(request)
@@ -97,7 +117,8 @@ final class RemoteTmuxAgentTurnNotifier {
     /// Forgets every pane, as when the connection drops.
     func reset() {
         stateByPane.removeAll()
-        finishedPanes.removeAll()
+        turnEndedAt.removeAll()
+        heldBack.removeAll()
         lastTerminalNotificationAt.removeAll()
     }
 
@@ -110,7 +131,8 @@ final class RemoteTmuxAgentTurnNotifier {
 
     private func forget(_ paneId: Int) {
         stateByPane[paneId] = nil
-        finishedPanes.remove(paneId)
+        turnEndedAt[paneId] = nil
+        heldBack[paneId] = nil
         lastTerminalNotificationAt[paneId] = nil
     }
 
