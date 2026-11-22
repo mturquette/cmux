@@ -9,45 +9,79 @@ import Testing
 @testable import cmux
 #endif
 
-/// Opening a file viewer (Markdown or file preview) from a tmux mirror pane, by Command-click or
-/// `cmux markdown open`.
+/// Opening a file viewer (Markdown or file preview) from a tmux mirror pane: by Command-click,
+/// `cmux markdown open`, or a file dropped on the edge of the pane.
 ///
 /// A mirror workspace refuses every local split and sends tmux a `split-window` instead, so the
 /// viewer's split used to leave a new tmux pane with a bare shell behind and show no viewer. The
-/// viewer now opens as a tab beside the mirror's window tabs, where browser tabs already open,
-/// and a programmatic split never reaches tmux.
+/// viewer now opens as a tab beside the mirror's window tabs, a programmatic split never reaches
+/// tmux, and dragging the window tabs into a new order still reaches tmux with a viewer tab open.
 @MainActor
 @Suite(.serialized) struct RemoteTmuxMirrorFileViewerPlacementTests {
-    private struct Mirrored {
+    @MainActor private struct Mirrored {
         let manager: TabManager
         let workspace: Workspace
         let mirror: RemoteTmuxSessionMirror
         let connection: RemoteTmuxControlConnection
-        let paneSurfaceID: UUID
+        let writer: RemoteTmuxControlPipeWriter
+        let pipe: Pipe
+        let controllerKey: String
 
-        @MainActor func tearDown() {
+        func paneSurfaceID(_ pane: Int) throws -> UUID {
+            try #require(mirror.controlSurfaceIdByPane[pane])
+        }
+
+        func windowPanelID(_ window: Int) throws -> UUID {
+            try #require(mirror.panelIdByWindow[window])
+        }
+
+        /// Commands the connection has sent and is waiting on.
+        var pendingCommandCount: Int { connection.pendingCommandKindsForTesting.count }
+
+        func tearDown() {
+            AppDelegate.shared?.remoteTmuxController.sessionMirrors[controllerKey] = nil
             mirror.detachObserver()
             workspace.teardownAllPanels()
+            connection.stop()
+            writer.close()
+            try? pipe.fileHandleForReading.close()
         }
     }
 
-    private func mirrored() throws -> Mirrored {
+    /// A mirror of session "work" over a connected control stream, with one tmux window per
+    /// entry in `windows` (window id to its single pane id). The app's controller knows the
+    /// mirror, so a split the workspace routes to tmux is really sent.
+    private func mirrored(windows: [(window: Int, pane: Int)] = [(1, 7)]) throws -> Mirrored {
+        let appDelegate = try #require(AppDelegate.shared)
         let manager = TabManager()
         let workspace = manager.addWorkspace(select: false, autoWelcomeIfNeeded: false)
         workspace.isRemoteTmuxMirror = true
-        let host = RemoteTmuxHost(destination: "user@viewer.test")
+        let host = RemoteTmuxHost(destination: "user@viewer-\(UUID().uuidString).test")
         let connection = RemoteTmuxControlConnection(host: host, sessionName: "work")
-        let layout = RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: 0, content: .pane(7))
-        connection.windowsByID[1] = RemoteTmuxWindow(id: 1, width: 80, height: 24, layout: layout)
-        connection.windowOrder = [1]
-        connection.publishedWindowIdByPane = [7: 1]
+        let pipe = Pipe()
+        let writer = RemoteTmuxControlPipeWriter(
+            handle: pipe.fileHandleForWriting, label: "mirror-file-viewer-test",
+            maxPendingBytes: 1 << 16, onFailure: {}
+        )
+        connection.installStdinWriterForTesting(writer)
+        connection.handleMessageForTesting(.enter)
+        for commandNumber in 0...2 { // the handshake, the window list, the window-order subscription
+            connection.handleMessageForTesting(.commandResult(commandNumber: commandNumber, lines: [], isError: false))
+        }
+        for (window, pane) in windows {
+            let layout = RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: 0, content: .pane(pane))
+            connection.windowsByID[window] = RemoteTmuxWindow(id: window, width: 80, height: 24, layout: layout)
+            connection.publishedWindowIdByPane[pane] = window
+        }
+        connection.windowOrder = windows.map(\.window)
         let mirror = RemoteTmuxSessionMirror(
             host: host, sessionName: "work", connection: connection, tabManager: manager, workspace: workspace
         )
-        let paneSurfaceID = try #require(mirror.controlSurfaceIdByPane[7])
+        let key = RemoteTmuxController.connectionKey(host: host, sessionName: "work")
+        appDelegate.remoteTmuxController.sessionMirrors[key] = mirror
         return Mirrored(
             manager: manager, workspace: workspace, mirror: mirror, connection: connection,
-            paneSurfaceID: paneSurfaceID
+            writer: writer, pipe: pipe, controllerKey: key
         )
     }
 
@@ -58,6 +92,15 @@ import Testing
         return url.path
     }
 
+    private func textFile() throws -> String {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux-viewer-\(UUID().uuidString).txt")
+        try "notes\n".write(to: url, atomically: true, encoding: .utf8)
+        return url.path
+    }
+
+    // MARK: - Command-click
+
     @Test func aMarkdownLinkFromAMirrorPaneOpensAsATabBesideTheWindowTabs() throws {
         let mirrored = try mirrored()
         defer { mirrored.tearDown() }
@@ -67,7 +110,7 @@ import Testing
         let path = try markdownFile()
         defer { try? FileManager.default.removeItem(atPath: path) }
 
-        let viewer = workspace.openOrFocusMarkdownSplit(from: mirrored.paneSurfaceID, filePath: path)
+        let viewer = workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: path)
 
         let opened = try #require(viewer)
         #expect(workspace.paneId(forPanelId: opened.id) == windowTabPane)
@@ -83,29 +126,83 @@ import Testing
         let path = try markdownFile()
         defer { try? FileManager.default.removeItem(atPath: path) }
 
-        let preview = workspace.openOrFocusFilePreviewSplit(from: mirrored.paneSurfaceID, filePath: path)
+        let preview = workspace.openOrFocusFilePreviewSplit(from: try mirrored.paneSurfaceID(7), filePath: path)
 
         let opened = try #require(preview)
         #expect(workspace.paneId(forPanelId: opened.id) == windowTabPane)
         #expect(workspace.bonsplitController.allPaneIds.count == panesBefore)
     }
 
-    // A split that carries a non-terminal tab (here a Markdown viewer) is refused in a mirror
-    // workspace without asking tmux for a split-window, so a failed open leaves no pane behind.
+    // MARK: - `cmux markdown open` and file drops (review F17)
+
+    // `markdown.open` calls `newMarkdownSplit` with a direction and font size of its own.
+    @Test func markdownOpenInAMirrorWorkspaceOpensATabWithTheRequestedFontSize() throws {
+        let mirrored = try mirrored()
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let windowTabPane = try #require(workspace.bonsplitController.allPaneIds.first)
+        let panesBefore = workspace.bonsplitController.allPaneIds.count
+        let commandsBefore = mirrored.pendingCommandCount
+        let path = try markdownFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+
+        let viewer = workspace.newMarkdownSplit(
+            from: try mirrored.paneSurfaceID(7), orientation: .vertical, insertFirst: true,
+            filePath: path, focus: false, fontSize: 21
+        )
+
+        let opened = try #require(viewer)
+        #expect(workspace.paneId(forPanelId: opened.id) == windowTabPane)
+        #expect(opened.fontSize == 21)
+        #expect(workspace.bonsplitController.allPaneIds.count == panesBefore)
+        #expect(mirrored.pendingCommandCount == commandsBefore)
+    }
+
+    @Test(arguments: [true, false])
+    func aFileDroppedOnTheEdgeOfAMirrorPaneOpensAsATab(markdown: Bool) throws {
+        let mirrored = try mirrored()
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let windowTabPane = try #require(workspace.bonsplitController.allPaneIds.first)
+        let panesBefore = workspace.bonsplitController.allPaneIds.count
+        let commandsBefore = mirrored.pendingCommandCount
+        let path = try markdown ? markdownFile() : textFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let panelsBefore = Set(workspace.panels.keys)
+
+        let opened = workspace.handleFilePreviewDrop(
+            entry: FilePreviewDragEntry(filePath: path, displayTitle: (path as NSString).lastPathComponent),
+            destination: .split(targetPane: windowTabPane, orientation: .horizontal, insertFirst: false)
+        )
+
+        #expect(opened)
+        let newPanels = Set(workspace.panels.keys).subtracting(panelsBefore)
+        #expect(newPanels.count == 1)
+        #expect(newPanels.allSatisfy { workspace.paneId(forPanelId: $0) == windowTabPane })
+        #expect(workspace.bonsplitController.allPaneIds.count == panesBefore)
+        #expect(mirrored.pendingCommandCount == commandsBefore)
+    }
+
+    // MARK: - Splits
+
+    // A programmatic split from a real caller (a terminal split that carries a session's input,
+    // as a session drop or an agent fork makes) is refused without a tmux split-window, so it
+    // leaves no pane with a bare shell behind.
     @Test func aProgrammaticSplitInAMirrorWorkspaceNeverReachesTmux() throws {
         let mirrored = try mirrored()
         defer { mirrored.tearDown() }
         let workspace = mirrored.workspace
         let pane = try #require(workspace.bonsplitController.allPaneIds.first)
-        var routed: [UUID] = []
-        workspace.remoteTmuxTabSplitRoute = { panelId, _ in routed.append(panelId); return true }
+        let commandsBefore = mirrored.pendingCommandCount
 
-        workspace.isProgrammaticSplit = true
-        let allowed = workspace.splitTabBar(workspace.bonsplitController, shouldSplitPane: pane, orientation: .horizontal)
-        workspace.isProgrammaticSplit = false
+        let panel = workspace.splitPaneWithNewTerminal(
+            targetPane: pane, orientation: .horizontal, insertFirst: false,
+            workingDirectory: nil, initialInput: "echo resumed\n"
+        )
 
-        #expect(!allowed)
-        #expect(routed.isEmpty)
+        #expect(panel == nil)
+        #expect(workspace.bonsplitController.allPaneIds.count == 1)
+        #expect(mirrored.pendingCommandCount == commandsBefore)
     }
 
     // The split button in a mirror workspace still becomes a tmux split-window.
@@ -114,12 +211,32 @@ import Testing
         defer { mirrored.tearDown() }
         let workspace = mirrored.workspace
         let pane = try #require(workspace.bonsplitController.allPaneIds.first)
-        var routed: [UUID] = []
-        workspace.remoteTmuxTabSplitRoute = { panelId, _ in routed.append(panelId); return true }
+        let commandsBefore = mirrored.pendingCommandCount
 
         let allowed = workspace.splitTabBar(workspace.bonsplitController, shouldSplitPane: pane, orientation: .horizontal)
 
         #expect(!allowed)
-        #expect(routed.count == 1)
+        #expect(mirrored.pendingCommandCount > commandsBefore)
+    }
+
+    // MARK: - Reordering window tabs with a viewer tab open (review F18)
+
+    @Test func reorderingWindowTabsAroundAViewerTabReachesTmux() throws {
+        let mirrored = try mirrored(windows: [(1, 7), (2, 8)])
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let path = try markdownFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let viewer = try #require(workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: path))
+        let first = try mirrored.windowPanelID(1)
+        let second = try mirrored.windowPanelID(2)
+        let controller = try #require(AppDelegate.shared).remoteTmuxController
+
+        let accepted = controller.handleMirrorWindowsReordered(
+            workspaceId: workspace.id, orderedPanelIds: [second, viewer.id, first]
+        )
+
+        #expect(accepted)
+        #expect(mirrored.connection.windowOrder == [2, 1])
     }
 }
