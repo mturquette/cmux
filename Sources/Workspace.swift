@@ -7132,6 +7132,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
     weak var remoteTmuxSessionMirror: RemoteTmuxSessionMirror?
     /// Bound action for this mirror's outbound window-order mutation boundary.
     var remoteTmuxWindowOrderSync: (([UUID], ((Bool) -> Void)?) -> Bool)?
+    var remoteTmuxTabSplitRoute: ((UUID, Bool) -> Bool)? // Replaces the controller's tmux split route (tests).
 
     /// Per-window multi-pane renderers, keyed by mirrored window-tab panel id.
     private(set) var remoteTmuxWindowMirrors: [UUID: RemoteTmuxWindowMirror] = [:]
@@ -15036,14 +15037,13 @@ extension Workspace: BonsplitDelegate {
 
     func splitTabBar(_ controller: BonsplitController, shouldSplitPane pane: PaneID, orientation: SplitOrientation) -> Bool {
         guard !isRetiredFromOwningTabManager else { return false }
-        // In a remote tmux mirror, split means tmux `split-window`; always veto
-        // local splits so the mirror never gains an orphan pane.
+        // In a remote tmux mirror, split means tmux `split-window`; always veto local splits.
         guard isRemoteTmuxMirror else {
             return admitsBonsplitUISplit(of: pane, orientation: orientation)
         }
         if let tabId = bonsplitController.selectedTab(inPane: pane)?.id,
            let panelId = panelIdFromSurfaceId(tabId) {
-            let accepted = AppDelegate.shared?.remoteTmuxController.handleMirrorTabSplitRequested(workspaceId: id, panelId: panelId, vertical: orientation == .vertical, focusIntent: .focusCreatedPane) ?? false
+            let accepted = remoteTmuxTabSplitRoute?(panelId, orientation == .vertical) ?? AppDelegate.shared?.remoteTmuxController.handleMirrorTabSplitRequested(workspaceId: id, panelId: panelId, vertical: orientation == .vertical, focusIntent: .focusCreatedPane) ?? false
             // tmux owns this split, so `didSplitPane` never runs for it.
             if accepted { ProductAnalytics.app.featureUsed(.split) }
         }
