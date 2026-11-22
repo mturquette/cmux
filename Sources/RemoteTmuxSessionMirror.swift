@@ -236,8 +236,9 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
             onSessionChanged: { [weak self] oldName, newName in
                 self?.handleSessionNameChanged(oldName: oldName, newName: newName)
             },
-            onPaneAgent: { [weak self] _, _ in
+            onPaneAgent: { [weak self] paneId, _ in
                 self?.refreshAgentStatus()
+                self?.observeAgentTurn(paneId: paneId)
             },
             onTopologyChanged: { [weak self] in
                 self?.rebuild()
@@ -437,6 +438,7 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
         // Drop cached directories for panes tmux no longer reports, so the cache
         // stays bounded across window/pane churn (tmux pane ids never recur).
         cwdByPane = cwdByPane.filter { livePanes.contains($0.key) }
+        agentTurnNotifier.retain(panes: livePanes)
         titleFilters = titleFilters.filter { livePanes.contains($0.key) }
         passthroughUnwrappers = passthroughUnwrappers.filter { livePanes.contains($0.key) }
         reconcilePendingPaneSeedDeliveries(keeping: Set(windowIdByPane.keys))
@@ -545,6 +547,7 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
     }
 
     private func clearAgentStatus() {
+        agentTurnNotifier.reset()
         guard let workspace else { return }
         agentStatusProjector.reconcile(statuses: [:], panelByPane: [:], workspace: workspace)
     }
