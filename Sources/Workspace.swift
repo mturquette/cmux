@@ -10570,7 +10570,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
             }
         }
 
-        if let targetPane = preferredRightSideTargetPane(fromPanelId: panelId) {
+        if let targetPane = remoteTmuxMirrorViewerPane(forSourcePanelId: panelId) ?? preferredRightSideTargetPane(fromPanelId: panelId) {
             return newMarkdownSurface(inPane: targetPane, filePath: filePath, focus: true)
         }
 
@@ -10899,7 +10899,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
             }
         }
 
-        if let targetPane = preferredRightSideTargetPane(fromPanelId: panelId) {
+        if let targetPane = remoteTmuxMirrorViewerPane(forSourcePanelId: panelId) ?? preferredRightSideTargetPane(fromPanelId: panelId) {
             return newFilePreviewSurface(inPane: targetPane, filePath: filePath, focus: true)
         }
 
@@ -15037,10 +15037,10 @@ extension Workspace: BonsplitDelegate {
 
     func splitTabBar(_ controller: BonsplitController, shouldSplitPane pane: PaneID, orientation: SplitOrientation) -> Bool {
         guard !isRetiredFromOwningTabManager else { return false }
-        // In a remote tmux mirror, split means tmux `split-window`; always veto local splits.
-        guard isRemoteTmuxMirror else {
-            return admitsBonsplitUISplit(of: pane, orientation: orientation)
-        }
+        guard isRemoteTmuxMirror else { return admitsBonsplitUISplit(of: pane, orientation: orientation) }
+        // In a mirror a split means tmux `split-window`. Terminal splits reach tmux before Bonsplit, so
+        // a programmatic one here carries another kind of tab: refuse it rather than orphan a shell pane.
+        guard !isProgrammaticSplit else { return false }
         if let tabId = bonsplitController.selectedTab(inPane: pane)?.id,
            let panelId = panelIdFromSurfaceId(tabId) {
             let accepted = remoteTmuxTabSplitRoute?(panelId, orientation == .vertical) ?? AppDelegate.shared?.remoteTmuxController.handleMirrorTabSplitRequested(workspaceId: id, panelId: panelId, vertical: orientation == .vertical, focusIntent: .focusCreatedPane) ?? false
