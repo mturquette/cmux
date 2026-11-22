@@ -82,10 +82,11 @@ final class RemoteTmuxAgentTurnNotifier {
         stateByPane[paneId] = status.state
         guard status.state == .idle else {
             turnEndedAt[paneId] = nil
-            // Only a permission prompt prints a notification at the start of a turn; tmux may
-            // report working and blocked as one blocked update.
-            if let held = heldBack.removeValue(forKey: paneId), status.state == .blocked,
-               now() - held.at <= Self.oscOverlap {
+            // Only a permission prompt prints a notification at the start of a turn. tmux may
+            // report working and blocked as one blocked update, or catch working in between,
+            // so the held notification waits through working for blocked.
+            guard status.state == .blocked, let held = heldBack.removeValue(forKey: paneId) else { return }
+            if now() - held.at <= Self.oscOverlap {
                 lastTerminalNotificationAt[paneId] = held.at
                 deliverTerminal(held.request)
             }
