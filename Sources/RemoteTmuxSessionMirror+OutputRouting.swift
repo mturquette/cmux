@@ -10,10 +10,15 @@ extension RemoteTmuxSessionMirror {
     static let paneNotificationIngress = GhosttyDesktopNotificationIngress()
 
     func routeOutput(paneId: Int, data: Data) {
+        // Unwrap `ESC P tmux; … ESC \` passthrough first: the mirror is the outer
+        // terminal the wrapped sequence (Claude Code's OSC 777) was meant for.
+        var unwrapper = passthroughUnwrappers[paneId] ?? RemoteTmuxPassthroughUnwrapper()
+        let unwrapped = unwrapper.unwrap(data)
+        passthroughUnwrappers[paneId] = unwrapper
         // Strip the screen/tmux `ESC k <title> ST` window-title escape that a remote
         // shell (TERM=screen*/tmux*) emits. Per-pane state survives chunk splits.
         var filter = titleFilters[paneId] ?? RemoteTmuxScreenTitleFilter()
-        let cleaned = filter.filter(data)
+        let cleaned = filter.filter(unwrapped)
         titleFilters[paneId] = filter
         // Intercept OSC 777/9 desktop-notification escapes (issue #833): the
         // mirror surface has no local process TTY to attribute them by, so the
@@ -30,6 +35,7 @@ extension RemoteTmuxSessionMirror {
     /// Applies an authoritative snapshot independently from the logical live
     /// escape stream, then catches that stream up across the capture boundary.
     func routeSeed(paneId: Int, seed: RemoteTmuxPaneSeed) {
+        var liveUnwrapper = passthroughUnwrappers[paneId] ?? RemoteTmuxPassthroughUnwrapper()
         var liveFilter = titleFilters[paneId] ?? RemoteTmuxScreenTitleFilter()
         var liveNotificationFilter = notificationFilters[paneId]
             ?? RemoteTmuxNotificationOSCFilter()
@@ -38,21 +44,29 @@ extension RemoteTmuxSessionMirror {
         // reconnect's full-history reseed must not re-fire old notifications.
         let suppressed: (String, String) -> Void = { _, _ in }
         for data in seed.discardedOutput {
-            _ = liveNotificationFilter.filter(liveFilter.filter(data), onNotification: suppressed)
+            _ = liveNotificationFilter.filter(
+                liveFilter.filter(liveUnwrapper.unwrap(data)),
+                onNotification: suppressed
+            )
         }
 
+        var snapshotUnwrapper = RemoteTmuxPassthroughUnwrapper()
         var snapshotFilter = RemoteTmuxScreenTitleFilter()
         var snapshotNotificationFilter = RemoteTmuxNotificationOSCFilter()
         var renderedBytes = snapshotNotificationFilter.filter(
-            snapshotFilter.filter(seed.snapshot),
+            snapshotFilter.filter(snapshotUnwrapper.unwrap(seed.snapshot)),
             onNotification: suppressed
         )
         renderedBytes.append(seed.state)
         for data in seed.catchUpOutput {
             renderedBytes.append(
-                liveNotificationFilter.filter(liveFilter.filter(data), onNotification: suppressed)
+                liveNotificationFilter.filter(
+                    liveFilter.filter(liveUnwrapper.unwrap(data)),
+                    onNotification: suppressed
+                )
             )
         }
+        passthroughUnwrappers[paneId] = liveUnwrapper
         titleFilters[paneId] = liveFilter
         notificationFilters[paneId] = liveNotificationFilter
 

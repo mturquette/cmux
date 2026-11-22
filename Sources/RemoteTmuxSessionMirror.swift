@@ -123,6 +123,8 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
     /// from `%output` (stateful across chunk boundaries) so a remote process
     /// inside the mirrored session can notify locally (issue #833).
     var notificationFilters: [Int: RemoteTmuxNotificationOSCFilter] = [:]
+    /// Per-pane unwrapper for tmux passthrough envelopes in `%output`, run first.
+    var passthroughUnwrappers: [Int: RemoteTmuxPassthroughUnwrapper] = [:]
     /// Authoritative seed bytes waiting for Ghostty's terminal grid to consume
     /// the pane's published dimensions. Surface sizing APIs expose the requested
     /// grid before Ghostty's I/O thread applies it, so seed delivery cannot use
@@ -256,6 +258,7 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
                     self?.clearAgentStatus()
                     self?.titleFilters.removeAll()
                     self?.notificationFilters.removeAll()
+                    self?.passthroughUnwrappers.removeAll()
                     self?.clearPendingPaneSeedDeliveries()
                     self?.windowMirrorByWindowId.values.forEach {
                         $0.cancelPendingControlPaneFocus()
@@ -433,6 +436,7 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
         // stays bounded across window/pane churn (tmux pane ids never recur).
         cwdByPane = cwdByPane.filter { livePanes.contains($0.key) }
         titleFilters = titleFilters.filter { livePanes.contains($0.key) }
+        passthroughUnwrappers = passthroughUnwrappers.filter { livePanes.contains($0.key) }
         reconcilePendingPaneSeedDeliveries(keeping: Set(windowIdByPane.keys))
         closeDefaultTabsIfNeeded()
         // Follow out-of-band tmux window reorders (a second client, or a manual
