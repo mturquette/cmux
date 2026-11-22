@@ -237,8 +237,7 @@ extension RemoteTmuxSessionMirror {
     func deliverPaneNotification(paneId: Int, title: String, body: String) {
         guard !(title.isEmpty && body.isEmpty),
               let workspaceId = mirroredWorkspaceId else { return }
-        let surfaceId = windowIdContaining(pane: paneId)
-            .flatMap { windowMirrorByWindowId[$0]?.panel(forPane: paneId)?.id }
+        let surfaceId = paneSurfaceId(paneId)
         agentTurnNotifier.terminalNotification(paneId: paneId, GhosttyDesktopNotificationRequest(
             tabId: workspaceId,
             surfaceId: surfaceId,
@@ -249,6 +248,19 @@ extension RemoteTmuxSessionMirror {
             body: body,
             origin: .sshRelay(ownerWorkspaceID: workspaceId)
         ))
+    }
+
+    /// Hands the pane hook's latest status to the turn notifier, which posts
+    /// the turn-complete notification when a turn ends.
+    func observeAgentTurn(paneId: Int) {
+        agentTurnNotifier.observe(paneId: paneId, status: connection.paneAgentStatuses[paneId]) {
+            guard let workspaceId = mirroredWorkspaceId, let surfaceId = paneSurfaceId(paneId) else { return nil }
+            return (workspaceId, surfaceId)
+        }
+    }
+
+    private func paneSurfaceId(_ paneId: Int) -> UUID? {
+        windowIdContaining(pane: paneId).flatMap { windowMirrorByWindowId[$0]?.panel(forPane: paneId)?.id }
     }
 
     private func authoritativeGrid(forPane paneId: Int) -> (columns: Int, rows: Int)? {
