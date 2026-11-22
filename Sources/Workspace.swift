@@ -7132,7 +7132,6 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
     weak var remoteTmuxSessionMirror: RemoteTmuxSessionMirror?
     /// Bound action for this mirror's outbound window-order mutation boundary.
     var remoteTmuxWindowOrderSync: (([UUID], ((Bool) -> Void)?) -> Bool)?
-    var remoteTmuxTabSplitRoute: ((UUID, Bool) -> Bool)? // Replaces the controller's tmux split route (tests).
 
     /// Per-window multi-pane renderers, keyed by mirrored window-tab panel id.
     private(set) var remoteTmuxWindowMirrors: [UUID: RemoteTmuxWindowMirror] = [:]
@@ -10591,6 +10590,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
         fontSize: Double? = nil
     ) -> MarkdownPanel? {
         guard !isRetiredFromOwningTabManager else { return nil }
+        if isRemoteTmuxMirror { return remoteTmuxMirrorMarkdownTab(from: panelId, filePath: filePath, focus: focus, fontSize: fontSize) }
         guard let sourceTabId = surfaceIdFromPanelId(panelId) else { return nil }
         var sourcePaneId: PaneID?
         for paneId in bonsplitController.allPaneIds {
@@ -13664,6 +13664,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
         insertFirst: Bool,
         filePath: String
     ) -> (any Panel)? {
+        if isRemoteTmuxMirror { return openFileSurfaces(inPane: paneId, filePaths: [filePath], focus: true).first }
         if MarkdownPanelFileLinkResolver.isMarkdownPathLike(filePath) {
             return splitPaneWithMarkdown(
                 targetPane: paneId,
@@ -15037,12 +15038,11 @@ extension Workspace: BonsplitDelegate {
     func splitTabBar(_ controller: BonsplitController, shouldSplitPane pane: PaneID, orientation: SplitOrientation) -> Bool {
         guard !isRetiredFromOwningTabManager else { return false }
         guard isRemoteTmuxMirror else { return admitsBonsplitUISplit(of: pane, orientation: orientation) }
-        // In a mirror a split means tmux `split-window`. Terminal splits reach tmux before Bonsplit, so
-        // a programmatic one here carries another kind of tab: refuse it rather than orphan a shell pane.
+        // A split here means tmux `split-window`, which carries no local tab: refuse every programmatic one.
         guard !isProgrammaticSplit else { return false }
         if let tabId = bonsplitController.selectedTab(inPane: pane)?.id,
            let panelId = panelIdFromSurfaceId(tabId) {
-            let accepted = remoteTmuxTabSplitRoute?(panelId, orientation == .vertical) ?? AppDelegate.shared?.remoteTmuxController.handleMirrorTabSplitRequested(workspaceId: id, panelId: panelId, vertical: orientation == .vertical, focusIntent: .focusCreatedPane) ?? false
+            let accepted = AppDelegate.shared?.remoteTmuxController.handleMirrorTabSplitRequested(workspaceId: id, panelId: panelId, vertical: orientation == .vertical, focusIntent: .focusCreatedPane) ?? false
             // tmux owns this split, so `didSplitPane` never runs for it.
             if accepted { ProductAnalytics.app.featureUsed(.split) }
         }
