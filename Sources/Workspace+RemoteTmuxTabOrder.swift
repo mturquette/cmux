@@ -99,3 +99,15 @@ extension Workspace {
         return true
     }
 }
+
+extension Workspace {
+    /// Where a file viewer (Markdown or file preview) opened from a tmux mirror pane goes: a tab
+    /// in the pane that holds the mirror's window tabs, as a browser tab does. A split would be
+    /// refused here, because every split in a mirror workspace means tmux `split-window`.
+    /// Returns nil outside a mirror workspace, so other workspaces keep their placement.
+    func remoteTmuxMirrorViewerPane(forSourcePanelId panelId: UUID) -> PaneID? {
+        guard isRemoteTmuxMirror else { return nil }
+        let containerPanelId = surfaceOwnershipTarget(for: panelId)?.containerPanelID ?? panelId
+        return paneId(forPanelId: containerPanelId) ?? bonsplitController.focusedPaneId
+    }
+}
