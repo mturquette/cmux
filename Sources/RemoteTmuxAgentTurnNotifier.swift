@@ -36,18 +36,19 @@ final class RemoteTmuxAgentTurnNotifier {
     typealias DeliverTerminal = (GhosttyDesktopNotificationRequest) -> Void
 
     /// How long an OSC notification stands in for a turn end that follows it.
-    static let oscOverlap: TimeInterval = 3
+    static let oscOverlap: Duration = .seconds(3)
 
     private var stateByPane: [Int: RemoteTmuxAgentStatus.State] = [:]
     /// Panes whose current idle spell began with a turn end.
     private var finishedPanes: Set<Int> = []
-    private var lastTerminalNotificationAt: [Int: Date] = [:]
-    private let now: () -> Date
+    private var lastTerminalNotificationAt: [Int: ContinuousClock.Instant] = [:]
+    /// Monotonic, and it keeps counting while the Mac sleeps.
+    private let now: () -> ContinuousClock.Instant
     private let deliver: Deliver
     private let deliverTerminal: DeliverTerminal
 
     init(
-        now: @escaping () -> Date = Date.init,
+        now: @escaping () -> ContinuousClock.Instant = { ContinuousClock.now },
         deliver: Deliver? = nil,
         deliverTerminal: DeliverTerminal? = nil
     ) {
@@ -77,7 +78,7 @@ final class RemoteTmuxAgentTurnNotifier {
         guard previous == .working || previous == .blocked else { return }
         finishedPanes.insert(paneId)
         if let last = lastTerminalNotificationAt[paneId],
-           now().timeIntervalSince(last) <= Self.oscOverlap {
+           now() - last <= Self.oscOverlap {
             return
         }
         guard let target = target() else { return }

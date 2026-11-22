@@ -18,9 +18,11 @@ import Testing
 @MainActor
 @Suite(.serialized) struct RemoteTmuxAgentTurnNotifierTests {
     @MainActor private final class Recorder {
-        var now = Date(timeIntervalSinceReferenceDate: 1_000)
+        var now = ContinuousClock.now
         var notices: [RemoteTmuxAgentTurnNotifier.Notice] = []
         var terminal: [GhosttyDesktopNotificationRequest] = []
+
+        func advance(_ seconds: Int) { now = now + .seconds(seconds) }
 
         func notifier() -> RemoteTmuxAgentTurnNotifier {
             RemoteTmuxAgentTurnNotifier(
@@ -107,7 +109,7 @@ import Testing
         try observe(notifier, "working")
         try observe(notifier, "idle")
         osc(notifier)
-        recorder.now += 60
+        recorder.advance(60)
         osc(notifier)
         #expect(recorder.notices.count == 1)
         #expect(recorder.terminal.isEmpty)
@@ -118,7 +120,7 @@ import Testing
         let notifier = recorder.notifier()
         try observe(notifier, "working")
         osc(notifier)
-        recorder.now += 1
+        recorder.advance(1)
         try observe(notifier, "idle")
         #expect(recorder.terminal.count == 1)
         #expect(recorder.notices.isEmpty)
@@ -129,7 +131,7 @@ import Testing
         let notifier = recorder.notifier()
         try observe(notifier, "working")
         osc(notifier, body: "Claude needs your permission to use Bash")
-        recorder.now += 30
+        recorder.advance(30)
         try observe(notifier, "idle")
         #expect(recorder.terminal.count == 1)
         #expect(recorder.notices.count == 1)
@@ -154,6 +156,50 @@ import Testing
         osc(notifier, pane: 7)
         osc(notifier, pane: 7)
         #expect(recorder.terminal.count == 2)
+    }
+
+    // MARK: - Edges from the review (F24, F25)
+
+    // An agent killed mid-session, or Codex (which has no SessionEnd hook), leaves the pane's
+    // status at idle. Its notifications are dropped only while Claude's reminder could still come.
+    @Test func aStaleIdleStatusPassesOscNotificationsAgainAfterTheReminderWindow() throws {
+        let recorder = Recorder()
+        let notifier = recorder.notifier()
+        try observe(notifier, "working")
+        try observe(notifier, "idle")
+        recorder.advance(60)
+        osc(notifier)
+        #expect(recorder.terminal.isEmpty)
+        recorder.advance(61)
+        osc(notifier, body: "build done")
+        #expect(recorder.terminal.map(\.body) == ["build done"])
+    }
+
+    // A permission prompt right after a new prompt can print its OSC before the hook reports the
+    // new turn (tmux evaluates subscriptions once a second). It is delivered once the hook does.
+    @Test func aPermissionPromptAheadOfTheHooksNewStatusIsDeliveredWhenTheStatusArrives() throws {
+        let recorder = Recorder()
+        let notifier = recorder.notifier()
+        try observe(notifier, "working")
+        try observe(notifier, "idle")
+        recorder.advance(30)
+        osc(notifier, body: "Claude needs your permission to use Bash")
+        #expect(recorder.terminal.isEmpty)
+        recorder.advance(1)
+        try observe(notifier, "blocked")
+        #expect(recorder.terminal.map(\.body) == ["Claude needs your permission to use Bash"])
+    }
+
+    @Test func aDroppedReminderIsNotDeliveredWhenTheNextTurnStartsLater() throws {
+        let recorder = Recorder()
+        let notifier = recorder.notifier()
+        try observe(notifier, "working")
+        try observe(notifier, "idle")
+        recorder.advance(60)
+        osc(notifier)
+        recorder.advance(40)
+        try observe(notifier, "working")
+        #expect(recorder.terminal.isEmpty)
     }
 
     // MARK: - Through the session mirror
@@ -195,5 +241,42 @@ import Testing
         // The pane's own surface, the one an OSC notification from the pane is attributed to.
         #expect(recorder.notices.first?.surfaceID == mirror.windowMirrorByWindowId[1]?.panel(forPane: 7)?.id)
         #expect(recorder.terminal.isEmpty)
+    }
+
+    // A pane tmux no longer reports is forgotten on rebuild (F26), so its id starts clean.
+    @Test func aPaneDroppedByRebuildPassesOscNotificationsAgain() throws {
+        let manager = TabManager()
+        let workspace = manager.addWorkspace(select: false, autoWelcomeIfNeeded: false)
+        workspace.isRemoteTmuxMirror = true
+        let connection = RemoteTmuxControlConnection(
+            host: RemoteTmuxHost(destination: "turn-notifier-rebuild-test"), sessionName: "work"
+        )
+        connection.windowsByID[1] = RemoteTmuxWindow(
+            id: 1, width: 80, height: 24, layout: RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: 0, content: .pane(7))
+        )
+        connection.windowOrder = [1]
+        connection.publishedWindowIdByPane = [7: 1]
+        let mirror = RemoteTmuxSessionMirror(
+            host: connection.host, sessionName: "work", connection: connection,
+            tabManager: manager, workspace: workspace
+        )
+        defer {
+            mirror.detachObserver()
+            workspace.teardownAllPanels()
+        }
+        let recorder = Recorder()
+        mirror.agentTurnNotifier = recorder.notifier()
+        connection.handle(.subscriptionChanged(name: "cmux_agent_7", value: #"{"agent":"claude","state":"working"}"#))
+        connection.handle(.subscriptionChanged(name: "cmux_agent_7", value: #"{"agent":"claude","state":"idle"}"#))
+        #expect(recorder.notices.count == 1)
+
+        connection.windowsByID[1] = RemoteTmuxWindow(
+            id: 1, width: 80, height: 24, layout: RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: 0, content: .pane(8))
+        )
+        connection.publishedWindowIdByPane = [8: 1]
+        mirror.rebuild()
+        mirror.deliverPaneNotification(paneId: 7, title: "", body: "build done")
+
+        #expect(recorder.terminal.map(\.body) == ["build done"])
     }
 }
