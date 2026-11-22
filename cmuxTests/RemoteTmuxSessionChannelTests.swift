@@ -50,14 +50,16 @@ import Testing
         let channel = RemoteTmuxSessionChannel(
             underlying: source, sessionName: "alpha", sessionId: 7, windowIds: [10]
         )
-        let expected = RemoteTmuxControlConnection.mirrorEnvironmentCommands(
+        let expected = RemoteTmuxControlConnection.mirrorEnvironmentSetupCommands(
             target: "$7",
             pairs: [
                 RemoteTmuxControlConnection.mirrorMarkerEnvironmentKey: "1",
                 "CMUX_WORKSPACE_ID": "workspace-1",
             ]
         )
-        #expect(expected.count == 2)
+        // The identity pairs, plus unsetting the terminal that started the tmux server.
+        #expect(expected.count == 3)
+        #expect(expected.contains("set-environment -t $7 -r CMUX_SURFACE_ID"))
 
         channel.setMirrorEnvironment(["CMUX_WORKSPACE_ID": "workspace-1"])
         let identityCommands = source.sentCommands.filter { $0.hasPrefix("set-environment ") }
