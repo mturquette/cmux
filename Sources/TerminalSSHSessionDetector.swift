@@ -466,10 +466,11 @@ struct DetectedSSHSession: Equatable, Sendable {
         try runProcess(
             executable: executable,
             arguments: arguments,
-            timeout: 45,
+            timeout: .infinity,
             operation: operation,
             standardInput: standardInput,
-            allowOverride: allowOverride
+            allowOverride: allowOverride,
+            stallLimit: copyStallLimit
         )
     }
 
@@ -537,7 +538,13 @@ struct DetectedSSHSession: Equatable, Sendable {
             }
         }
 
-        if exitSignal.wait(timeout: .now() + timeout) == .timedOut {
+        if !Self.waitForExit(
+            exitSignal,
+            timeout: timeout,
+            stallLimit: stallLimit,
+            processIdentifier: process.processIdentifier,
+            operation: operation
+        ) {
             if operation?.isCancelled == true {
                 terminateProcessAndWait()
                 throw TerminalImageTransferExecutionError.cancelled
@@ -570,6 +577,32 @@ struct DetectedSSHSession: Equatable, Sendable {
             throw TerminalImageTransferExecutionError.cancelled
         }
         return CommandResult(status: process.terminationStatus, stdout: stdout, stderr: stderr)
+    }
+
+    /// Waits for the process to exit. Returns false when it ran out of time,
+    /// or was cancelled: past `timeout`, or, with `stallLimit`, that long
+    /// without its open files' read offsets moving. Each wait ends on the
+    /// exit itself; the samples in between only feed the stall watch.
+    private static func waitForExit(
+        _ exitSignal: DispatchSemaphore,
+        timeout: TimeInterval,
+        stallLimit: TimeInterval?,
+        processIdentifier: pid_t,
+        operation: TerminalImageTransferOperation?
+    ) -> Bool {
+        guard let stallLimit else {
+            return exitSignal.wait(timeout: .now() + timeout) == .success
+        }
+        let probe = TerminalUploadProgressProbe(processIdentifier: processIdentifier)
+        let sampleInterval = min(1, stallLimit / 4)
+        var watch = TerminalUploadStallWatch(limit: stallLimit, start: ProcessInfo.processInfo.systemUptime)
+        while exitSignal.wait(timeout: .now() + sampleInterval) == .timedOut {
+            if operation?.isCancelled == true { return false }
+            if watch.hasStalled(progress: probe.progress(), at: ProcessInfo.processInfo.systemUptime) {
+                return false
+            }
+        }
+        return true
     }
 
     private static func hasSSHOptionKey(_ options: [String], key: String) -> Bool {
