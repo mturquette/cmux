@@ -116,7 +116,9 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         ].joined(separator: "\n")
     }
 
-    /// Returns a shell script that enforces mode `0600` after SCP creates a file.
+    /// Returns a shell script that makes an uploaded item private after SCP
+    /// creates it: a file gets mode `0600`, and a folder and everything in it
+    /// lose group and other access.
     public func finalizeScript(for remotePath: String) -> String {
         guard let fileName = ownedFileName(from: remotePath) else {
             return "false"
@@ -124,7 +126,8 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         let path = "\"$HOME/" + relativeDirectoryPath + "/" + String(fileName) + "\""
         // BSD chmod treats `--` after the mode as a filename. The generated
         // path is rooted at $HOME, so it cannot be mistaken for an option.
-        return "chmod 600 \(path) && test -f \(path)"
+        return "if [ -d \(path) ] && [ ! -L \(path) ]; then chmod -R go-rwx \(path); "
+            + "else chmod 600 \(path) && test -f \(path); fi"
     }
 
     /// Returns a shell script that removes only files owned by this policy.
@@ -138,7 +141,8 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         let paths = fileNames.map {
             "\"$HOME/" + relativeDirectoryPath + "/" + $0 + "\""
         }.joined(separator: " ")
-        return "rm -f -- " + paths
+        // Policy-owned names only, so a folder from a failed upload goes too.
+        return "rm -rf -- " + paths
     }
 
     /// Returns a shell script that removes this session's paste files after relay teardown.

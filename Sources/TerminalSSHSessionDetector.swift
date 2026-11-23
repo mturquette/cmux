@@ -139,6 +139,11 @@ struct DetectedSSHSession: Equatable, Sendable {
             throw ManagedFileTransferPolicy.refusalError()
         }
         guard !fileURLs.isEmpty else { return [] }
+        // A folder that cannot arrive whole is refused before anything reaches
+        // the remote, so a refusal never leaves a partial copy behind.
+        if let refusal = TerminalRemoteDropItemCheck().folderRefusal(for: fileURLs) {
+            throw refusal
+        }
 
         var uploadedRemotePaths: [String] = []
         do {
@@ -163,7 +168,11 @@ struct DetectedSSHSession: Equatable, Sendable {
                 uploadedRemotePaths.append(remotePath)
                 let result = try runProcess(
                     executable: "/usr/bin/scp",
-                    arguments: scpArguments(localPath: normalizedLocalURL.path, remotePath: remotePath),
+                    arguments: scpArguments(
+                        localPath: normalizedLocalURL.path,
+                        remotePath: remotePath,
+                        recursive: Self.isFolder(normalizedLocalURL)
+                    ),
                     timeout: 45,
                     operation: operation
                 )
@@ -268,9 +277,20 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
     }
 
-    private func scpArguments(localPath: String, remotePath: String) -> [String] {
+    /// Whether `fileURL` names a folder, directly or through a link; scp
+    /// copies a folder only with `-r`.
+    private static func isFolder(_ fileURL: URL) -> Bool {
+        (try? fileURL.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    private func scpArguments(localPath: String, remotePath: String, recursive: Bool = false) -> [String] {
         var args: [String] = [
             "-q",
+        ]
+        if recursive {
+            args.append("-r")
+        }
+        args += [
             "-o", "ConnectTimeout=6",
             "-o", "ServerAliveInterval=20",
             "-o", "ServerAliveCountMax=2",
