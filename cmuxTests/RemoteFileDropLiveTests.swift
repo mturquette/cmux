@@ -79,7 +79,11 @@ private final class LoopbackMaster: @unchecked Sendable {
         return check.terminationStatus == 0
     }
 
-    func session(stallLimit: TimeInterval = 30) -> DetectedSSHSession {
+    func session(
+        stallLimit: TimeInterval = 30,
+        stepTimeout: TimeInterval = 30,
+        policy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy(sessionID: UUID())
+    ) -> DetectedSSHSession {
         DetectedSSHSession(
             destination: "localhost",
             port: nil,
@@ -92,8 +96,9 @@ private final class LoopbackMaster: @unchecked Sendable {
             forwardAgent: false,
             compressionEnabled: false,
             sshOptions: [],
-            remotePastePolicy: RemotePasteFileTransferPolicy(sessionID: UUID()),
-            copyStallLimit: stallLimit
+            remotePastePolicy: policy,
+            copyStallLimit: stallLimit,
+            remoteStepTimeout: stepTimeout
         )
     }
 
@@ -139,6 +144,42 @@ private func scpProcessID(matching sessionID: String) -> pid_t? {
     let data = output.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     return String(decoding: data, as: UTF8.self).split(separator: "\n").first.flatMap { pid_t($0) }
+}
+
+/// The process ids of `pid`'s children, from pgrep(1).
+private func childProcessIDs(of pid: pid_t) -> [pid_t] {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+    process.arguments = ["-P", String(pid)]
+    let output = Pipe()
+    process.standardOutput = output
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return [] }
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    return String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { pid_t($0) }
+}
+
+/// Whether `pid` still runs as scp or ssh, from ps(1). A zombie has ended,
+/// and another program that reused the pid is not the copy.
+private func isCopyProcessRunning(_ pid: pid_t) -> Bool {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/ps")
+    process.arguments = ["-o", "stat=,comm=", "-p", String(pid)]
+    let output = Pipe()
+    process.standardOutput = output
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return false }
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    let line = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !line.isEmpty, !line.hasPrefix("Z") else { return false }
+    return line.hasSuffix("scp") || line.hasSuffix("ssh")
+}
+
+/// The markers of drops still uploading, or not yet finalized, in `folder`.
+private func uploadingMarkers(in folder: URL) -> [String] {
+    drops(in: folder).filter { $0.hasSuffix(".uploading") }
 }
 
 /// The scp and ssh processes running now, from ps(1).
@@ -370,10 +411,17 @@ struct RemoteFileDropLiveTests {
             partialCopyExists(in: folder) || finished.isSet
         }
         #expect(!finished.isSet, "the drop ended before the link could be stalled\n\(master.logTail())")
+        // F35: scp and the ssh child it started, which must both end with the copy.
+        let sessionID = session.remotePastePolicy.sessionID.uuidString.lowercased()
+        let copyProcessIDs = scpProcessID(matching: sessionID).map { [$0] + childProcessIDs(of: $0) } ?? []
         kill(master.process.processIdentifier, SIGSTOP)
 
         let outcome = await result
+        try? await waitUntilQuietly(timeout: 5) { !copyProcessIDs.contains(where: isCopyProcessRunning) }
+        let survivors = copyProcessIDs.filter(isCopyProcessRunning)
         kill(master.process.processIdentifier, SIGCONT)
+        #expect(!copyProcessIDs.isEmpty, "the copy's processes were not found")
+        #expect(survivors.isEmpty, "copy processes outlived the copy: \(survivors)\n\(copyProcesses())")
         guard case .failure(let error) = outcome else {
             Issue.record("a stalled copy must fail\n\(master.logTail())")
             return
@@ -519,6 +567,8 @@ struct RemoteFileDropLiveTests {
         }
         let remote = URL(fileURLWithPath: try #require(paths.first))
         #expect(try sha256(of: remote) == (try sha256(of: file)))
+        // F36: finalize reaches the host, at once or on its background retry.
+        try await waitUntil("the drop to be finalized", timeout: 150) { uploadingMarkers(in: folder).isEmpty }
     }
 
     private func runTool(_ path: String, _ arguments: [String]) throws {

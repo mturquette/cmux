@@ -21,8 +21,14 @@ struct DetectedSSHSession: Equatable, Sendable {
     /// Seconds a file copy may go without progress before it is stopped as
     /// stalled. A copy that keeps moving has no deadline, however large (R7).
     let copyStallLimit: TimeInterval
+    /// The deadline for the short ssh steps around a copy: preparing the
+    /// drop's folder, finalizing it, and removing a failed drop. A macOS
+    /// remote can take ten seconds or more to start an ssh session when it is
+    /// busy, and on a slow link a new session over the shared connection
+    /// waits behind every copy still in flight on it.
+    let remoteStepTimeout: TimeInterval
 
-    static func == (lhs: DetectedSSHSession, rhs: DetectedSSHSession) -> Bool {
+    static func ==(lhs: DetectedSSHSession, rhs: DetectedSSHSession) -> Bool {
         lhs.destination == rhs.destination &&
             lhs.port == rhs.port &&
             lhs.identityFile == rhs.identityFile &&
@@ -49,7 +55,8 @@ struct DetectedSSHSession: Equatable, Sendable {
         compressionEnabled: Bool,
         sshOptions: [String],
         remotePastePolicy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy(),
-        copyStallLimit: TimeInterval = 30
+        copyStallLimit: TimeInterval = 30,
+        remoteStepTimeout: TimeInterval = 30
     ) {
         self.destination = destination
         self.port = port
@@ -64,6 +71,23 @@ struct DetectedSSHSession: Equatable, Sendable {
         self.sshOptions = sshOptions
         self.remotePastePolicy = remotePastePolicy
         self.copyStallLimit = copyStallLimit
+        self.remoteStepTimeout = remoteStepTimeout
+    }
+
+    /// A short ssh step around a copy did not finish in time. The copy itself
+    /// may be fine; the host, or the shared connection, was too slow to answer.
+    struct RemoteStepTimeout: LocalizedError, Equatable, Sendable {
+        let host: String
+
+        var errorDescription: String? {
+            String.localizedStringWithFormat(
+                String(
+                    localized: "detectedSSH.fileDrop.error.remoteStepTimedOut",
+                    defaultValue: "%@ did not respond in time to start the upload. Check the remote host and network connection, then try again."
+                ),
+                host
+            )
+        }
     }
 
     func uploadDroppedFiles(
@@ -144,6 +168,22 @@ struct DetectedSSHSession: Equatable, Sendable {
             arguments: arguments,
             operation: operation,
             standardInput: standardInput,
+            allowOverride: false
+        )
+        return (result.status, result.stdout, result.stderr)
+    }
+
+    /// Runs `executable` the way a short ssh step runs, with a fixed
+    /// deadline, bypassing ``runProcessOverrideForTesting``.
+    func runStepForTesting(
+        executable: String,
+        arguments: [String],
+        timeout: TimeInterval
+    ) throws -> ProcessOverrideResultForTesting {
+        let result = try runProcess(
+            executable: executable,
+            arguments: arguments,
+            timeout: timeout,
             allowOverride: false
         )
         return (result.status, result.stdout, result.stderr)
@@ -244,18 +284,12 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
     }
 
-    /// The deadline for the short ssh steps around a copy: preparing the drop's
-    /// folder and finalizing it. A macOS remote can take ten seconds or more to
-    /// start an ssh session when it is busy, even over a shared connection,
-    /// and these steps also clean up older drops.
-    private static let remoteStepTimeout: TimeInterval = 30
-
     private func prepareRemotePasteDirectory(creatingDrop dropID: UUID) throws -> String {
         let script = remotePastePolicy.maintenanceScript(creatingDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
             arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
-            timeout: Self.remoteStepTimeout
+            timeout: remoteStepTimeout
         )
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -293,7 +327,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         let result = try runProcess(
             executable: "/usr/bin/ssh",
             arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
-            timeout: Self.remoteStepTimeout
+            timeout: remoteStepTimeout
         )
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)

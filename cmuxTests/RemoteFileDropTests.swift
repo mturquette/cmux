@@ -791,3 +791,286 @@ struct RemoteFileDropReviewTests {
         #expect(paths.count == 1)
     }
 }
+
+/// One process an upload ran, with the deadline it was given.
+private struct TimedRun: Sendable {
+    let executable: String
+    let arguments: [String]
+    let timeout: TimeInterval
+
+    var commandLine: String { arguments.joined(separator: " ") }
+    var isSSH: Bool { executable == "/usr/bin/ssh" }
+    var isPrepare: Bool { isSSH && commandLine.contains("__CMUX_REMOTE_PASTE_HOME__") }
+    var isFinalize: Bool { isSSH && commandLine.contains("chmod -R go-rwx") }
+    var isCleanup: Bool { isSSH && !isPrepare && !isFinalize }
+}
+
+/// A fake remote that may be called from any thread, for drops that go on
+/// in the background after the upload returns.
+private final class BackgroundRemote: @unchecked Sendable {
+    // Safety: `recorded` is read and written only under `lock`; `respond` and
+    // `arrivals` are immutable and thread-safe.
+    typealias Answer = (status: Int32, stdout: String, stderr: String)
+    private let lock = NSLock()
+    private var recorded: [TimedRun] = []
+    private let arrivals = DispatchSemaphore(value: 0)
+    private let respond: @Sendable (TimedRun, [TimedRun]) throws -> Answer
+
+    /// - Parameter respond: answers a run, given the runs before it.
+    init(respond: @escaping @Sendable (TimedRun, [TimedRun]) throws -> Answer) {
+        self.respond = respond
+    }
+
+    /// A reachable remote whose home is `/home/dev`.
+    static func reachable(_ run: TimedRun) -> Answer {
+        (0, run.isPrepare ? "__CMUX_REMOTE_PASTE_HOME__/home/dev\n" : "", "")
+    }
+
+    var runs: [TimedRun] { lock.withLock { recorded } }
+
+    func install() {
+        DetectedSSHSession.runProcessOverrideForTesting = { [self] executable, arguments, timeout, _ in
+            let run = TimedRun(executable: executable, arguments: arguments, timeout: timeout)
+            let earlier = lock.withLock { () -> [TimedRun] in
+                let before = recorded
+                recorded.append(run)
+                return before
+            }
+            arrivals.signal()
+            return try respond(run, earlier)
+        }
+    }
+
+    func uninstall() {
+        DetectedSSHSession.runProcessOverrideForTesting = nil
+    }
+
+    /// Waits up to `timeout` seconds for the recorded runs to satisfy `condition`.
+    func waitFor(timeout: TimeInterval, _ condition: ([TimedRun]) -> Bool) -> Bool {
+        let deadline = DispatchTime.now() + timeout
+        while !condition(runs) {
+            guard arrivals.wait(timeout: deadline) == .success else { return condition(runs) }
+        }
+        return true
+    }
+}
+
+private func timedSession(stallLimit: TimeInterval = 30, stepTimeout: TimeInterval = 30) -> DetectedSSHSession {
+    DetectedSSHSession(
+        destination: "dev@petit",
+        port: nil,
+        identityFile: nil,
+        configFile: nil,
+        jumpHost: nil,
+        controlPath: nil,
+        useIPv4: false,
+        useIPv6: false,
+        forwardAgent: false,
+        compressionEnabled: false,
+        sshOptions: [],
+        copyStallLimit: stallLimit,
+        remoteStepTimeout: stepTimeout
+    )
+}
+
+/// Whether a process named one of `names` still runs as `pid`, from ps(1).
+/// A zombie has already ended, and another program reusing the pid is not it.
+private func isRunning(_ pid: pid_t, as names: [String]) -> Bool {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/ps")
+    process.arguments = ["-o", "stat=,comm=", "-p", String(pid)]
+    let output = Pipe()
+    process.standardOutput = output
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return false }
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    let line = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !line.isEmpty, !line.hasPrefix("Z") else { return false }
+    return names.contains { line.hasSuffix($0) }
+}
+
+/// Waits up to `timeout` seconds for `pid` to end; signal delivery is asynchronous.
+private func waitForEnd(of pid: pid_t, as names: [String], timeout: TimeInterval) -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while isRunning(pid, as: names) {
+        guard Date() < deadline else { return false }
+        Thread.sleep(forTimeInterval: 0.05)
+    }
+    return true
+}
+
+private func openDescriptorCount() -> Int {
+    (try? FileManager.default.contentsOfDirectory(atPath: "/dev/fd").count) ?? -1
+}
+
+/// Findings F35 to F37 of the review at 47e233dfaa1.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropSecondReviewTests {
+    /// F35: when a copy is stopped, by the stall rule or by a cancel, every
+    /// process it started ends with it. The parent here ignores SIGTERM, so
+    /// it has to be killed, and its child shares its output pipes, as scp's
+    /// ssh child does. The child also ignores SIGTERM, so only a SIGKILL that
+    /// reaches the whole group stops it.
+    @Test(arguments: [false, true])
+    func aStoppedCopyLeavesNoChildRunning(byCancelling: Bool) throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let pidFile = tree.url("child.pid")
+        let script = "(trap '' TERM; exec /bin/sleep 120) & echo $! > \"$1\"; trap '' TERM; wait"
+        let operation = TerminalImageTransferOperation()
+        let session = timedSession(stallLimit: byCancelling ? 60 : 1)
+        if byCancelling {
+            let path = pidFile.path
+            Task.detached {
+                while (try? String(contentsOfFile: path, encoding: .utf8))?.hasSuffix("\n") != true {
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+                operation.cancel()
+            }
+        }
+        let clock = ContinuousClock()
+        let started = clock.now
+
+        #expect(throws: (any Error).self) {
+            _ = try session.runCopyForTesting(
+                executable: "/bin/sh",
+                arguments: ["-c", script, "sh", pidFile.path],
+                operation: operation
+            )
+        }
+
+        let text = try String(contentsOf: pidFile, encoding: .utf8)
+        let child = try #require(pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)))
+        defer { kill(child, SIGKILL) }
+        #expect(waitForEnd(of: child, as: ["sleep"], timeout: 3), "the copy's child process is still running")
+        #expect(clock.now - started < .seconds(20))
+    }
+
+    /// F35: a step that writes more than a pipe holds before it exits is
+    /// read while it runs, so it finishes instead of waiting on a full pipe.
+    @Test func aStepThatWritesALotFinishes() throws {
+        let result = try timedSession().runStepForTesting(
+            executable: "/bin/sh",
+            arguments: ["-c", "head -c 1000000 /dev/zero | tr '\\000' x"],
+            timeout: 10
+        )
+        #expect(result.status == 0)
+        #expect(result.stdout.utf8.count == 1_000_000)
+    }
+
+    /// F35: starting and stopping helpers leaves no descriptor open.
+    @Test func helpersLeaveNoDescriptorOpen() throws {
+        let session = timedSession()
+        _ = try session.runStepForTesting(executable: "/bin/echo", arguments: ["warm"], timeout: 10)
+        let before = openDescriptorCount()
+        for _ in 0..<10 {
+            let result = try session.runStepForTesting(executable: "/bin/echo", arguments: ["hello"], timeout: 10)
+            #expect(result.stdout == "hello\n")
+            _ = try? session.runStepForTesting(executable: "/bin/sleep", arguments: ["5"], timeout: 0.2)
+        }
+        let after = openDescriptorCount()
+        #expect(after - before < 5, "descriptors open before: \(before), after: \(after)")
+    }
+
+    /// F36: a short step that runs out of time says the host did not
+    /// respond, not that the file transfer timed out.
+    @Test func aStepTimeoutSaysTheHostDidNotRespond() throws {
+        let clock = ContinuousClock()
+        let started = clock.now
+        var caught: Error?
+        do {
+            _ = try timedSession().runStepForTesting(executable: "/bin/sleep", arguments: ["10"], timeout: 1)
+        } catch {
+            caught = error
+        }
+        let error = try #require(caught)
+        let detail = try #require(TerminalUploadFailureNotification.detail(for: error))
+        #expect(detail.contains("dev@petit"), "message was: \(detail)")
+        #expect(detail.contains("did not respond"), "message was: \(detail)")
+        #expect(clock.now - started < .seconds(8))
+    }
+
+    /// F36: once every item is copied, a finalize step that runs out of time
+    /// (the host is slow, or its session waits behind another copy on the
+    /// shared connection) still delivers the paths. Nothing is removed, and
+    /// finalize is retried in the background with a longer deadline.
+    @Test func aSlowFinalizeStillDeliversThePathsAndRetriesInTheBackground() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let remote = BackgroundRemote { run, earlier in
+            if run.isFinalize, !earlier.contains(where: \.isFinalize) {
+                throw DetectedSSHSession.RemoteStepTimeout(host: "dev@petit")
+            }
+            return BackgroundRemote.reachable(run)
+        }
+        remote.install()
+        defer { remote.uninstall() }
+
+        let paths = try timedSession().uploadDroppedFilesSyncForTesting([note])
+
+        #expect(paths.count == 1)
+        #expect(paths.first?.hasSuffix("/notes.txt") == true)
+        let retried = remote.waitFor(timeout: 10) { runs in runs.filter(\.isFinalize).count >= 2 }
+        #expect(retried, "finalize was not retried: \(remote.runs.map(\.commandLine))")
+        let finalizes = remote.runs.filter(\.isFinalize)
+        if finalizes.count >= 2 {
+            #expect(finalizes[1].timeout > finalizes[0].timeout)
+            #expect(finalizes[1].commandLine == finalizes[0].commandLine)
+        }
+        let removed = remote.runs.contains(where: \.isCleanup)
+        #expect(!removed, "a delivered drop was removed")
+    }
+
+    /// F36: a finalize step the remote refuses still fails the drop and
+    /// removes it; only a step that ran out of time is retried.
+    @Test func aFinalizeTheRemoteRefusesStillFailsTheDrop() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let remote = BackgroundRemote { run, _ in
+            if run.isFinalize { return (1, "", "chmod: Operation not permitted") }
+            return BackgroundRemote.reachable(run)
+        }
+        remote.install()
+        defer { remote.uninstall() }
+
+        #expect(throws: (any Error).self) {
+            try timedSession().uploadDroppedFilesSyncForTesting([note])
+        }
+        let finalizeCount = remote.runs.filter(\.isFinalize).count
+        let removed = remote.runs.contains(where: \.isCleanup)
+        #expect(finalizeCount == 1)
+        #expect(removed)
+    }
+
+    /// F37: when removing a failed drop does not succeed, the removal is
+    /// retried in the background with a longer deadline.
+    @Test func aFailedCleanupIsRetriedInTheBackground() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let remote = BackgroundRemote { run, earlier in
+            if run.executable == "/usr/bin/scp" { return (1, "", "Connection closed") }
+            if run.isCleanup, !earlier.contains(where: \.isCleanup) {
+                return (255, "", "mux_client_request_session: session request failed")
+            }
+            return BackgroundRemote.reachable(run)
+        }
+        remote.install()
+        defer { remote.uninstall() }
+
+        #expect(throws: (any Error).self) {
+            try timedSession().uploadDroppedFilesSyncForTesting([note])
+        }
+        let retried = remote.waitFor(timeout: 10) { runs in runs.filter(\.isCleanup).count >= 2 }
+        #expect(retried, "cleanup was not retried: \(remote.runs.map(\.commandLine))")
+        let cleanups = remote.runs.filter(\.isCleanup)
+        if cleanups.count >= 2 {
+            #expect(cleanups[1].timeout > cleanups[0].timeout)
+            #expect(cleanups[1].commandLine == cleanups[0].commandLine)
+        }
+    }
+}

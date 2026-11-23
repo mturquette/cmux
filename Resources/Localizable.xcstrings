@@ -177412,6 +177412,131 @@
         }
       }
     },
+    "detectedSSH.fileDrop.error.remoteStepTimedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب %@ في الوقت المناسب لبدء الرفع. تحقق من المضيف البعيد واتصال الشبكة، ثم حاول مرة أخرى."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nije odgovorio na vrijeme da bi otpremanje počelo. Provjerite udaljeni host i mrežnu vezu, pa pokušajte ponovo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarede ikke i tide til at starte uploaden. Kontrollér fjernværten og netværksforbindelsen, og prøv igen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat nicht rechtzeitig geantwortet, um den Upload zu starten. Prüfe den Remote-Host und die Netzwerkverbindung und versuche es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ did not respond in time to start the upload. Check the remote host and network connection, then try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió a tiempo para iniciar la subida. Comprueba el host remoto y la conexión de red e inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas répondu à temps pour démarrer l’envoi. Vérifiez l’hôte distant et la connexion réseau, puis réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha risposto in tempo per avviare il caricamento. Verifica l’host remoto e la connessione di rete, poi riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がアップロードを開始するまでに応答しませんでした。リモートホストとネットワーク接続を確認して、もう一度お試しください。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ មិនបានឆ្លើយតបទាន់ពេលដើម្បីចាប់ផ្តើមការផ្ទុកឡើងទេ។ សូមពិនិត្យម៉ាស៊ីនពីចម្ងាយ និងការតភ្ជាប់បណ្តាញ ហើយព្យាយាមម្តងទៀត។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 제시간에 응답하지 않아 업로드를 시작할 수 없습니다. 원격 호스트와 네트워크 연결을 확인한 다음 다시 시도하세요."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarte ikke i tide til å starte opplastingen. Kontroller den eksterne verten og nettverkstilkoblingen, og prøv igjen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nie odpowiedział na czas, aby rozpocząć przesyłanie. Sprawdź host zdalny i połączenie sieciowe, a następnie spróbuj ponownie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não respondeu a tempo para iniciar o envio. Verifique o host remoto e a conexão de rede e tente novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не ответил вовремя, поэтому загрузка не началась. Проверьте удалённый хост и сетевое подключение, затем повторите попытку."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ไม่ตอบสนองทันเวลาเพื่อเริ่มการอัปโหลด ตรวจสอบโฮสต์ระยะไกลและการเชื่อมต่อเครือข่าย แล้วลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yüklemeyi başlatmak için zamanında yanıt vermedi. Uzak ana makineyi ve ağ bağlantısını kontrol edip yeniden deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не відповів вчасно, тому вивантаження не почалося. Перевірте віддалений хост і мережеве з’єднання, а потім повторіть спробу."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 未能及时响应，无法开始上传。请检查远程主机和网络连接，然后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 未能及時回應，無法開始上傳。請檢查遠端主機和網路連線，然後再試一次。"
+          }
+        }
+      }
+    },
     "detectedSSH.fileDrop.error.scpTimedOut": {
       "extractionState": "manual",
       "localizations": {
