@@ -172,6 +172,59 @@ struct RemotePasteFileTransferPolicyTests {
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
 
+    /// Each drop gets its own private folder, and every item keeps its own
+    /// name (Q-I3). A control character becomes `_`, so the typed path stays
+    /// one line, and a repeated name in one drop gets a number.
+    @Test("drop items keep their names, with control characters replaced and repeats numbered")
+    func dropItemNames() {
+        let policy = RemotePasteFileTransferPolicy()
+        let names = policy.remoteItemNames(for: [
+            URL(fileURLWithPath: "/a/report.pdf"),
+            URL(fileURLWithPath: "/b/report.pdf"),
+            URL(fileURLWithPath: "/c/two\nlines\t.txt"),
+            URL(fileURLWithPath: "/d/caf\u{65}\u{301} 🎉 $x 'q'.png"),
+            URL(fileURLWithPath: "/e/logs", isDirectory: true),
+            URL(fileURLWithPath: "/f/logs", isDirectory: true),
+        ])
+        #expect(names == [
+            "report.pdf", "report 2.pdf", "two_lines_.txt",
+            "caf\u{65}\u{301} 🎉 $x 'q'.png", "logs", "logs 2",
+        ])
+        #expect(Array(names[3].unicodeScalars).count == Array("caf\u{65}\u{301} 🎉 $x 'q'.png".unicodeScalars).count)
+    }
+
+    @Test("a drop folder is created private, finalized, and removed on its own")
+    func dropFolderLifecycle() throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste drop '\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let keep = UUID()
+        let drop = UUID()
+        try runShell(policy.maintenanceScript(creatingDrop: keep), home: home)
+        try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
+
+        let folder = URL(fileURLWithPath: policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path))
+        let kept = URL(fileURLWithPath: policy.dropDirectoryPath(dropID: keep, homeDirectory: home.path))
+        let mode = try #require(
+            FileManager.default.attributesOfItem(atPath: folder.path)[.posixPermissions] as? NSNumber
+        )
+        #expect(mode == 0o700)
+        let file = folder.appendingPathComponent("say \"hi\" $HOME.txt")
+        try Data("x".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+
+        try runShell(policy.finalizeScript(forDrop: drop), home: home)
+        let fileMode = try #require(
+            FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber
+        )
+        #expect(fileMode.intValue & 0o077 == 0)
+
+        try runShell(policy.cleanupScript(forDrops: [drop]), home: home)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(FileManager.default.fileExists(atPath: kept.path))
+    }
+
     /// Runs a generated remote script in an isolated home using only system utilities.
     private func runShell(_ script: String, home: URL) throws {
         let process = Process()

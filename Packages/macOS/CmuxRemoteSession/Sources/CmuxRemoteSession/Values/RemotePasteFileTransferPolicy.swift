@@ -158,6 +158,83 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         ].joined(separator: "\n")
     }
 
+    // MARK: One folder per drop (Q-I3)
+
+    /// The absolute folder that holds one drop's items, below this policy's
+    /// private session folder.
+    public func dropDirectoryPath(dropID: UUID, homeDirectory: String) -> String {
+        let normalizedHome = homeDirectory.hasSuffix("/") && homeDirectory != "/"
+            ? String(homeDirectory.dropLast())
+            : homeDirectory
+        let relative = relativeDirectoryPath + "/" + dropID.uuidString.lowercased()
+        return normalizedHome == "/" ? "/" + relative : normalizedHome + "/" + relative
+    }
+
+    /// The names the dropped items get on the remote, in drop order: each
+    /// item's own name, with control characters (a newline, say) replaced by
+    /// `_` so the typed path stays one line, and a number added when two items
+    /// in one drop share a name.
+    public func remoteItemNames(for fileURLs: [URL]) -> [String] {
+        var used: Set<String> = []
+        return fileURLs.map { fileURL in
+            let base = Self.sanitizedItemName(fileURL.lastPathComponent)
+            var candidate = base
+            var number = 2
+            while used.contains(candidate) {
+                candidate = Self.numbered(base, number)
+                number += 1
+            }
+            used.insert(candidate)
+            return candidate
+        }
+    }
+
+    /// Returns a shell script that prepares the session folder, as
+    /// ``maintenanceScript()`` does, and then creates one drop's private folder.
+    public func maintenanceScript(creatingDrop dropID: UUID) -> String {
+        maintenanceScript() + "\n" + "mkdir -m 700 -- \"$dir/" + dropID.uuidString.lowercased() + "\""
+    }
+
+    /// Returns a shell script that makes a finished drop's folder and every
+    /// item in it private.
+    public func finalizeScript(forDrop dropID: UUID) -> String {
+        let path = dropShellPath(dropID)
+        return "chmod -R go-rwx \(path) && test -d \(path)"
+    }
+
+    /// Returns a shell script that removes whole drops, such as one whose
+    /// upload failed or was cancelled part way.
+    public func cleanupScript(forDrops dropIDs: [UUID]) -> String {
+        guard !dropIDs.isEmpty else { return "true" }
+        return "rm -rf -- " + dropIDs.map(dropShellPath).joined(separator: " ")
+    }
+
+    private func dropShellPath(_ dropID: UUID) -> String {
+        "\"$HOME/" + relativeDirectoryPath + "/" + dropID.uuidString.lowercased() + "\""
+    }
+
+    private static func sanitizedItemName(_ name: String) -> String {
+        var result = ""
+        for scalar in name.unicodeScalars {
+            if scalar.value < 0x20 || scalar.value == 0x7f || scalar == "/" {
+                result.unicodeScalars.append("_")
+            } else {
+                result.unicodeScalars.append(scalar)
+            }
+        }
+        if result.isEmpty || result == "." || result == ".." { return "item" }
+        return result
+    }
+
+    private static func numbered(_ name: String, _ number: Int) -> String {
+        let ns = name as NSString
+        let ext = ns.pathExtension
+        guard !ext.isEmpty, ns.deletingPathExtension.isEmpty == false else {
+            return "\(name) \(number)"
+        }
+        return "\(ns.deletingPathExtension) \(number).\(ext)"
+    }
+
     private var relativeDirectoryPath: String {
         ".cache/cmux/paste/" + sessionID.uuidString.lowercased()
     }

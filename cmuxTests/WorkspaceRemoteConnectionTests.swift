@@ -2721,7 +2721,9 @@ final class WorkspaceRemoteConnectionTests: XCTestCase {
             uploadedRemotePath.hasPrefix("/home/test user/.cache/cmux/paste/"),
             String(uploadedRemotePath)
         )
-        let uploadedFileName = try XCTUnwrap(uploadedRemotePath.split(separator: "/").last)
+        // Each drop has its own folder; cleanup after the failed copy removes
+        // that whole folder, the earlier upload included.
+        let uploadedDropFolder = try XCTUnwrap(uploadedRemotePath.split(separator: "/").dropLast().last)
         // The first ssh call prepares the private paste directory; cleanup runs
         // after the failed copy and addresses the file through "$HOME/...".
         let cleanupInvocation = try XCTUnwrap(
@@ -2730,7 +2732,7 @@ final class WorkspaceRemoteConnectionTests: XCTestCase {
         let cleanupCommand = cleanupInvocation.arguments.joined(separator: " ")
 
         XCTAssertTrue(cleanupCommand.contains("rm -rf --"), cleanupCommand)
-        XCTAssertTrue(cleanupCommand.contains(String(uploadedFileName)), cleanupCommand)
+        XCTAssertTrue(cleanupCommand.contains(String(uploadedDropFolder)), cleanupCommand)
     }
 
     func testDetectsForegroundSSHSessionForTTY() {

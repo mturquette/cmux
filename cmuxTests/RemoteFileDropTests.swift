@@ -68,12 +68,25 @@ private struct RecordedProcess {
 private final class FakeRemote {
     var processes: [RecordedProcess] = []
     var scpResult: (status: Int32, stdout: String, stderr: String) = (0, "", "")
+    private var scpCount = 0
+    private var failAfter: Int?
+    private var failResult: (status: Int32, stdout: String, stderr: String) = (1, "", "")
+
+    /// Makes every scp run after the first `count` fail with `result`.
+    func failSCP(after count: Int, with result: (status: Int32, stdout: String, stderr: String)) {
+        failAfter = count
+        failResult = result
+    }
 
     func install() {
         DetectedSSHSession.runProcessOverrideForTesting = { [self] executable, arguments, _, _ in
             MainActor.assumeIsolated { () -> (status: Int32, stdout: String, stderr: String) in
                 processes.append(RecordedProcess(executable: executable, arguments: arguments))
-                if executable == "/usr/bin/scp" { return scpResult }
+                if executable == "/usr/bin/scp" {
+                    scpCount += 1
+                    if let failAfter, scpCount > failAfter { return failResult }
+                    return scpResult
+                }
                 let marker = arguments.contains { $0.contains("__CMUX_REMOTE_PASTE_HOME__") }
                 return (status: 0, stdout: marker ? "__CMUX_REMOTE_PASTE_HOME__/home/dev\n" : "", stderr: "")
             }
@@ -273,9 +286,10 @@ struct RemoteFileDropPlannerTests {
         let lastSSH = remote.processes.last { $0.isSSH }
         let cleanup = try #require(lastSSH)
         let copied = try #require(remote.scpRuns.first?.arguments.last)
-        let copiedName = try #require(copied.split(separator: "/").last)
+        // The folder that holds the copy is what cleanup removes.
+        let holder = try #require(copied.split(separator: "/").dropLast().last)
         #expect(cleanup.commandLine.contains("rm -rf --"))
-        #expect(cleanup.commandLine.contains(String(copiedName)))
+        #expect(cleanup.commandLine.contains(String(holder)))
     }
 }
 
@@ -355,5 +369,124 @@ struct RemoteFileDropMirrorTargetTests {
         let note = try tree.file("notes.txt")
         let plan = TerminalImageTransferPlanner.plan(fileURLs: [note], target: .local, mode: .drop)
         #expect(plan == .insertText(TerminalImageTransferPlanner.escapeForShell(note.path)))
+    }
+}
+
+/// The remote path an scp run copied to, without the `host:` prefix.
+private func remoteDestination(of run: RecordedProcess) -> String? {
+    guard let last = run.arguments.last, let colon = last.firstIndex(of: ":") else { return nil }
+    return String(last[last.index(after: colon)...])
+}
+
+/// Step 3 of the remote drop work (Q-I3, R4, R5; A3, A4). Each drop lands in
+/// its own folder under the private paste folder, and every item keeps its
+/// own name, so the person and Claude both see what the file is.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropNamingTests {
+    @Test func eachDropGetsItsOwnFolderAndKeepsTheName() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let first = try tree.file("one/report.pdf", "first")
+        let second = try tree.file("two/report.pdf", "second")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let firstPaths = try mirrorSession().uploadDroppedFilesSyncForTesting([first])
+        let secondPaths = try mirrorSession().uploadDroppedFilesSyncForTesting([second])
+
+        let firstPath = try #require(firstPaths.first)
+        let secondPath = try #require(secondPaths.first)
+        #expect(firstPath.hasPrefix("/home/dev/.cache/cmux/paste/"))
+        #expect((firstPath as NSString).lastPathComponent == "report.pdf")
+        #expect((secondPath as NSString).lastPathComponent == "report.pdf")
+        #expect(firstPath != secondPath)
+        let destinations = remote.scpRuns.compactMap { remoteDestination(of: $0) }
+        #expect(destinations == [firstPath, secondPath])
+    }
+
+    @Test func twoItemsWithOneNameInOneDropBothArrive() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let first = try tree.file("one/report.pdf")
+        let second = try tree.file("two/report.pdf")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let paths = try mirrorSession().uploadDroppedFilesSyncForTesting([first, second])
+
+        let arrivedNames = paths.map { ($0 as NSString).lastPathComponent }
+        let holders = Set(paths.map { ($0 as NSString).deletingLastPathComponent })
+        #expect(arrivedNames == ["report.pdf", "report 2.pdf"])
+        #expect(holders.count == 1)
+    }
+
+    /// A3: awkward names arrive intact, a newline becomes `_`, and the typed
+    /// paste reads back in sh as exactly the remote paths, in drop order (R5).
+    @Test func awkwardNamesArriveIntactAndTheTypedPasteReadsBack() throws {
+        let names = [
+            "with space.txt", "it's.txt", "say \"hi\".txt", "$HOME.txt", "`id`.txt",
+            "back\\slash.txt", "-leading.txt", "party 🎉.png", "cafe\u{301}.txt",
+            "glob*?[x].txt", "~tilde.txt", String(repeating: "a", count: 251) + ".txt",
+            "two\nlines.txt",
+        ]
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let urls = try names.map { try tree.file($0) }
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let paths = try mirrorSession().uploadDroppedFilesSyncForTesting(urls)
+
+        let arrived = paths.map { Array(($0 as NSString).lastPathComponent.unicodeScalars) }
+        var expected = names.map { Array($0.unicodeScalars) }
+        expected[expected.count - 1] = Array("two_lines.txt".unicodeScalars)
+        #expect(arrived == expected)
+
+        let typed = TerminalImageTransferPlanner.insertedText(forPathStrings: paths)
+        #expect(!typed.contains("\n") && !typed.contains("\r"))
+        #expect(try wordsAsShellReadsThem(typed) == paths)
+    }
+
+    /// A1: a copy fails part way through a drop. The drop's whole folder is
+    /// removed, and nothing outside it.
+    @Test func aFailedDropRemovesItsWholeFolder() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let first = try tree.file("first.txt")
+        let second = try tree.file("second.txt")
+        let remote = FakeRemote()
+        remote.failSCP(after: 1, with: (255, "", "Connection closed"))
+        remote.install()
+        defer { remote.uninstall() }
+
+        #expect(throws: (any Error).self) {
+            try mirrorSession().uploadDroppedFilesSyncForTesting([first, second])
+        }
+        let firstDestination = remote.scpRuns.first.flatMap { remoteDestination(of: $0) }
+        let dropFolder = try #require(firstDestination?.split(separator: "/").dropLast().last)
+        let lastSSH = remote.processes.last { $0.isSSH }
+        let cleanup = try #require(lastSSH)
+        #expect(cleanup.commandLine.contains("rm -rf --"))
+        #expect(cleanup.commandLine.contains(String(dropFolder)))
+        #expect(!cleanup.commandLine.contains("first.txt"))
+    }
+
+    /// Runs `/bin/sh` on `typed` as the arguments of printf and returns the
+    /// words it read.
+    private func wordsAsShellReadsThem(_ typed: String) throws -> [String] {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "printf '%s\\0' " + typed]
+        process.environment = ["PATH": "/bin:/usr/bin", "HOME": "/nonexistent-home"]
+        let output = Pipe()
+        process.standardOutput = output
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return data.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
     }
 }
