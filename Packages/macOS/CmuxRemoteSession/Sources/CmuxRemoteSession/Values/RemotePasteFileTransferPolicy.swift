@@ -216,6 +216,19 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
             "done",
             "chmod 700 \"$dir\"",
             "find \"$dir\" -mindepth 1 -maxdepth 1 -mmin +" + String(ageMinutes) + " -exec rm -rf {} +",
+            // A drop still marked as uploading, whose marker and contents have
+            // not changed for an hour, was left by a copy that failed and whose
+            // own cleanup never reached this host. A copy still running keeps
+            // writing into its drop, and one that stops is stopped by cmux
+            // within minutes, so neither is mistaken for it.
+            "for marker in \"$dir\"/.*.uploading; do",
+            "  [ -f \"$marker\" ] || continue",
+            "  [ -n \"$(find \"$marker\" -mmin -" + String(Self.abandonedDropMinutes) + " 2>/dev/null)\" ] && continue",
+            "  name=${marker##*/.}",
+            "  drop=\"$dir/${name%.uploading}\"",
+            "  [ -n \"$(find \"$drop\" -mmin -" + String(Self.abandonedDropMinutes) + " 2>/dev/null | head -n 1)\" ] && continue",
+            "  rm -rf -- \"$drop\" \"$marker\"",
+            "done",
             "mkdir -m 700 -- \"$dir/" + dropID.uuidString.lowercased() + "\"",
             // Marks the drop as uploading until it is finalized, so another
             // drop's size cap never removes it. The marker sits beside the
@@ -283,6 +296,10 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
     /// Drops that finished this recently are never removed by the size cap,
     /// since their paths may just have been typed.
     static let recentDropMinutes = 5
+
+    /// A drop still marked as uploading, with nothing in it changed for this
+    /// long, is treated as abandoned by a failed copy.
+    static let abandonedDropMinutes = 60
 
     private static func sanitizedItemName(_ name: String) -> String {
         var result = ""
