@@ -267,8 +267,15 @@ enum TerminalImageTransferPlanner {
             }
             guard case .detectedSSH = remoteTarget else {
                 // A `cmux ssh` workspace uploads through its own remote
-                // channel, which takes regular files only.
-                return .insertText(insertedText(forFileURLs: fileURLs))
+                // channel, which takes regular files only. Its pane is still
+                // remote, so the drop is refused rather than typed (R3).
+                if let refusal = TerminalRemoteDropItemCheck().topLevelRefusal(for: fileURLs) {
+                    return .refuse(refusal)
+                }
+                let folder = fileURLs.first { !isRemoteUploadableFileURL($0) }
+                return .refuse(.folderNotSupported(
+                    name: folder?.standardizedFileURL.lastPathComponent ?? ""
+                ))
             }
             // An ssh pane's program runs on the remote, where a path from this
             // Mac means nothing: folders upload whole (scp -r), and anything

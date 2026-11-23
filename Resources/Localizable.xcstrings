@@ -177412,6 +177412,131 @@
         }
       }
     },
+    "detectedSSH.fileDrop.error.remoteStepTimedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب %@ في الوقت المناسب لبدء الرفع. تحقق من المضيف البعيد واتصال الشبكة، ثم حاول مرة أخرى."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nije odgovorio na vrijeme da bi otpremanje počelo. Provjerite udaljeni host i mrežnu vezu, pa pokušajte ponovo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarede ikke i tide til at starte uploaden. Kontrollér fjernværten og netværksforbindelsen, og prøv igen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat nicht rechtzeitig geantwortet, um den Upload zu starten. Prüfe den Remote-Host und die Netzwerkverbindung und versuche es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ did not respond in time to start the upload. Check the remote host and network connection, then try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió a tiempo para iniciar la subida. Comprueba el host remoto y la conexión de red e inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas répondu à temps pour démarrer l’envoi. Vérifiez l’hôte distant et la connexion réseau, puis réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha risposto in tempo per avviare il caricamento. Verifica l’host remoto e la connessione di rete, poi riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がアップロードを開始するまでに応答しませんでした。リモートホストとネットワーク接続を確認して、もう一度お試しください。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ មិនបានឆ្លើយតបទាន់ពេលដើម្បីចាប់ផ្តើមការផ្ទុកឡើងទេ។ សូមពិនិត្យម៉ាស៊ីនពីចម្ងាយ និងការតភ្ជាប់បណ្តាញ ហើយព្យាយាមម្តងទៀត។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 제시간에 응답하지 않아 업로드를 시작할 수 없습니다. 원격 호스트와 네트워크 연결을 확인한 다음 다시 시도하세요."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarte ikke i tide til å starte opplastingen. Kontroller den eksterne verten og nettverkstilkoblingen, og prøv igjen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nie odpowiedział na czas, aby rozpocząć przesyłanie. Sprawdź host zdalny i połączenie sieciowe, a następnie spróbuj ponownie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não respondeu a tempo para iniciar o envio. Verifique o host remoto e a conexão de rede e tente novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не ответил вовремя, поэтому загрузка не началась. Проверьте удалённый хост и сетевое подключение, затем повторите попытку."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ไม่ตอบสนองทันเวลาเพื่อเริ่มการอัปโหลด ตรวจสอบโฮสต์ระยะไกลและการเชื่อมต่อเครือข่าย แล้วลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yüklemeyi başlatmak için zamanında yanıt vermedi. Uzak ana makineyi ve ağ bağlantısını kontrol edip yeniden deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не відповів вчасно, тому вивантаження не почалося. Перевірте віддалений хост і мережеве з’єднання, а потім повторіть спробу."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 未能及时响应，无法开始上传。请检查远程主机和网络连接，然后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 未能及時回應，無法開始上傳。請檢查遠端主機和網路連線，然後再試一次。"
+          }
+        }
+      }
+    },
     "detectedSSH.fileDrop.error.scpTimedOut": {
       "extractionState": "manual",
       "localizations": {
@@ -282711,6 +282836,256 @@
           "stringUnit": {
             "state": "translated",
             "value": "與 %@ 的連線已中斷或正在重新連線，因此未傳送任何內容。連線恢復後請再試一次。"
+          }
+        }
+      }
+    },
+    "remoteFileDrop.error.folderNotSupported": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع “%@”. تقبل مساحة العمل البعيدة هذه الملفات فقط، لذا أفلت الملفات الموجودة داخل المجلد بدلًا منه."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti „%@“. Ovaj udaljeni radni prostor prihvata samo datoteke, pa umjesto toga ispustite datoteke iz mape."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade “%@”. Dette fjernarbejdsområde accepterer kun filer, så slip filerne i mappen i stedet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ konnte nicht hochgeladen werden. Dieser entfernte Arbeitsbereich nimmt nur Dateien an, ziehe stattdessen die Dateien aus dem Ordner hinein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload “%@”. This remote workspace accepts files only, so drop the files inside the folder instead."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir «%@». Este espacio de trabajo remoto solo acepta archivos, así que suelta los archivos de la carpeta en su lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser « %@ ». Cet espace de travail distant n’accepte que des fichiers ; déposez plutôt les fichiers contenus dans le dossier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare “%@”. Questo spazio di lavoro remoto accetta solo file, quindi trascina invece i file contenuti nella cartella."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」をアップロードできませんでした。このリモートワークスペースはファイルのみ受け付けるため、代わりにフォルダ内のファイルをドロップしてください。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើង “%@” បានទេ។ កន្លែងធ្វើការពីចម្ងាយនេះទទួលយកតែឯកសារប៉ុណ្ណោះ ដូច្នេះសូមទម្លាក់ឯកសារនៅក្នុងថតជំនួសវិញ។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 업로드할 수 없습니다. 이 원격 작업 공간은 파일만 받으므로 대신 폴더 안의 파일을 놓으세요."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp «%@». Dette eksterne arbeidsområdet tar bare imot filer, så slipp filene i mappen i stedet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać „%@”. Ten zdalny obszar roboczy przyjmuje tylko pliki, więc upuść zamiast tego pliki z folderu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar “%@”. Este espaço de trabalho remoto aceita apenas arquivos, então solte os arquivos de dentro da pasta."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить «%@». Это удалённое рабочее пространство принимает только файлы, поэтому перетащите файлы из папки."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลด “%@” ได้ พื้นที่ทำงานระยะไกลนี้รับเฉพาะไฟล์ จึงให้วางไฟล์ที่อยู่ในโฟลเดอร์แทน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” yüklenemedi. Bu uzak çalışma alanı yalnızca dosya kabul eder; bunun yerine klasörün içindeki dosyaları bırakın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити «%@». Цей віддалений робочий простір приймає лише файли, тож перетягніть файли з теки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传“%@”。此远程工作区仅接受文件，请改为拖放文件夹中的文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳「%@」。此遠端工作區只接受檔案，請改為拖放資料夾中的檔案。"
+          }
+        }
+      }
+    },
+    "remoteFileDrop.error.linkLoop": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع المجلد لأن “%@” رابط رمزي يعود إلى مجلد يقع هو داخله، فلن ينتهي النسخ أبدًا."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti mapu jer je „%@“ simbolička veza koja vodi nazad u mapu u kojoj se nalazi, pa se kopiranje nikad ne bi završilo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade mappen, fordi “%@” er et symbolsk link, der fører tilbage til en mappe, det ligger i, så kopieringen aldrig ville slutte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner konnte nicht hochgeladen werden, weil „%@“ ein symbolischer Link zurück in einen Ordner ist, in dem er liegt, sodass das Kopieren nie enden würde."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload the folder because “%@” is a symbolic link that leads back into a folder it is inside, so the copy would never end."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir la carpeta porque «%@» es un enlace simbólico que vuelve a una carpeta que lo contiene, así que la copia nunca terminaría."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser le dossier, car « %@ » est un lien symbolique qui ramène à un dossier qui le contient, et la copie ne finirait jamais."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare la cartella perché “%@” è un collegamento simbolico che riporta a una cartella che lo contiene, quindi la copia non finirebbe mai."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は自身を含むフォルダへ戻るシンボリックリンクのため、コピーが終わらないので、フォルダをアップロードできませんでした。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើងថតបានទេ ព្រោះ “%@” ជាតំណនិមិត្តសញ្ញាដែលនាំត្រឡប់ទៅថតដែលវាស្ថិតនៅខាងក្នុង ដូច្នេះការចម្លងនឹងមិនចប់ឡើយ។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”이(가) 자신이 들어 있는 폴더로 되돌아가는 심볼릭 링크여서 복사가 끝나지 않으므로 폴더를 업로드할 수 없습니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp mappen fordi «%@» er en symbolsk lenke som fører tilbake til en mappe den ligger i, så kopieringen aldri ville bli ferdig."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać folderu, ponieważ „%@” jest dowiązaniem symbolicznym prowadzącym z powrotem do folderu, w którym się znajduje, więc kopiowanie nigdy by się nie skończyło."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar a pasta porque “%@” é um link simbólico que volta para uma pasta que o contém, então a cópia nunca terminaria."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить папку, так как «%@» — символическая ссылка, ведущая обратно в папку, в которой она находится, и копирование никогда бы не закончилось."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลดโฟลเดอร์ได้ เนื่องจาก “%@” เป็นลิงก์สัญลักษณ์ที่วนกลับไปยังโฟลเดอร์ที่มีลิงก์นั้นอยู่ การคัดลอกจึงไม่มีวันจบ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”, içinde bulunduğu bir klasöre geri götüren bir sembolik bağlantı olduğu için kopyalama hiç bitmeyecekti; klasör yüklenemedi."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити теку, бо «%@» — символічне посилання, що веде назад у теку, в якій воно лежить, тож копіювання ніколи б не завершилося."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传文件夹，因为“%@”是指回其所在文件夹的符号链接，复制将永远不会结束。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳資料夾，因為「%@」是指回其所在資料夾的符號連結，複製將永遠不會結束。"
           }
         }
       }

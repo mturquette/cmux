@@ -21,8 +21,14 @@ struct DetectedSSHSession: Equatable, Sendable {
     /// Seconds a file copy may go without progress before it is stopped as
     /// stalled. A copy that keeps moving has no deadline, however large (R7).
     let copyStallLimit: TimeInterval
+    /// The deadline for the short ssh steps around a copy: preparing the
+    /// drop's folder, finalizing it, and removing a failed drop. A macOS
+    /// remote can take ten seconds or more to start an ssh session when it is
+    /// busy, and on a slow link a new session over the shared connection
+    /// waits behind every copy still in flight on it.
+    let remoteStepTimeout: TimeInterval
 
-    static func == (lhs: DetectedSSHSession, rhs: DetectedSSHSession) -> Bool {
+    static func ==(lhs: DetectedSSHSession, rhs: DetectedSSHSession) -> Bool {
         lhs.destination == rhs.destination &&
             lhs.port == rhs.port &&
             lhs.identityFile == rhs.identityFile &&
@@ -49,7 +55,8 @@ struct DetectedSSHSession: Equatable, Sendable {
         compressionEnabled: Bool,
         sshOptions: [String],
         remotePastePolicy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy(),
-        copyStallLimit: TimeInterval = 30
+        copyStallLimit: TimeInterval = 30,
+        remoteStepTimeout: TimeInterval = 30
     ) {
         self.destination = destination
         self.port = port
@@ -64,6 +71,23 @@ struct DetectedSSHSession: Equatable, Sendable {
         self.sshOptions = sshOptions
         self.remotePastePolicy = remotePastePolicy
         self.copyStallLimit = copyStallLimit
+        self.remoteStepTimeout = remoteStepTimeout
+    }
+
+    /// A short ssh step around a copy did not finish in time. The copy itself
+    /// may be fine; the host, or the shared connection, was too slow to answer.
+    struct RemoteStepTimeout: LocalizedError, Equatable, Sendable {
+        let host: String
+
+        var errorDescription: String? {
+            String.localizedStringWithFormat(
+                String(
+                    localized: "detectedSSH.fileDrop.error.remoteStepTimedOut",
+                    defaultValue: "%@ did not respond in time to start the upload. Check the remote host and network connection, then try again."
+                ),
+                host
+            )
+        }
     }
 
     func uploadDroppedFiles(
@@ -144,6 +168,22 @@ struct DetectedSSHSession: Equatable, Sendable {
             arguments: arguments,
             operation: operation,
             standardInput: standardInput,
+            allowOverride: false
+        )
+        return (result.status, result.stdout, result.stderr)
+    }
+
+    /// Runs `executable` the way a short ssh step runs, with a fixed
+    /// deadline, bypassing ``runProcessOverrideForTesting``.
+    func runStepForTesting(
+        executable: String,
+        arguments: [String],
+        timeout: TimeInterval
+    ) throws -> ProcessOverrideResultForTesting {
+        let result = try runProcess(
+            executable: executable,
+            arguments: arguments,
+            timeout: timeout,
             allowOverride: false
         )
         return (result.status, result.stdout, result.stderr)
@@ -233,7 +273,7 @@ struct DetectedSSHSession: Equatable, Sendable {
                 }
 
             }
-            try finalizeRemotePasteDrop(dropID)
+            try finalizeCopiedDrop(dropID)
 
             return uploadedRemotePaths
         } catch {
@@ -249,7 +289,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         let result = try runProcess(
             executable: "/usr/bin/ssh",
             arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
-            timeout: 12
+            timeout: remoteStepTimeout
         )
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -282,12 +322,49 @@ struct DetectedSSHSession: Equatable, Sendable {
         return remoteHomeDirectory
     }
 
-    private func finalizeRemotePasteDrop(_ dropID: UUID) throws {
+    /// The deadline for a step retried in the background, where nobody waits
+    /// on it: long enough for a session queued behind a large copy on a slow
+    /// shared connection.
+    private static let backgroundRetryTimeout: TimeInterval = 300
+
+    /// Finalizes a drop whose items have all arrived.
+    ///
+    /// The drop's folder was created with mode 700, so its items are already
+    /// private. When the host does not answer the finalize step in time (it is
+    /// busy, or its session waits behind another copy on the shared
+    /// connection), the paths are delivered anyway and finalize is retried
+    /// once in the background. Until it runs, the drop keeps its uploading
+    /// marker, so no other drop's size cap removes it. A finalize the remote
+    /// refuses still fails the drop.
+    private func finalizeCopiedDrop(_ dropID: UUID) throws {
+        do {
+            try finalizeRemotePasteDrop(dropID, timeout: remoteStepTimeout)
+        } catch is RemoteStepTimeout {
+#if DEBUG
+            cmuxDebugLog("terminal.remotePasteDrop.finalizeRetry drop=\(dropID.uuidString.lowercased())")
+#endif
+            retryInBackground { session in
+                try session.finalizeRemotePasteDrop(dropID, timeout: Self.backgroundRetryTimeout)
+            }
+        }
+    }
+
+    /// Runs `step` once more off the calling thread, ignoring its outcome.
+    /// The step blocks on a helper process, so it runs on a dispatch queue
+    /// rather than the Swift concurrency pool.
+    private func retryInBackground(_ step: @escaping @Sendable (DetectedSSHSession) throws -> Void) {
+        let session = self
+        DispatchQueue.global(qos: .utility).async {
+            _ = try? step(session)
+        }
+    }
+
+    private func finalizeRemotePasteDrop(_ dropID: UUID, timeout: TimeInterval) throws {
         let script = remotePastePolicy.finalizeScript(forDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
             arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
-            timeout: 8
+            timeout: timeout
         )
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -424,14 +501,27 @@ struct DetectedSSHSession: Equatable, Sendable {
     }
 
     /// Removes whole drops from the remote, such as one that failed part way.
+    /// When that does not succeed in time, it is retried once in the
+    /// background with a longer deadline (F37). A drop that still cannot be
+    /// removed keeps its uploading marker, and the next drop prepared on the
+    /// host removes it once it has been left unchanged for an hour.
     private func cleanupRemoteDrops(_ dropIDs: [UUID]) {
         guard !dropIDs.isEmpty else { return }
+        if (try? removeRemoteDrops(dropIDs, timeout: 8))?.status == 0 { return }
+#if DEBUG
+        cmuxDebugLog("terminal.remotePasteDrop.cleanupRetry drops=\(dropIDs.count)")
+#endif
+        retryInBackground { session in
+            _ = try session.removeRemoteDrops(dropIDs, timeout: Self.backgroundRetryTimeout)
+        }
+    }
+
+    private func removeRemoteDrops(_ dropIDs: [UUID], timeout: TimeInterval) throws -> CommandResult {
         let cleanupScript = remotePastePolicy.cleanupScript(forDrops: dropIDs)
-        let cleanupCommand = "sh -c \(Self.shellSingleQuoted(cleanupScript))"
-        _ = try? runProcess(
+        return try runProcess(
             executable: "/usr/bin/ssh",
-            arguments: sshArguments(command: cleanupCommand),
-            timeout: 8
+            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(cleanupScript))"),
+            timeout: timeout
         )
     }
 
@@ -495,18 +585,6 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
 #endif
 
-        let process = Process()
-        let stdoutPipe = Pipe()
-        let stderrPipe = Pipe()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.standardInput = standardInput ?? FileHandle.nullDevice
-        process.standardOutput = stdoutPipe
-        process.standardError = stderrPipe
-
-        process.environment = SSHAgentSocketResolver()
-            .environmentForIdentityAgent(in: sshOptions)
-
 #if DEBUG
         cmuxDebugLog(
             "terminal.remotePasteProcess.start " +
@@ -515,41 +593,47 @@ struct DetectedSSHSession: Equatable, Sendable {
 #endif
 
         try operation?.throwIfCancelled()
-        try process.run()
+        // Its own process group, so a stop reaches scp's ssh child too (F35).
+        let process = try TerminalUploadSubprocess.spawn(
+            executable: executable,
+            arguments: arguments,
+            environment: SSHAgentSocketResolver().environmentForIdentityAgent(in: sshOptions),
+            standardInput: standardInput?.fileDescriptor
+        )
         operation?.installCancellationHandler {
-            if process.isRunning {
-                process.terminate()
-            }
+            process.signalGroup(SIGTERM)
         }
         defer { operation?.clearCancellationHandler() }
 
-        let exitSignal = DispatchSemaphore(value: 0)
-        DispatchQueue.global(qos: .userInitiated).async {
-            process.waitUntilExit()
-            exitSignal.signal()
-        }
-
-        func terminateProcessAndWait() {
-            process.terminate()
-            _ = exitSignal.wait(timeout: .now() + 1)
-            if process.isRunning {
-                _ = Darwin.kill(process.processIdentifier, SIGKILL)
-                process.waitUntilExit()
-            }
-        }
-
-        if !Self.waitForExit(
-            exitSignal,
+        let exited = Self.waitForExit(
+            process,
             timeout: timeout,
             stallLimit: stallLimit,
-            processIdentifier: process.processIdentifier,
             operation: operation
-        ) {
-            if operation?.isCancelled == true {
-                terminateProcessAndWait()
-                throw TerminalImageTransferExecutionError.cancelled
+        )
+        if !exited {
+            process.stop()
+        }
+        let result = process.finish()
+        let stdout = String(data: result.standardOutput, encoding: .utf8) ?? ""
+        let stderr = String(data: result.standardError, encoding: .utf8) ?? ""
+#if DEBUG
+        cmuxDebugLog(
+                "terminal.remotePasteProcess.end " +
+                "executable=\(executable) status=\(result.status) exited=\(exited) " +
+                "stdout=\(Self.processOutputSnippet(stdout)) stderr=\(Self.processOutputSnippet(stderr))"
+        )
+#endif
+        if operation?.isCancelled == true {
+            throw TerminalImageTransferExecutionError.cancelled
+        }
+        guard exited else {
+            // A copy that stopped making progress, and a short step the host
+            // did not answer in time, are different failures with different
+            // remedies, so they say different things (F36).
+            guard stallLimit != nil else {
+                throw RemoteStepTimeout(host: destination)
             }
-            terminateProcessAndWait()
             throw NSError(domain: "cmux.detected-ssh.drop", code: 3, userInfo: [
                 NSLocalizedDescriptionKey: String(
                     localized: "detectedSSH.fileDrop.error.scpTimedOut",
@@ -557,26 +641,7 @@ struct DetectedSSHSession: Equatable, Sendable {
                 ),
             ])
         }
-
-        let stdout = String(
-            data: stdoutPipe.fileHandleForReading.readDataToEndOfFileOrEmpty(),
-            encoding: .utf8
-        ) ?? ""
-        let stderr = String(
-            data: stderrPipe.fileHandleForReading.readDataToEndOfFileOrEmpty(),
-            encoding: .utf8
-        ) ?? ""
-#if DEBUG
-        cmuxDebugLog(
-                "terminal.remotePasteProcess.end " +
-                "executable=\(executable) status=\(process.terminationStatus) " +
-                "stdout=\(Self.processOutputSnippet(stdout)) stderr=\(Self.processOutputSnippet(stderr))"
-        )
-#endif
-        if operation?.isCancelled == true {
-            throw TerminalImageTransferExecutionError.cancelled
-        }
-        return CommandResult(status: process.terminationStatus, stdout: stdout, stderr: stderr)
+        return CommandResult(status: result.status, stdout: stdout, stderr: stderr)
     }
 
     /// Waits for the process to exit. Returns false when it ran out of time,
@@ -584,19 +649,24 @@ struct DetectedSSHSession: Equatable, Sendable {
     /// without its open files' read offsets moving. Each wait ends on the
     /// exit itself; the samples in between only feed the stall watch.
     private static func waitForExit(
-        _ exitSignal: DispatchSemaphore,
+        _ process: TerminalUploadSubprocess,
         timeout: TimeInterval,
         stallLimit: TimeInterval?,
-        processIdentifier: pid_t,
         operation: TerminalImageTransferOperation?
     ) -> Bool {
         guard let stallLimit else {
-            return exitSignal.wait(timeout: .now() + timeout) == .success
+            return process.waitForExit(timeout: timeout)
         }
-        let probe = TerminalUploadProgressProbe(processIdentifier: processIdentifier)
+        let probe = TerminalUploadProgressProbe(processIdentifier: process.processIdentifier)
         let sampleInterval = min(1, stallLimit / 4)
-        var watch = TerminalUploadStallWatch(limit: stallLimit, start: ProcessInfo.processInfo.systemUptime)
-        while exitSignal.wait(timeout: .now() + sampleInterval) == .timedOut {
+        // A drain of the ~2 MiB scp keeps in flight gets ten times the stall
+        // limit: 300 s for the default 30 s, enough down to about 7 KB/s.
+        var watch = TerminalUploadStallWatch(
+            limit: stallLimit,
+            drainLimit: stallLimit * 10,
+            start: ProcessInfo.processInfo.systemUptime
+        )
+        while !process.waitForExit(timeout: sampleInterval) {
             if operation?.isCancelled == true { return false }
             if watch.hasStalled(progress: probe.progress(), at: ProcessInfo.processInfo.systemUptime) {
                 return false

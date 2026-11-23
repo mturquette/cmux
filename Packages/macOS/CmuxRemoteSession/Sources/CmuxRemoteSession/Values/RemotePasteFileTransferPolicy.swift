@@ -216,7 +216,24 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
             "done",
             "chmod 700 \"$dir\"",
             "find \"$dir\" -mindepth 1 -maxdepth 1 -mmin +" + String(ageMinutes) + " -exec rm -rf {} +",
+            // A drop still marked as uploading, whose marker and contents have
+            // not changed for an hour, was left by a copy that failed and whose
+            // own cleanup never reached this host. A copy still running keeps
+            // writing into its drop, and one that stops is stopped by cmux
+            // within minutes, so neither is mistaken for it.
+            "for marker in \"$dir\"/.*.uploading; do",
+            "  [ -f \"$marker\" ] || continue",
+            "  [ -n \"$(find \"$marker\" -mmin -" + String(Self.abandonedDropMinutes) + " 2>/dev/null)\" ] && continue",
+            "  name=${marker##*/.}",
+            "  drop=\"$dir/${name%.uploading}\"",
+            "  [ -n \"$(find \"$drop\" -mmin -" + String(Self.abandonedDropMinutes) + " 2>/dev/null | head -n 1)\" ] && continue",
+            "  rm -rf -- \"$drop\" \"$marker\"",
+            "done",
             "mkdir -m 700 -- \"$dir/" + dropID.uuidString.lowercased() + "\"",
+            // Marks the drop as uploading until it is finalized, so another
+            // drop's size cap never removes it. The marker sits beside the
+            // drop, so it can never collide with a dropped item's name.
+            ": > " + dropMarkerShellPath(dropID),
             "printf '\(Self.remoteHomeMarker)%s\\n' \"$HOME\"",
         ].joined(separator: "\n")
     }
@@ -233,6 +250,10 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
             "drop=" + dropShellPath(dropID),
             "chmod -R go-rwx \"$drop\"",
             "test -d \"$drop\"",
+            "rm -f -- " + dropMarkerShellPath(dropID),
+            // The drop's age now counts from when it finished, when its path
+            // is typed, so the cap keeps it for the next few minutes.
+            "touch \"$drop\"",
             "total=$(du -sk \"$dir\" | cut -f1)",
             "while [ \"$total\" -gt " + String(capKilobytes) + " ]; do",
             "  oldest=''",
@@ -240,6 +261,8 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
             "  for entry in \"$dir\"/*; do",
             "    [ -e \"$entry\" ] || [ -L \"$entry\" ] || continue",
             "    [ \"$entry\" = \"$drop\" ] && continue",
+            "    [ -e \"$dir/.$(basename \"$entry\").uploading\" ] && continue",
+            "    [ -n \"$(find \"$entry\" -maxdepth 0 -mmin -" + String(Self.recentDropMinutes) + ")\" ] && continue",
             "    mtime=$(stat -c %Y \"$entry\" 2>/dev/null || stat -f %m \"$entry\" 2>/dev/null || printf '0')",
             "    if [ -z \"$oldest\" ] || [ \"$mtime\" -lt \"$oldest_mtime\" ]; then",
             "      oldest=\"$entry\"",
@@ -258,11 +281,25 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
     public func cleanupScript(forDrops dropIDs: [UUID]) -> String {
         guard !dropIDs.isEmpty else { return "true" }
         return "rm -rf -- " + dropIDs.map(dropShellPath).joined(separator: " ")
+            + " " + dropIDs.map(dropMarkerShellPath).joined(separator: " ")
     }
 
     private func dropShellPath(_ dropID: UUID) -> String {
         "\"$HOME/" + relativeDirectoryPath + "/" + dropID.uuidString.lowercased() + "\""
     }
+
+    /// The marker that says a drop is still uploading.
+    private func dropMarkerShellPath(_ dropID: UUID) -> String {
+        "\"$HOME/" + relativeDirectoryPath + "/." + dropID.uuidString.lowercased() + ".uploading\""
+    }
+
+    /// Drops that finished this recently are never removed by the size cap,
+    /// since their paths may just have been typed.
+    static let recentDropMinutes = 5
+
+    /// A drop still marked as uploading, with nothing in it changed for this
+    /// long, is treated as abandoned by a failed copy.
+    static let abandonedDropMinutes = 60
 
     private static func sanitizedItemName(_ name: String) -> String {
         var result = ""

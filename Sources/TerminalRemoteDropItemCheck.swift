@@ -48,18 +48,22 @@ struct TerminalRemoteDropItemCheck: Sendable {
         return nil
     }
 
-    /// Walks the folder depth first without following links. A folder that
-    /// cannot be listed, or a file that cannot be read, refuses the drop.
+    /// Walks the folder depth first. A folder that cannot be listed, or a file
+    /// that cannot be read, refuses the drop. A link to a folder inside the
+    /// drop is followed, as scp follows it, and a link that leads back to a
+    /// folder already on the path being walked refuses the drop (a loop).
     private func refusal(inFolder root: URL) -> TerminalRemoteDropRefusal? {
         let fileManager = FileManager.default
-        let rootPath = root.path
+        let rootPath = realPath(of: root)
         // Each folder carries its name below the drop, built from path
         // components: listed paths can spell the same folder differently
         // (`/var` and `/private/var`), so they are never compared as prefixes.
-        var pending: [(url: URL, name: String)] = [(root, root.lastPathComponent)]
+        // Each folder also carries the real paths of the folders above it.
+        var pending: [(url: URL, name: String, above: Set<String>)] = [(root, root.lastPathComponent, [])]
         while let entry = pending.popLast() {
             let folder = entry.url
             let name = entry.name
+            let path = entry.above.union([realPath(of: folder)])
             guard fileManager.isReadableFile(atPath: folder.path),
                   fileManager.isExecutableFile(atPath: folder.path),
                   let children = try? fileManager.contentsOfDirectory(
@@ -76,8 +80,16 @@ struct TerminalRemoteDropItemCheck: Sendable {
                     guard linkStaysInside(child.path, rootPath: rootPath) else {
                         return .linkLeavesFolder(name: childName)
                     }
+                    let target = realPath(of: child)
+                    var isFolder: ObjCBool = false
+                    if fileManager.fileExists(atPath: target, isDirectory: &isFolder), isFolder.boolValue {
+                        guard !path.contains(target) else { return .linkLoop(name: childName) }
+                        // Walk the folder itself: listing through the link
+                        // does not follow it.
+                        pending.append((URL(fileURLWithPath: target, isDirectory: true), childName, path))
+                    }
                 } else if values?.isDirectory == true {
-                    pending.append((child, childName))
+                    pending.append((child, childName, path))
                 } else if values?.isRegularFile == true,
                           !fileManager.isReadableFile(atPath: child.path) {
                     return .unreadableItem(name: childName)
@@ -87,28 +99,30 @@ struct TerminalRemoteDropItemCheck: Sendable {
         return nil
     }
 
+    /// The path of `url` with every link resolved, spelled the same way for
+    /// every route to the same folder.
+    private func realPath(of url: URL) -> String {
+        resolvedPath(url.path) ?? url.standardizedFileURL.path
+    }
+
+    /// `path` resolved by realpath(3): every link, `.` and `..` in the order
+    /// the file system follows them, or nil when it leads to nothing.
+    private func resolvedPath(_ path: String) -> String? {
+        guard let resolved = realpath(path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
     /// Whether the link at `linkPath` resolves to an existing item strictly
     /// inside the folder at `rootPath`, and, for a folder, one that does not
     /// contain the link itself (which would make the copy recurse forever).
     private func linkStaysInside(_ linkPath: String, rootPath: String) -> Bool {
-        let fileManager = FileManager.default
-        guard let destination = try? fileManager.destinationOfSymbolicLink(atPath: linkPath) else {
+        guard let targetPath = resolvedPath(linkPath),
+              targetPath.hasPrefix(rootPath + "/"),
+              let linkDirectory = resolvedPath((linkPath as NSString).deletingLastPathComponent) else {
             return false
         }
-        let linkDirectory = (linkPath as NSString).deletingLastPathComponent
-        let absolute = destination.hasPrefix("/")
-            ? destination
-            : (linkDirectory as NSString).appendingPathComponent(destination)
-        let targetPath = URL(fileURLWithPath: absolute)
-            .standardizedFileURL.resolvingSymlinksInPath().path
-        guard fileManager.fileExists(atPath: targetPath),
-              targetPath.hasPrefix(rootPath + "/") else {
-            return false
-        }
-        let resolvedLinkDirectory = URL(fileURLWithPath: linkDirectory)
-            .standardizedFileURL.resolvingSymlinksInPath().path
-        return resolvedLinkDirectory != targetPath
-            && !resolvedLinkDirectory.hasPrefix(targetPath + "/")
+        return linkDirectory != targetPath && !linkDirectory.hasPrefix(targetPath + "/")
     }
 
 }

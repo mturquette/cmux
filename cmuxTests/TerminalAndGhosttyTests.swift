@@ -668,7 +668,7 @@ final class GhosttyPasteboardHelperTests: XCTestCase {
         XCTAssertEqual(urls, [fileURL])
     }
 
-    func testRemoteDirectoryPastePlanFallsBackToEscapedPathInsertion() throws {
+    func testRemoteDirectoryPastePlanIsRefusedInsteadOfTypingALocalPath() throws {
         let directoryURL = FileManager.default.temporaryDirectory.appendingPathComponent(
             "clipboard-folder-\(UUID().uuidString)",
             isDirectory: true
@@ -686,11 +686,8 @@ final class GhosttyPasteboardHelperTests: XCTestCase {
             target: .remote(.workspaceRemote)
         )
 
-        guard case .insertText(let text) = plan else {
-            return XCTFail("expected directory path insertion, got \(plan)")
-        }
-
-        XCTAssertEqual(text, TerminalImageTransferPlanner.escapeForShell(directoryURL.path))
+        // R3: a remote pane never receives a path from this Mac.
+        XCTAssertEqual(plan, .refuse(.folderNotSupported(name: directoryURL.lastPathComponent)))
     }
 
     func testLazyPastePlanSkipsTargetResolutionForPlainText() {
