@@ -1,4 +1,6 @@
 import CmuxFoundation
+import CmuxRemoteSession
+import CryptoKit
 import Foundation
 
 /// Identifies a remote host whose tmux server cmux mirrors over SSH.
@@ -490,7 +492,24 @@ struct RemoteTmuxHost: Sendable, Equatable, Identifiable {
             useIPv6: false,
             forwardAgent: false,
             compressionEnabled: false,
-            sshOptions: []
+            sshOptions: [],
+            remotePastePolicy: RemotePasteFileTransferPolicy(sessionID: pasteSessionID)
         )
+    }
+
+    /// The private paste folder's name for files dropped on this host's mirror
+    /// panes. It is the same for every drop on the host, derived from its
+    /// ``connectionHash``, so the 24-hour and size cleanup sees every earlier
+    /// drop instead of each drop starting a folder of its own (R9).
+    var pasteSessionID: UUID {
+        let digest = SHA256.hash(data: Data(("cmux-remote-paste\u{1f}" + connectionHash).utf8))
+        var bytes = Array(digest.prefix(16))
+        // Lay the hash out as a name-based UUID (RFC 9562 version 5 bits).
+        bytes[6] = (bytes[6] & 0x0f) | 0x50
+        bytes[8] = (bytes[8] & 0x3f) | 0x80
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
     }
 }

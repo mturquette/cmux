@@ -189,17 +189,68 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         }
     }
 
-    /// Returns a shell script that prepares the session folder, as
-    /// ``maintenanceScript()`` does, and then creates one drop's private folder.
+    /// Returns a shell script that prepares the private session folder and
+    /// creates one drop's folder in it.
+    ///
+    /// It refuses, with a reason on standard error, when the paste folder or
+    /// the session folder is a symbolic link or belongs to another user, so
+    /// nothing is ever written through them. Drops and older paste files past
+    /// the age limit are removed. The size cap is applied when a drop is
+    /// finalized, so the drop just uploaded is never the one removed.
     public func maintenanceScript(creatingDrop dropID: UUID) -> String {
-        maintenanceScript() + "\n" + "mkdir -m 700 -- \"$dir/" + dropID.uuidString.lowercased() + "\""
+        let ageMinutes = max(1, Int(maximumAge / 60))
+        return [
+            "set -eu",
+            "umask 077",
+            "base=\"$HOME/.cache/cmux/paste\"",
+            "dir=" + shellDirectoryExpression,
+            "mkdir -p \"$HOME/.cache/cmux\"",
+            "for p in \"$base\" \"$dir\"; do",
+            "  if [ -L \"$p\" ]; then",
+            "    printf 'cmux: %s is a symbolic link, so nothing was written through it\\n' \"$p\" >&2; exit 1",
+            "  fi",
+            "  if [ -e \"$p\" ] && [ ! -O \"$p\" ]; then",
+            "    printf 'cmux: %s belongs to another user, so nothing was written in it\\n' \"$p\" >&2; exit 1",
+            "  fi",
+            "  [ -d \"$p\" ] || mkdir \"$p\"",
+            "done",
+            "chmod 700 \"$dir\"",
+            "find \"$dir\" -mindepth 1 -maxdepth 1 -mmin +" + String(ageMinutes) + " -exec rm -rf {} +",
+            "mkdir -m 700 -- \"$dir/" + dropID.uuidString.lowercased() + "\"",
+            "printf '\(Self.remoteHomeMarker)%s\\n' \"$HOME\"",
+        ].joined(separator: "\n")
     }
 
     /// Returns a shell script that makes a finished drop's folder and every
-    /// item in it private.
+    /// item in it private, then applies the size cap: while the session folder
+    /// is over ``maximumByteCount``, the oldest other drop is removed. The
+    /// finished drop itself is never removed, even when it alone is over the cap.
     public func finalizeScript(forDrop dropID: UUID) -> String {
-        let path = dropShellPath(dropID)
-        return "chmod -R go-rwx \(path) && test -d \(path)"
+        let capKilobytes = (maximumByteCount + 1023) / 1024
+        return [
+            "set -eu",
+            "dir=" + shellDirectoryExpression,
+            "drop=" + dropShellPath(dropID),
+            "chmod -R go-rwx \"$drop\"",
+            "test -d \"$drop\"",
+            "total=$(du -sk \"$dir\" | cut -f1)",
+            "while [ \"$total\" -gt " + String(capKilobytes) + " ]; do",
+            "  oldest=''",
+            "  oldest_mtime=0",
+            "  for entry in \"$dir\"/*; do",
+            "    [ -e \"$entry\" ] || [ -L \"$entry\" ] || continue",
+            "    [ \"$entry\" = \"$drop\" ] && continue",
+            "    mtime=$(stat -c %Y \"$entry\" 2>/dev/null || stat -f %m \"$entry\" 2>/dev/null || printf '0')",
+            "    if [ -z \"$oldest\" ] || [ \"$mtime\" -lt \"$oldest_mtime\" ]; then",
+            "      oldest=\"$entry\"",
+            "      oldest_mtime=\"$mtime\"",
+            "    fi",
+            "  done",
+            "  [ -n \"$oldest\" ] || break",
+            "  rm -rf -- \"$oldest\"",
+            "  total=$(du -sk \"$dir\" | cut -f1)",
+            "done",
+        ].joined(separator: "\n")
     }
 
     /// Returns a shell script that removes whole drops, such as one whose
