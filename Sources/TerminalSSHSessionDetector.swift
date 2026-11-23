@@ -244,12 +244,18 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
     }
 
+    /// The deadline for the short ssh steps around a copy: preparing the drop's
+    /// folder and finalizing it. A macOS remote can take ten seconds or more to
+    /// start an ssh session when it is busy, even over a shared connection,
+    /// and these steps also clean up older drops.
+    private static let remoteStepTimeout: TimeInterval = 30
+
     private func prepareRemotePasteDirectory(creatingDrop dropID: UUID) throws -> String {
         let script = remotePastePolicy.maintenanceScript(creatingDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
             arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
-            timeout: 12
+            timeout: Self.remoteStepTimeout
         )
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -287,7 +293,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         let result = try runProcess(
             executable: "/usr/bin/ssh",
             arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
-            timeout: 8
+            timeout: Self.remoteStepTimeout
         )
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -559,11 +565,11 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
 
         let stdout = String(
-            data: stdoutPipe.fileHandleForReading.readDataToEndOfFileOrEmpty(),
+            data: Self.dataLeftAfterExit(stdoutPipe.fileHandleForReading),
             encoding: .utf8
         ) ?? ""
         let stderr = String(
-            data: stderrPipe.fileHandleForReading.readDataToEndOfFileOrEmpty(),
+            data: Self.dataLeftAfterExit(stderrPipe.fileHandleForReading),
             encoding: .utf8
         ) ?? ""
 #if DEBUG
@@ -609,6 +615,31 @@ struct DetectedSSHSession: Equatable, Sendable {
             }
         }
         return true
+    }
+
+    /// Reads what a process wrote to a pipe before it exited, without waiting
+    /// for end of file. scp starts an ssh child that shares its pipes; if scp
+    /// is killed, that child can outlive it and hold the pipes open, and a
+    /// read to end of file would then wait for the child forever.
+    private static func dataLeftAfterExit(_ handle: FileHandle) -> Data {
+        let descriptor = handle.fileDescriptor
+        let flags = fcntl(descriptor, F_GETFL)
+        guard flags >= 0, fcntl(descriptor, F_SETFL, flags | O_NONBLOCK) == 0 else {
+            return handle.readDataToEndOfFileOrEmpty()
+        }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 16 * 1024)
+        while true {
+            let count = buffer.withUnsafeMutableBytes { read(descriptor, $0.baseAddress, $0.count) }
+            if count > 0 {
+                data.append(contentsOf: buffer[0..<count])
+            } else if count < 0, errno == EINTR {
+                continue
+            } else {
+                break
+            }
+        }
+        return data
     }
 
     private static func hasSSHOptionKey(_ options: [String], key: String) -> Bool {

@@ -7,7 +7,7 @@ struct TerminalUploadProgress: Equatable, Sendable {
     /// descriptor order.
     let offsets: [Int64]
     /// Whether every regular file the process has open is read to its end
-    /// (true when it has none open). The copy is then waiting for data it
+    /// (false when it has none open). The copy is then waiting for data it
     /// already read to reach the remote.
     let everyFileReadToEnd: Bool
 }
@@ -15,8 +15,9 @@ struct TerminalUploadProgress: Equatable, Sendable {
 /// Reads how far a copy process has got through the files it has open.
 ///
 /// scp reads each local file in its own process, so the read offsets of its
-/// open files advance while bytes leave this Mac and stand still while the
-/// link is stalled. The progress value is those offsets in descriptor order.
+/// open regular files advance while bytes leave this Mac and stand still
+/// while the link is stalled. Each file's size says when it has been read
+/// to its end, which is when the copy waits for its last data to drain.
 struct TerminalUploadProgressProbe: Sendable {
     let processIdentifier: pid_t
 
@@ -40,6 +41,7 @@ struct TerminalUploadProgressProbe: Sendable {
         guard byteCount > 0 else { return nil }
         let count = min(descriptors.count, Int(byteCount) / MemoryLayout<proc_fdinfo>.size)
         var offsets: [Int64] = []
+        var everyFileReadToEnd = true
         for descriptor in descriptors.prefix(count) where descriptor.proc_fdtype == PROX_FDTYPE_VNODE {
             var info = vnode_fdinfo()
             let size = proc_pidfdinfo(
@@ -49,10 +51,19 @@ struct TerminalUploadProgressProbe: Sendable {
                 &info,
                 Int32(MemoryLayout<vnode_fdinfo>.size)
             )
-            guard size == Int32(MemoryLayout<vnode_fdinfo>.size) else { continue }
+            guard size == Int32(MemoryLayout<vnode_fdinfo>.size),
+                  (UInt32(info.pvi.vi_stat.vst_mode) & UInt32(S_IFMT)) == UInt32(S_IFREG) else { continue }
             offsets.append(Int64(descriptor.proc_fd))
             offsets.append(info.pfi.fi_offset)
+            if info.pfi.fi_offset < info.pvi.vi_stat.vst_size {
+                everyFileReadToEnd = false
+            }
         }
-        return TerminalUploadProgress(offsets: offsets, everyFileReadToEnd: false)
+        // With no file open, scp is between files or still connecting, not
+        // draining, so the strict stall limit applies.
+        return TerminalUploadProgress(
+            offsets: offsets,
+            everyFileReadToEnd: everyFileReadToEnd && !offsets.isEmpty
+        )
     }
 }

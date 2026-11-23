@@ -34,6 +34,7 @@ struct TerminalUploadStallWatch {
             lastChange = now
             return false
         }
-        return now - lastChange >= limit
+        let quietLimit = progress?.everyFileReadToEnd == true ? drainLimit : limit
+        return now - lastChange >= quietLimit
     }
 }
