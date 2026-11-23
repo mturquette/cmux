@@ -342,6 +342,10 @@ enum TerminalImageTransferPlanner {
             return operation
         case .reject:
             return operation
+        case .refuse(let refusal):
+            if let operation, !operation.finish() { return operation }
+            onFailure(refusal)
+            return operation
         }
     }
 

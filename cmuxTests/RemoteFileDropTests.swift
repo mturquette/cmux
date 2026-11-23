@@ -1,0 +1,280 @@
+import Darwin
+import Foundation
+import Testing
+
+#if canImport(cmux_DEV)
+@testable import cmux_DEV
+#elseif canImport(cmux)
+@testable import cmux
+#endif
+
+/// A folder of real items to drop, under the test's temporary directory.
+private struct DropTree {
+    let root: URL
+
+    init() throws {
+        let base = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        root = base.appendingPathComponent("cmux-remote-drop-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    func url(_ path: String) -> URL {
+        root.appendingPathComponent(path)
+    }
+
+    @discardableResult
+    func file(_ path: String, _ contents: String = "contents") throws -> URL {
+        let fileURL = url(path)
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try Data(contents.utf8).write(to: fileURL)
+        return fileURL
+    }
+
+    @discardableResult
+    func folder(_ path: String) throws -> URL {
+        let folderURL = url(path)
+        try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
+        return folderURL
+    }
+
+    @discardableResult
+    func link(_ path: String, to destination: String) throws -> URL {
+        let linkURL = url(path)
+        try FileManager.default.createSymbolicLink(atPath: linkURL.path, withDestinationPath: destination)
+        return linkURL
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: root)
+    }
+}
+
+/// One process the upload ran, as the fake runner saw it.
+private struct RecordedProcess {
+    let executable: String
+    let arguments: [String]
+
+    var isSCP: Bool { executable == "/usr/bin/scp" }
+    var isSSH: Bool { executable == "/usr/bin/ssh" }
+    var commandLine: String { arguments.joined(separator: " ") }
+}
+
+/// Collects the processes an upload runs and answers them like a reachable
+/// remote whose home is `/home/dev`.
+@MainActor
+private final class FakeRemote {
+    var processes: [RecordedProcess] = []
+    var scpResult: (status: Int32, stdout: String, stderr: String) = (0, "", "")
+
+    func install() {
+        DetectedSSHSession.runProcessOverrideForTesting = { [self] executable, arguments, _, _ in
+            MainActor.assumeIsolated { () -> (status: Int32, stdout: String, stderr: String) in
+                processes.append(RecordedProcess(executable: executable, arguments: arguments))
+                if executable == "/usr/bin/scp" { return scpResult }
+                let marker = arguments.contains { $0.contains("__CMUX_REMOTE_PASTE_HOME__") }
+                return (status: 0, stdout: marker ? "__CMUX_REMOTE_PASTE_HOME__/home/dev\n" : "", stderr: "")
+            }
+        }
+    }
+
+    func uninstall() {
+        DetectedSSHSession.runProcessOverrideForTesting = nil
+    }
+
+    var scpRuns: [RecordedProcess] { processes.filter(\.isSCP) }
+}
+
+private func mirrorSession() -> DetectedSSHSession {
+    DetectedSSHSession(
+        destination: "dev@petit",
+        port: nil,
+        identityFile: nil,
+        configFile: nil,
+        jumpHost: nil,
+        controlPath: "/tmp/cmux-test-master-socket",
+        useIPv4: false,
+        useIPv6: false,
+        forwardAgent: false,
+        compressionEnabled: false,
+        sshOptions: []
+    )
+}
+
+/// Step 1 of the remote drop work (R3, R6; A1 and A5 at unit level). A drop on
+/// an ssh tmux mirror pane, or on a pane running plain `ssh`, uploads its files
+/// and folders or is refused with a reason. It never types a path from this Mac
+/// into a pane whose program runs on another machine.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropPlannerTests {
+    @Test func filesAndAFolderInOneDropAllUpload() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let logs = try tree.folder("logs")
+        try tree.file("logs/a.log")
+        let session = mirrorSession()
+
+        for mode in [TerminalImageTransferMode.drop, .paste] {
+            let plan = TerminalImageTransferPlanner.plan(
+                fileURLs: [note, logs],
+                target: .remote(.detectedSSH(session)),
+                mode: mode
+            )
+            #expect(plan == .uploadFiles([note, logs], .detectedSSH(session)))
+        }
+    }
+
+    @Test func anItemThatCannotBeSentIsRefusedNotTyped() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let gone = tree.url("gone.png")
+        let pipe = tree.url("pipe")
+        try #require(mkfifo(pipe.path, 0o600) == 0)
+        let session = mirrorSession()
+
+        let missingPlan = TerminalImageTransferPlanner.plan(
+            fileURLs: [note, gone],
+            target: .remote(.detectedSSH(session)),
+            mode: .drop
+        )
+        #expect(missingPlan == .refuse(.unsupportedItem(name: "gone.png")))
+
+        let pipePlan = TerminalImageTransferPlanner.plan(
+            fileURLs: [pipe],
+            target: .remote(.detectedSSH(session)),
+            mode: .drop
+        )
+        #expect(pipePlan == .refuse(.unsupportedItem(name: "pipe")))
+    }
+
+    @Test func aRefusalReportsItsReasonAndTypesNothing() {
+        var typed: [String] = []
+        var failures: [Error] = []
+        TerminalImageTransferPlanner.executeForTesting(
+            plan: .refuse(.linkLeavesFolder(name: "logs/escape")),
+            uploadWorkspaceRemote: { _, _, _ in Issue.record("no upload for a refusal") },
+            uploadDetectedSSH: { _, _, _, _ in Issue.record("no upload for a refusal") },
+            insertText: { typed.append($0) },
+            onFailure: { failures.append($0) }
+        )
+        #expect(typed.isEmpty)
+        #expect(failures.count == 1)
+        let detail = failures.first.flatMap { TerminalUploadFailureNotification.detail(for: $0) }
+        #expect(detail?.contains("logs/escape") == true)
+    }
+
+    @Test func aFolderIsCopiedWithItsContents() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let logs = try tree.folder("logs")
+        try tree.file("logs/a.log")
+        try tree.file("logs/deeper/b.log")
+        let note = try tree.file("notes.txt")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let remotePaths = try mirrorSession().uploadDroppedFilesSyncForTesting([logs, note])
+
+        #expect(remotePaths.count == 2)
+        let runs = remote.scpRuns
+        #expect(runs.count == 2)
+        let folderRun = runs.first { $0.arguments.contains(logs.path) }
+        let fileRun = runs.first { $0.arguments.contains(note.path) }
+        #expect(folderRun?.arguments.contains("-r") == true)
+        #expect(fileRun?.arguments.contains("-r") == false)
+    }
+
+    @Test func anUnreadableFileRefusesTheFolderBeforeAnythingIsSent() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let logs = try tree.folder("logs")
+        try tree.file("logs/a.log")
+        let secret = try tree.file("logs/secret.txt")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: secret.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: secret.path) }
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        #expect(throws: TerminalRemoteDropRefusal.unreadableItem(name: "logs/secret.txt")) {
+            try mirrorSession().uploadDroppedFilesSyncForTesting([logs])
+        }
+        #expect(remote.processes.isEmpty)
+    }
+
+    @Test func aLinkOutOfTheFolderRefusesTheDrop() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let outside = try tree.file("outside.txt")
+        let logs = try tree.folder("logs")
+        try tree.link("logs/escape", to: outside.path)
+        let dangling = try tree.folder("dangling")
+        try tree.link("dangling/nothing", to: "missing-target")
+        let loop = try tree.folder("loop")
+        try tree.folder("loop/inner")
+        try tree.link("loop/inner/up", to: "..")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        #expect(throws: TerminalRemoteDropRefusal.linkLeavesFolder(name: "logs/escape")) {
+            try mirrorSession().uploadDroppedFilesSyncForTesting([logs])
+        }
+        #expect(throws: TerminalRemoteDropRefusal.linkLeavesFolder(name: "dangling/nothing")) {
+            try mirrorSession().uploadDroppedFilesSyncForTesting([dangling])
+        }
+        #expect(throws: TerminalRemoteDropRefusal.linkLeavesFolder(name: "loop/inner/up")) {
+            try mirrorSession().uploadDroppedFilesSyncForTesting([loop])
+        }
+        #expect(remote.processes.isEmpty)
+    }
+
+    @Test func aLinkThatStaysInsideTheFolderIsAccepted() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let bundle = try tree.folder("Tool.app")
+        try tree.file("Tool.app/Versions/A/tool")
+        try tree.link("Tool.app/Versions/Current", to: "A")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let remotePaths = try mirrorSession().uploadDroppedFilesSyncForTesting([bundle])
+
+        #expect(remotePaths.count == 1)
+        #expect(remote.scpRuns.count == 1)
+    }
+
+    /// A1 at unit level: the shared ssh connection goes away in the middle of
+    /// a drop. The drop fails with scp's own reason, and the remote copies made
+    /// so far, the folder included, are removed.
+    @Test func aFailedFolderCopyRemovesWhatArrived() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let logs = try tree.folder("logs")
+        try tree.file("logs/a.log")
+        let remote = FakeRemote()
+        remote.scpResult = (255, "", "Control socket connect(/tmp/cmux-test-master-socket): No such file or directory")
+        remote.install()
+        defer { remote.uninstall() }
+
+        do {
+            _ = try mirrorSession().uploadDroppedFilesSyncForTesting([logs])
+            Issue.record("a failed copy must fail the drop")
+        } catch {
+            #expect(TerminalUploadFailureNotification.detail(for: error)?.contains("Control socket") == true)
+        }
+        let lastSSH = remote.processes.last { $0.isSSH }
+        let cleanup = try #require(lastSSH)
+        let copied = try #require(remote.scpRuns.first?.arguments.last)
+        let copiedName = try #require(copied.split(separator: "/").last)
+        #expect(cleanup.commandLine.contains("rm -rf --"))
+        #expect(cleanup.commandLine.contains(String(copiedName)))
+    }
+}

@@ -106,6 +106,12 @@ extension GhosttyNSView {
                 )
                 return false
             }
+            if case .refuse = plan {
+                // Nothing will be uploaded, so owned temporary files go now.
+                preparedContent.cleanupTransferredTemporaryFiles(
+                    using: GhosttyApp.terminalPasteboard
+                )
+            }
             return executeImageTransferPlan(plan, onCancel: onCancel)
         }
     }

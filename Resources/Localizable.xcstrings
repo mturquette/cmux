@@ -282590,6 +282590,381 @@
         }
       }
     },
+    "remoteFileDrop.error.unsupportedItem": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع “%@”. يمكن رفع الملفات والمجلدات فقط إلى لوحة بعيدة، وهذا العنصر ليس أيًّا منهما أو لم يعد موجودًا."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti „%@“. Na udaljeno okno mogu se otpremiti samo datoteke i mape, a ova stavka nije nijedno od toga ili više ne postoji."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade “%@”. Kun filer og mapper kan uploades til en fjernrude, og dette emne er ingen af delene eller findes ikke længere."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ konnte nicht hochgeladen werden. Nur Dateien und Ordner können in einen entfernten Bereich hochgeladen werden, und dieses Objekt ist keines von beiden oder existiert nicht mehr."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload “%@”. Only files and folders can be uploaded to a remote pane, and this item is neither, or it no longer exists."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir «%@». Solo se pueden subir archivos y carpetas a un panel remoto, y este elemento no es ninguna de las dos cosas o ya no existe."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser « %@ ». Seuls les fichiers et les dossiers peuvent être téléversés vers un panneau distant, et cet élément n’est ni l’un ni l’autre, ou n’existe plus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare “%@”. Solo file e cartelle possono essere caricati in un riquadro remoto, e questo elemento non è né l’uno né l’altro, oppure non esiste più."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」をアップロードできませんでした。リモートペインにアップロードできるのはファイルとフォルダだけですが、この項目はどちらでもないか、すでに存在しません。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើង “%@” បានទេ។ មានតែឯកសារ និងថតប៉ុណ្ណោះដែលអាចផ្ទុកឡើងទៅផ្ទាំងពីចម្ងាយបាន ហើយធាតុនេះមិនមែនជាឯកសារ ឬថតទេ ឬលែងមានទៀតហើយ។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 업로드할 수 없습니다. 원격 패인에는 파일과 폴더만 업로드할 수 있는데, 이 항목은 둘 다 아니거나 더 이상 존재하지 않습니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp «%@». Bare filer og mapper kan lastes opp til en ekstern rute, og dette elementet er ingen av delene eller finnes ikke lenger."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać „%@”. Do zdalnego panelu można przesyłać tylko pliki i foldery, a ten element nie jest żadnym z nich lub już nie istnieje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar “%@”. Somente arquivos e pastas podem ser enviados para um painel remoto, e este item não é nenhum dos dois ou não existe mais."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить «%@». В удалённую панель можно загружать только файлы и папки, а этот элемент не является ни тем, ни другим или больше не существует."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลด “%@” ได้ อัปโหลดได้เฉพาะไฟล์และโฟลเดอร์ไปยังบานหน้าต่างระยะไกล และรายการนี้ไม่ใช่ทั้งสองอย่าง หรือไม่มีอยู่แล้ว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” yüklenemedi. Uzak bölmeye yalnızca dosyalar ve klasörler yüklenebilir; bu öğe ikisi de değil ya da artık mevcut değil."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити «%@». До віддаленої панелі можна вивантажувати лише файли й теки, а цей елемент не є ні тим, ні іншим або більше не існує."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传“%@”。只有文件和文件夹可以上传到远程窗格，而此项目两者都不是，或已不存在。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳「%@」。只有檔案和資料夾可以上傳到遠端窗格，而此項目兩者皆非，或已不存在。"
+          }
+        }
+      }
+    },
+    "remoteFileDrop.error.unreadableItem": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع المجلد لأنه لا يمكن قراءة “%@”. تحقق من أذوناته، ثم حاول مرة أخرى."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti mapu jer se „%@“ ne može pročitati. Provjerite njegove dozvole, pa pokušajte ponovo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade mappen, fordi “%@” ikke kan læses. Kontrollér tilladelserne, og prøv igen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner konnte nicht hochgeladen werden, weil „%@“ nicht gelesen werden kann. Prüfe die Zugriffsrechte und versuche es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload the folder because “%@” can't be read. Check its permissions, then try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir la carpeta porque no se puede leer «%@». Comprueba sus permisos y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser le dossier, car « %@ » ne peut pas être lu. Vérifiez ses autorisations, puis réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare la cartella perché “%@” non può essere letto. Controlla i permessi, quindi riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を読み取れないため、フォルダをアップロードできませんでした。アクセス権を確認してから、もう一度お試しください。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើងថតបានទេ ព្រោះមិនអាចអាន “%@” បាន។ សូមពិនិត្យសិទ្ធិរបស់វា រួចព្យាយាមម្តងទៀត។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 읽을 수 없어 폴더를 업로드할 수 없습니다. 권한을 확인한 후 다시 시도하세요."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp mappen fordi «%@» ikke kan leses. Kontroller tillatelsene, og prøv igjen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać folderu, ponieważ nie można odczytać „%@”. Sprawdź uprawnienia i spróbuj ponownie."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar a pasta porque “%@” não pode ser lido. Verifique as permissões e tente novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить папку, так как «%@» не удаётся прочитать. Проверьте права доступа и повторите попытку."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลดโฟลเดอร์ได้ เนื่องจากอ่าน “%@” ไม่ได้ ตรวจสอบสิทธิ์ของรายการนั้น แล้วลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” okunamadığı için klasör yüklenemedi. İzinlerini kontrol edin ve yeniden deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити теку, бо «%@» неможливо прочитати. Перевірте дозволи й спробуйте ще раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传文件夹，因为无法读取“%@”。请检查其权限，然后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳資料夾，因為無法讀取「%@」。請檢查其權限，然後再試一次。"
+          }
+        }
+      }
+    },
+    "remoteFileDrop.error.linkLeavesFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع المجلد لأن “%@” رابط رمزي يشير إلى شيء خارج المجلد أو إلى لا شيء."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti mapu jer je „%@“ simbolička veza koja pokazuje na nešto izvan mape ili ni na šta."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade mappen, fordi “%@” er et symbolsk link til noget uden for mappen eller til ingenting."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner konnte nicht hochgeladen werden, weil „%@“ ein symbolischer Link auf etwas außerhalb des Ordners oder auf nichts ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload the folder because “%@” is a symbolic link to something outside the folder, or to nothing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir la carpeta porque «%@» es un enlace simbólico a algo fuera de la carpeta o a nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser le dossier, car « %@ » est un lien symbolique vers un élément hors du dossier, ou vers rien."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare la cartella perché “%@” è un collegamento simbolico a qualcosa fuori dalla cartella, o a nulla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」がフォルダ外の項目、または存在しない項目を指すシンボリックリンクのため、フォルダをアップロードできませんでした。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើងថតបានទេ ព្រោះ “%@” ជាតំណនិមិត្តសញ្ញាដែលចង្អុលទៅអ្វីមួយនៅខាងក្រៅថត ឬមិនចង្អុលទៅអ្វីទាំងអស់។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”이(가) 폴더 밖의 항목이나 존재하지 않는 항목을 가리키는 심볼릭 링크이므로 폴더를 업로드할 수 없습니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp mappen fordi «%@» er en symbolsk lenke til noe utenfor mappen, eller til ingenting."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać folderu, ponieważ „%@” jest dowiązaniem symbolicznym do czegoś poza folderem lub do niczego."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar a pasta porque “%@” é um link simbólico para algo fora da pasta ou para nada."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить папку, так как «%@» — символическая ссылка на объект вне папки или ни на что."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลดโฟลเดอร์ได้ เนื่องจาก “%@” เป็นลิงก์สัญลักษณ์ที่ชี้ไปยังสิ่งที่อยู่นอกโฟลเดอร์ หรือไม่ได้ชี้ไปที่ใดเลย"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”, klasörün dışındaki bir şeye ya da hiçbir şeye işaret eden bir sembolik bağlantı olduğu için klasör yüklenemedi."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити теку, бо «%@» — символічне посилання на щось поза текою або в нікуди."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传文件夹，因为“%@”是指向文件夹外部内容或不存在内容的符号链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳資料夾，因為「%@」是指向資料夾外部項目或不存在項目的符號連結。"
+          }
+        }
+      }
+    },
     "remoteDaemon.error.cloudNotificationClearWorkspaceInvalid": {
       "extractionState": "manual",
       "localizations": {

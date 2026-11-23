@@ -166,7 +166,7 @@ extension TextBoxInputContainer {
                 preparedAttachments: preparedAttachments,
                 preparationService: preparationService
             )
-        case .reject:
+        case .reject, .refuse:
             _ = textView.removePendingAttachmentUploadPlaceholder(
                 id: placeholderID
             )
@@ -175,6 +175,8 @@ extension TextBoxInputContainer {
                 using: preparationService
             )
             publishComposerContent(from: textView)
+            // A refused remote upload fails like any other composer upload.
+            if case .refuse = plan { NSSound.beep() }
         case .pasteCloudImages:
             guard insertPreparedCloudComposerImages(
                 preparedAttachments,

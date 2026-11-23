@@ -138,6 +138,40 @@ struct RemotePasteFileTransferPolicyTests {
         #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber == 0o600)
     }
 
+    /// A dropped folder arrives as a folder (Q-I1). Finalizing makes it and
+    /// everything in it private, and cleanup after a failed drop removes it.
+    @Test("finalization makes an uploaded folder private, and cleanup removes it")
+    func finalizeAndCleanUpUploadedFolder() throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste folder '\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try runShell(policy.maintenanceScript(), home: home)
+
+        let remotePath = policy.remotePath(for: URL(fileURLWithPath: "/tmp/logs", isDirectory: true))
+        let folder = home.appendingPathComponent(String(remotePath.dropFirst(2)), isDirectory: true)
+        let nested = folder.appendingPathComponent("deeper", isDirectory: true)
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let file = nested.appendingPathComponent("a.log")
+        try Data("log".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: nested.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+
+        try runShell(policy.finalizeScript(for: remotePath), home: home)
+
+        for path in [folder.path, nested.path, file.path] {
+            let mode = try #require(
+                FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber
+            )
+            #expect(mode.intValue & 0o077 == 0, "\(path) keeps group or other access")
+        }
+        #expect(try Data(contentsOf: file) == Data("log".utf8))
+
+        try runShell(policy.cleanupScript(for: [remotePath]), home: home)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
     /// Runs a generated remote script in an isolated home using only system utilities.
     private func runShell(_ script: String, home: URL) throws {
         let process = Process()

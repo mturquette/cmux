@@ -2729,7 +2729,7 @@ final class WorkspaceRemoteConnectionTests: XCTestCase {
         )
         let cleanupCommand = cleanupInvocation.arguments.joined(separator: " ")
 
-        XCTAssertTrue(cleanupCommand.contains("rm -f --"), cleanupCommand)
+        XCTAssertTrue(cleanupCommand.contains("rm -rf --"), cleanupCommand)
         XCTAssertTrue(cleanupCommand.contains(String(uploadedFileName)), cleanupCommand)
     }
 
