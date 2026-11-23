@@ -145,11 +145,20 @@ struct DetectedSSHSession: Equatable, Sendable {
             throw refusal
         }
 
+        // Each drop gets its own folder, and every item keeps its own name (Q-I3).
+        let dropID = UUID()
+        let itemNames = remotePastePolicy.remoteItemNames(for: fileURLs.map(\.standardizedFileURL))
         var uploadedRemotePaths: [String] = []
+        var dropPrepared = false
         do {
             try operation.throwIfCancelled()
-            let remoteHomeDirectory = try prepareRemotePasteDirectory()
-            for localURL in fileURLs {
+            let remoteHomeDirectory = try prepareRemotePasteDirectory(creatingDrop: dropID)
+            dropPrepared = true
+            let dropDirectory = remotePastePolicy.dropDirectoryPath(
+                dropID: dropID,
+                homeDirectory: remoteHomeDirectory
+            )
+            for (localURL, itemName) in zip(fileURLs, itemNames) {
                 try operation.throwIfCancelled()
                 let normalizedLocalURL = localURL.standardizedFileURL
                 guard normalizedLocalURL.isFileURL else {
@@ -161,10 +170,7 @@ struct DetectedSSHSession: Equatable, Sendable {
                     ])
                 }
 
-                let remotePath = remotePastePolicy.remotePath(
-                    for: normalizedLocalURL,
-                    homeDirectory: remoteHomeDirectory
-                )
+                let remotePath = dropDirectory + "/" + itemName
                 uploadedRemotePaths.append(remotePath)
                 let result = try runProcess(
                     executable: "/usr/bin/scp",
@@ -204,20 +210,23 @@ struct DetectedSSHSession: Equatable, Sendable {
                     ])
                 }
 
-                try finalizeRemotePasteFile(remotePath)
             }
+            try finalizeRemotePasteDrop(dropID)
 
             return uploadedRemotePaths
         } catch {
-            cleanupUploadedRemotePaths(uploadedRemotePaths)
+            if dropPrepared {
+                cleanupRemoteDrops([dropID])
+            }
             throw error
         }
     }
 
-    private func prepareRemotePasteDirectory() throws -> String {
+    private func prepareRemotePasteDirectory(creatingDrop dropID: UUID) throws -> String {
+        let script = remotePastePolicy.maintenanceScript(creatingDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
-            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(remotePastePolicy.maintenanceScript()))"),
+            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
             timeout: 12
         )
         guard result.status == 0 else {
@@ -251,10 +260,11 @@ struct DetectedSSHSession: Equatable, Sendable {
         return remoteHomeDirectory
     }
 
-    private func finalizeRemotePasteFile(_ remotePath: String) throws {
+    private func finalizeRemotePasteDrop(_ dropID: UUID) throws {
+        let script = remotePastePolicy.finalizeScript(forDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
-            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(remotePastePolicy.finalizeScript(for: remotePath)))"),
+            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
             timeout: 8
         )
         guard result.status == 0 else {
@@ -391,9 +401,10 @@ struct DetectedSSHSession: Equatable, Sendable {
         return args
     }
 
-    private func cleanupUploadedRemotePaths(_ remotePaths: [String]) {
-        guard !remotePaths.isEmpty else { return }
-        let cleanupScript = remotePastePolicy.cleanupScript(for: remotePaths)
+    /// Removes whole drops from the remote, such as one that failed part way.
+    private func cleanupRemoteDrops(_ dropIDs: [UUID]) {
+        guard !dropIDs.isEmpty else { return }
+        let cleanupScript = remotePastePolicy.cleanupScript(forDrops: dropIDs)
         let cleanupCommand = "sh -c \(Self.shellSingleQuoted(cleanupScript))"
         _ = try? runProcess(
             executable: "/usr/bin/ssh",
@@ -402,11 +413,16 @@ struct DetectedSSHSession: Equatable, Sendable {
         )
     }
 
+    /// Removes the drops that hold `remotePaths`, for an upload cancelled after
+    /// it finished. Every uploaded path sits directly in its drop's folder.
     private func cleanupUploadedRemotePathsAsync(_ remotePaths: [String]) {
-        guard !remotePaths.isEmpty else { return }
+        let dropIDs = Array(Set(remotePaths.compactMap { path in
+            UUID(uuidString: ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent)
+        }))
+        guard !dropIDs.isEmpty else { return }
         let session = self
         DispatchQueue.global(qos: .utility).async {
-            session.cleanupUploadedRemotePaths(remotePaths)
+            session.cleanupRemoteDrops(dropIDs)
         }
     }
 
