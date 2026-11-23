@@ -1,6 +1,17 @@
 import Darwin
 import Foundation
 
+/// One sample of a copy process's progress.
+struct TerminalUploadProgress: Equatable, Sendable {
+    /// Each open regular file's descriptor number and read offset, in
+    /// descriptor order.
+    let offsets: [Int64]
+    /// Whether every regular file the process has open is read to its end
+    /// (true when it has none open). The copy is then waiting for data it
+    /// already read to reach the remote.
+    let everyFileReadToEnd: Bool
+}
+
 /// Reads how far a copy process has got through the files it has open.
 ///
 /// scp reads each local file in its own process, so the read offsets of its
@@ -15,7 +26,7 @@ struct TerminalUploadProgressProbe: Sendable {
 
     /// The read offsets of the process's open files, or nil when the process
     /// cannot be inspected (it has exited, for example).
-    func progress() -> [Int64]? {
+    func progress() -> TerminalUploadProgress? {
         var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: 256)
         let byteCount = descriptors.withUnsafeMutableBufferPointer { buffer in
             proc_pidinfo(
@@ -42,6 +53,6 @@ struct TerminalUploadProgressProbe: Sendable {
             offsets.append(Int64(descriptor.proc_fd))
             offsets.append(info.pfi.fi_offset)
         }
-        return offsets
+        return TerminalUploadProgress(offsets: offsets, everyFileReadToEnd: false)
     }
 }

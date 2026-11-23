@@ -296,6 +296,7 @@ struct RemotePasteFileTransferPolicyTests {
             try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
             let folder = policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path)
             try Data(repeating: 7, count: 100 * 1024).write(to: URL(fileURLWithPath: folder + "/f.bin"))
+            try runShell(policy.finalizeScript(forDrop: drop), home: home)
             try FileManager.default.setAttributes(
                 [.modificationDate: Date(timeIntervalSinceNow: TimeInterval(-600 + index * 120))],
                 ofItemAtPath: folder
@@ -320,6 +321,62 @@ struct RemotePasteFileTransferPolicyTests {
         let sessionFolder = (current as NSString).deletingLastPathComponent
         let mode = try FileManager.default.attributesOfItem(atPath: sessionFolder)[.posixPermissions] as? NSNumber
         #expect(mode == 0o700)
+    }
+
+    /// F31: a drop still uploading (another pane's, or another Mac's) is never
+    /// removed by the size cap when a different drop finishes.
+    @Test("the size cap never removes a drop that is still uploading")
+    func dropSizeCapKeepsDropsStillUploading() throws {
+        let policy = RemotePasteFileTransferPolicy(maximumByteCount: 50 * 1024)
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste busy \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let uploading = UUID()
+        let finished = UUID()
+        for drop in [uploading, finished] {
+            try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
+            let folder = policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path)
+            try Data(repeating: 1, count: 100 * 1024).write(to: URL(fileURLWithPath: folder + "/f.bin"))
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date(timeIntervalSinceNow: -3600)],
+                ofItemAtPath: folder
+            )
+        }
+
+        try runShell(policy.finalizeScript(forDrop: finished), home: home)
+
+        let busy = policy.dropDirectoryPath(dropID: uploading, homeDirectory: home.path)
+        #expect(FileManager.default.fileExists(atPath: busy + "/f.bin"))
+    }
+
+    /// F31: a drop finished a moment ago, whose path may just have been typed,
+    /// is kept even when the next drop puts the folder over the cap.
+    @Test("the size cap keeps drops finished in the last few minutes")
+    func dropSizeCapKeepsRecentDrops() throws {
+        let policy = RemotePasteFileTransferPolicy(maximumByteCount: 50 * 1024)
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste recent \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let recent = UUID()
+        let old = UUID()
+        let next = UUID()
+        for drop in [old, recent, next] {
+            try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
+            let folder = policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path)
+            try Data(repeating: 2, count: 100 * 1024).write(to: URL(fileURLWithPath: folder + "/f.bin"))
+            if drop != next {
+                try runShell(RemotePasteFileTransferPolicy(sessionID: policy.sessionID).finalizeScript(forDrop: drop), home: home)
+            }
+        }
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -3600)],
+            ofItemAtPath: policy.dropDirectoryPath(dropID: old, homeDirectory: home.path)
+        )
+
+        try runShell(policy.finalizeScript(forDrop: next), home: home)
+
+        #expect(!FileManager.default.fileExists(atPath: policy.dropDirectoryPath(dropID: old, homeDirectory: home.path)))
+        #expect(FileManager.default.fileExists(atPath: policy.dropDirectoryPath(dropID: recent, homeDirectory: home.path) + "/f.bin"))
     }
 
     /// Runs a generated remote script in an isolated home and returns its exit status.

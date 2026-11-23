@@ -500,21 +500,21 @@ struct RemoteFileDropNamingTests {
 struct RemoteFileDropStallTests {
     /// A 1 GB file over a slow link: an hour of steady progress never stalls.
     @Test func aCopyThatKeepsMovingNeverStalls() {
-        var watch = TerminalUploadStallWatch(limit: 30, start: 0)
+        var watch = TerminalUploadStallWatch(limit: 30, drainLimit: 300, start: 0)
         var offset: Int64 = 0
         for second in 1...3600 {
             offset += 300_000
-            let stalled = watch.hasStalled(progress: [3, offset], at: TimeInterval(second))
+            let stalled = watch.hasStalled(progress: midFile([3, offset]), at: TimeInterval(second))
             #expect(!stalled)
         }
     }
 
     @Test func aCopyWithNoProgressForTheLimitStalls() {
-        var watch = TerminalUploadStallWatch(limit: 30, start: 0)
-        let samples = [5.0, 34, 35].map { watch.hasStalled(progress: [3, 10], at: $0) }
+        var watch = TerminalUploadStallWatch(limit: 30, drainLimit: 300, start: 0)
+        let samples = [5.0, 34, 35].map { watch.hasStalled(progress: midFile([3, 10]), at: $0) }
         #expect(samples == [false, false, true])
 
-        var unreadable = TerminalUploadStallWatch(limit: 30, start: 0)
+        var unreadable = TerminalUploadStallWatch(limit: 30, drainLimit: 300, start: 0)
         let unreadableSamples = [29.0, 30].map { unreadable.hasStalled(progress: nil, at: $0) }
         #expect(unreadableSamples == [false, true])
     }
@@ -536,9 +536,9 @@ struct RemoteFileDropStallTests {
         defer { process.terminate(); process.waitUntilExit() }
         let probe = TerminalUploadProgressProbe(processIdentifier: process.processIdentifier)
 
-        let before = try #require(probe.progress())
+        let before = try #require(probe.progress()?.offsets)
         try handle.seek(toOffset: 2000)
-        let after = try #require(probe.progress())
+        let after = try #require(probe.progress()?.offsets)
 
         #expect(before.contains(100))
         #expect(after.contains(2000))
@@ -667,5 +667,127 @@ struct RemoteFileDropCleanupTests {
         let secondSession = try #require(second.first).split(separator: "/").dropLast(2).last
         #expect(firstSession != nil)
         #expect(firstSession == secondSession)
+    }
+}
+
+/// A progress sample from a copy still part way through its files.
+private func midFile(_ offsets: [Int64]) -> TerminalUploadProgress {
+    TerminalUploadProgress(offsets: offsets, everyFileReadToEnd: false)
+}
+
+/// Findings F30, F32 and F33 of the review at 03602342abd.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropReviewTests {
+    /// F30: once every open file is read to its end, the copy only waits for
+    /// buffered data to drain. That quiet period gets the drain limit, not the
+    /// stall limit, so a slow link is not stopped at the end of a file.
+    @Test func aDrainAtTheEndOfAFileGetsTheDrainLimit() {
+        var watch = TerminalUploadStallWatch(limit: 30, drainLimit: 300, start: 0)
+        let drained = TerminalUploadProgress(offsets: [3, 4096], everyFileReadToEnd: true)
+        // The first sample is the starting point; quiet time counts from it.
+        let samples = [10.0, 100, 309, 310].map { watch.hasStalled(progress: drained, at: $0) }
+        #expect(samples == [false, false, false, true])
+
+        var midCopy = TerminalUploadStallWatch(limit: 30, drainLimit: 300, start: 0)
+        let stuck = midFile([3, 2048])
+        let midSamples = [10.0, 40].map { midCopy.hasStalled(progress: stuck, at: $0) }
+        #expect(midSamples == [false, true])
+    }
+
+    /// F30: the probe says when a process has read its open file to the end.
+    @Test func theProbeSeesAFileReadToItsEnd() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let input = try tree.file("input.bin", String(repeating: "x", count: 4096))
+        let handle = try FileHandle(forReadingFrom: input)
+        defer { try? handle.close() }
+        try handle.seek(toOffset: 100)
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        process.arguments = ["30"]
+        process.standardInput = handle
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        defer { process.terminate(); process.waitUntilExit() }
+        let probe = TerminalUploadProgressProbe(processIdentifier: process.processIdentifier)
+
+        let part = try #require(probe.progress())
+        try handle.seek(toOffset: 4096)
+        let end = try #require(probe.progress())
+
+        #expect(!part.everyFileReadToEnd)
+        #expect(end.everyFileReadToEnd)
+    }
+
+    /// F32: a folder dropped on a `cmux ssh` workspace is refused with a
+    /// reason, like any other remote pane (R3), instead of typing its local path.
+    @Test func aFolderOnACmuxSSHWorkspaceIsRefused() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let logs = try tree.folder("logs")
+
+        let plan = TerminalImageTransferPlanner.plan(
+            fileURLs: [note, logs],
+            target: .remote(.workspaceRemote),
+            mode: .drop
+        )
+        #expect(plan == .refuse(.folderNotSupported(name: "logs")))
+
+        let gone = tree.url("gone.png")
+        let missing = TerminalImageTransferPlanner.plan(
+            fileURLs: [gone],
+            target: .remote(.workspaceRemote),
+            mode: .drop
+        )
+        #expect(missing == .refuse(.unsupportedItem(name: "gone.png")))
+    }
+
+    /// F33: two links that lead into each other's folders would make scp copy
+    /// the same files until its depth limit. The drop is refused first.
+    @Test func linksThatLoopThroughEachOtherRefuseTheDrop() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let drop = try tree.folder("drop")
+        try tree.file("drop/a/one.txt")
+        try tree.file("drop/b/two.txt")
+        try tree.link("drop/a/toB", to: "../b")
+        try tree.link("drop/b/toA", to: "../a")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        var refusal: TerminalRemoteDropRefusal?
+        do {
+            _ = try mirrorSession().uploadDroppedFilesSyncForTesting([drop])
+        } catch let error as TerminalRemoteDropRefusal {
+            refusal = error
+        }
+        let loopNames: [TerminalRemoteDropRefusal] = [
+            .linkLoop(name: "drop/a/toB/toA"),
+            .linkLoop(name: "drop/b/toA/toB"),
+        ]
+        let isLoop = refusal.map { loopNames.contains($0) } ?? false
+        #expect(isLoop, "refusal was \(String(describing: refusal))")
+        #expect(remote.processes.isEmpty)
+    }
+
+    /// F33: links between sibling folders that never lead back are accepted.
+    @Test func linksBetweenSiblingFoldersAreAccepted() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let drop = try tree.folder("drop")
+        try tree.file("drop/a/one.txt")
+        try tree.file("drop/b/two.txt")
+        try tree.link("drop/a/toB", to: "../b")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let paths = try mirrorSession().uploadDroppedFilesSyncForTesting([drop])
+
+        #expect(paths.count == 1)
     }
 }

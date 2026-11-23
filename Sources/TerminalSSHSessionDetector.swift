@@ -595,7 +595,13 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
         let probe = TerminalUploadProgressProbe(processIdentifier: processIdentifier)
         let sampleInterval = min(1, stallLimit / 4)
-        var watch = TerminalUploadStallWatch(limit: stallLimit, start: ProcessInfo.processInfo.systemUptime)
+        // A drain of the ~2 MiB scp keeps in flight gets ten times the stall
+        // limit: 300 s for the default 30 s, enough down to about 7 KB/s.
+        var watch = TerminalUploadStallWatch(
+            limit: stallLimit,
+            drainLimit: stallLimit * 10,
+            start: ProcessInfo.processInfo.systemUptime
+        )
         while exitSignal.wait(timeout: .now() + sampleInterval) == .timedOut {
             if operation?.isCancelled == true { return false }
             if watch.hasStalled(progress: probe.progress(), at: ProcessInfo.processInfo.systemUptime) {

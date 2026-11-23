@@ -282715,6 +282715,256 @@
         }
       }
     },
+    "remoteFileDrop.error.folderNotSupported": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع “%@”. تقبل مساحة العمل البعيدة هذه الملفات فقط، لذا أفلت الملفات الموجودة داخل المجلد بدلًا منه."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti „%@“. Ovaj udaljeni radni prostor prihvata samo datoteke, pa umjesto toga ispustite datoteke iz mape."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade “%@”. Dette fjernarbejdsområde accepterer kun filer, så slip filerne i mappen i stedet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ konnte nicht hochgeladen werden. Dieser entfernte Arbeitsbereich nimmt nur Dateien an, ziehe stattdessen die Dateien aus dem Ordner hinein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload “%@”. This remote workspace accepts files only, so drop the files inside the folder instead."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir «%@». Este espacio de trabajo remoto solo acepta archivos, así que suelta los archivos de la carpeta en su lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser « %@ ». Cet espace de travail distant n’accepte que des fichiers ; déposez plutôt les fichiers contenus dans le dossier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare “%@”. Questo spazio di lavoro remoto accetta solo file, quindi trascina invece i file contenuti nella cartella."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」をアップロードできませんでした。このリモートワークスペースはファイルのみ受け付けるため、代わりにフォルダ内のファイルをドロップしてください。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើង “%@” បានទេ។ កន្លែងធ្វើការពីចម្ងាយនេះទទួលយកតែឯកសារប៉ុណ្ណោះ ដូច្នេះសូមទម្លាក់ឯកសារនៅក្នុងថតជំនួសវិញ។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 업로드할 수 없습니다. 이 원격 작업 공간은 파일만 받으므로 대신 폴더 안의 파일을 놓으세요."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp «%@». Dette eksterne arbeidsområdet tar bare imot filer, så slipp filene i mappen i stedet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać „%@”. Ten zdalny obszar roboczy przyjmuje tylko pliki, więc upuść zamiast tego pliki z folderu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar “%@”. Este espaço de trabalho remoto aceita apenas arquivos, então solte os arquivos de dentro da pasta."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить «%@». Это удалённое рабочее пространство принимает только файлы, поэтому перетащите файлы из папки."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลด “%@” ได้ พื้นที่ทำงานระยะไกลนี้รับเฉพาะไฟล์ จึงให้วางไฟล์ที่อยู่ในโฟลเดอร์แทน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” yüklenemedi. Bu uzak çalışma alanı yalnızca dosya kabul eder; bunun yerine klasörün içindeki dosyaları bırakın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити «%@». Цей віддалений робочий простір приймає лише файли, тож перетягніть файли з теки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传“%@”。此远程工作区仅接受文件，请改为拖放文件夹中的文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳「%@」。此遠端工作區只接受檔案，請改為拖放資料夾中的檔案。"
+          }
+        }
+      }
+    },
+    "remoteFileDrop.error.linkLoop": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر رفع المجلد لأن “%@” رابط رمزي يعود إلى مجلد يقع هو داخله، فلن ينتهي النسخ أبدًا."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije moguće otpremiti mapu jer je „%@“ simbolička veza koja vodi nazad u mapu u kojoj se nalazi, pa se kopiranje nikad ne bi završilo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke uploade mappen, fordi “%@” er et symbolsk link, der fører tilbage til en mappe, det ligger i, så kopieringen aldrig ville slutte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner konnte nicht hochgeladen werden, weil „%@“ ein symbolischer Link zurück in einen Ordner ist, in dem er liegt, sodass das Kopieren nie enden würde."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't upload the folder because “%@” is a symbolic link that leads back into a folder it is inside, so the copy would never end."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir la carpeta porque «%@» es un enlace simbólico que vuelve a una carpeta que lo contiene, así que la copia nunca terminaría."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de téléverser le dossier, car « %@ » est un lien symbolique qui ramène à un dossier qui le contient, et la copie ne finirait jamais."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare la cartella perché “%@” è un collegamento simbolico che riporta a una cartella che lo contiene, quindi la copia non finirebbe mai."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は自身を含むフォルダへ戻るシンボリックリンクのため、コピーが終わらないので、フォルダをアップロードできませんでした。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនអាចផ្ទុកឡើងថតបានទេ ព្រោះ “%@” ជាតំណនិមិត្តសញ្ញាដែលនាំត្រឡប់ទៅថតដែលវាស្ថិតនៅខាងក្នុង ដូច្នេះការចម្លងនឹងមិនចប់ឡើយ។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”이(가) 자신이 들어 있는 폴더로 되돌아가는 심볼릭 링크여서 복사가 끝나지 않으므로 폴더를 업로드할 수 없습니다."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke laste opp mappen fordi «%@» er en symbolsk lenke som fører tilbake til en mappe den ligger i, så kopieringen aldri ville bli ferdig."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się przesłać folderu, ponieważ „%@” jest dowiązaniem symbolicznym prowadzącym z powrotem do folderu, w którym się znajduje, więc kopiowanie nigdy by się nie skończyło."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível enviar a pasta porque “%@” é um link simbólico que volta para uma pasta que o contém, então a cópia nunca terminaria."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить папку, так как «%@» — символическая ссылка, ведущая обратно в папку, в которой она находится, и копирование никогда бы не закончилось."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สามารถอัปโหลดโฟลเดอร์ได้ เนื่องจาก “%@” เป็นลิงก์สัญลักษณ์ที่วนกลับไปยังโฟลเดอร์ที่มีลิงก์นั้นอยู่ การคัดลอกจึงไม่มีวันจบ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”, içinde bulunduğu bir klasöre geri götüren bir sembolik bağlantı olduğu için kopyalama hiç bitmeyecekti; klasör yüklenemedi."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося вивантажити теку, бо «%@» — символічне посилання, що веде назад у теку, в якій воно лежить, тож копіювання ніколи б не завершилося."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法上传文件夹，因为“%@”是指回其所在文件夹的符号链接，复制将永远不会结束。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法上傳資料夾，因為「%@」是指回其所在資料夾的符號連結，複製將永遠不會結束。"
+          }
+        }
+      }
+    },
     "remoteFileDrop.error.unsupportedItem": {
       "extractionState": "manual",
       "localizations": {
