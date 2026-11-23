@@ -22,13 +22,15 @@ struct RemoteTmuxMirrorDropTarget {
     /// The transfer target for the pane, or nil when the pane reads this Mac's
     /// files directly. `session` builds the upload target only when it is used.
     func target(session: () -> DetectedSSHSession) -> TerminalImageTransferTarget? {
-        guard pastedFilesNeedUpload, connectionState != .ended else { return nil }
+        guard pastedFilesNeedUpload else { return nil }
+        if let refusal = deliveryRefusal { return .remoteUnavailable(refusal) }
         return .remote(.detectedSSH(session()))
     }
 
     /// Why remote paths that finished uploading must not be typed now: the
     /// connection went down during the upload. Nil when they can be typed.
     var deliveryRefusal: TerminalRemoteDropRefusal? {
-        nil
+        guard pastedFilesNeedUpload, connectionState != .connected else { return nil }
+        return .mirrorNotConnected(host: hostName)
     }
 }
