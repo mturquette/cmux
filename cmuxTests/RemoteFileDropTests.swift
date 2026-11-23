@@ -630,3 +630,42 @@ struct RemoteFileDropStallTests {
         )
     }
 }
+
+/// Step 5 of the remote drop work (R9, Q-I4). Every drop on one mirror host
+/// lands in the same private session folder, so the 24-hour and 200 MB
+/// cleanup sees the earlier drops; the folder's own rules are tested with
+/// the paste policy in CmuxRemoteSession.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropCleanupTests {
+    @Test func dropsOnOneHostShareTheirSessionFolder() {
+        let petit = RemoteTmuxHost(destination: "dev@petit")
+        let other = RemoteTmuxHost(destination: "dev@other")
+
+        let first = petit.detectedSSHSession().remotePastePolicy.sessionID
+        let second = petit.detectedSSHSession().remotePastePolicy.sessionID
+        let elsewhere = other.detectedSSHSession().remotePastePolicy.sessionID
+
+        #expect(first == second)
+        #expect(first != elsewhere)
+    }
+
+    @Test func aDropAndItsCleanupUseTheHostsSessionFolder() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let session = RemoteTmuxHost(destination: "dev@petit").detectedSSHSession()
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+
+        let first = try session.uploadDroppedFilesSyncForTesting([note])
+        let second = try RemoteTmuxHost(destination: "dev@petit").detectedSSHSession()
+            .uploadDroppedFilesSyncForTesting([note])
+
+        let firstSession = try #require(first.first).split(separator: "/").dropLast(2).last
+        let secondSession = try #require(second.first).split(separator: "/").dropLast(2).last
+        #expect(firstSession != nil)
+        #expect(firstSession == secondSession)
+    }
+}

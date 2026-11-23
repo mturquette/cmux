@@ -225,6 +225,115 @@ struct RemotePasteFileTransferPolicyTests {
         #expect(FileManager.default.fileExists(atPath: kept.path))
     }
 
+    /// A10: a hostile remote. When the paste folder, or this session's folder
+    /// in it, is a symbolic link, preparing a drop fails and nothing is
+    /// written through the link.
+    @Test("a drop is refused when the paste folder is a symbolic link", arguments: [false, true])
+    func dropRefusesASymlinkedPasteFolder(linkSessionFolder: Bool) throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste link \(UUID().uuidString)", isDirectory: true)
+        let elsewhere = home.appendingPathComponent("elsewhere", isDirectory: true)
+        let paste = home.appendingPathComponent(".cache/cmux/paste", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        if linkSessionFolder {
+            try FileManager.default.createDirectory(at: paste, withIntermediateDirectories: true)
+            let session = URL(fileURLWithPath: policy.dropDirectoryPath(dropID: UUID(), homeDirectory: home.path))
+                .deletingLastPathComponent()
+            try FileManager.default.createSymbolicLink(at: session, withDestinationURL: elsewhere)
+        } else {
+            try FileManager.default.createDirectory(
+                at: paste.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try FileManager.default.createSymbolicLink(at: paste, withDestinationURL: elsewhere)
+        }
+
+        let status = try shellStatus(policy.maintenanceScript(creatingDrop: UUID()), home: home)
+
+        #expect(status != 0)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path).isEmpty)
+    }
+
+    /// Drops older than the age limit go when the next drop is prepared, and
+    /// a fresh one stays.
+    @Test("preparing a drop removes drops older than the age limit")
+    func dropMaintenanceRemovesOldDrops() throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste age \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let old = UUID()
+        let fresh = UUID()
+        try runShell(policy.maintenanceScript(creatingDrop: old), home: home)
+        try runShell(policy.maintenanceScript(creatingDrop: fresh), home: home)
+        let oldFolder = policy.dropDirectoryPath(dropID: old, homeDirectory: home.path)
+        let freshFolder = policy.dropDirectoryPath(dropID: fresh, homeDirectory: home.path)
+        try Data("old".utf8).write(to: URL(fileURLWithPath: oldFolder + "/old.txt"))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -(policy.maximumAge + 120))],
+            ofItemAtPath: oldFolder
+        )
+
+        try runShell(policy.maintenanceScript(creatingDrop: UUID()), home: home)
+
+        #expect(!FileManager.default.fileExists(atPath: oldFolder))
+        #expect(FileManager.default.fileExists(atPath: freshFolder))
+    }
+
+    /// A9: over the size cap, older drops are removed oldest first, and the
+    /// drop just finished is never removed, even when it alone is over the
+    /// cap. The session folder stays private.
+    @Test("the size cap removes the oldest drops and never the one just finished")
+    func dropSizeCapKeepsTheCurrentDrop() throws {
+        let policy = RemotePasteFileTransferPolicy(maximumByteCount: 250 * 1024)
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste cap \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let drops = [UUID(), UUID(), UUID()]
+        for (index, drop) in drops.enumerated() {
+            try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
+            let folder = policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path)
+            try Data(repeating: 7, count: 100 * 1024).write(to: URL(fileURLWithPath: folder + "/f.bin"))
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date(timeIntervalSinceNow: TimeInterval(-600 + index * 120))],
+                ofItemAtPath: folder
+            )
+        }
+
+        try runShell(policy.finalizeScript(forDrop: drops[2]), home: home)
+
+        let exists = drops.map {
+            FileManager.default.fileExists(atPath: policy.dropDirectoryPath(dropID: $0, homeDirectory: home.path))
+        }
+        #expect(exists == [false, true, true])
+
+        let small = RemotePasteFileTransferPolicy(
+            sessionID: policy.sessionID,
+            maximumByteCount: 50 * 1024
+        )
+        try runShell(small.finalizeScript(forDrop: drops[2]), home: home)
+        let current = small.dropDirectoryPath(dropID: drops[2], homeDirectory: home.path)
+        #expect(FileManager.default.fileExists(atPath: current + "/f.bin"))
+        #expect(!FileManager.default.fileExists(atPath: small.dropDirectoryPath(dropID: drops[1], homeDirectory: home.path)))
+        let sessionFolder = (current as NSString).deletingLastPathComponent
+        let mode = try FileManager.default.attributesOfItem(atPath: sessionFolder)[.posixPermissions] as? NSNumber
+        #expect(mode == 0o700)
+    }
+
+    /// Runs a generated remote script in an isolated home and returns its exit status.
+    private func shellStatus(_ script: String, home: URL) throws -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", script]
+        process.environment = ["HOME": home.path, "PATH": "/bin:/usr/bin"]
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus
+    }
+
     /// Runs a generated remote script in an isolated home using only system utilities.
     private func runShell(_ script: String, home: URL) throws {
         let process = Process()
