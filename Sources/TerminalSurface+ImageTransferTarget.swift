@@ -30,8 +30,8 @@ extension TerminalSurface {
             return .remote(.workspaceRemote)
         }
         // Manual tmux mirrors have no local TTY for the SSH process detector.
-        if let target = AppDelegate.shared?.remoteTmuxController.remoteUploadTarget(forSurfaceId: id) {
-            return .remote(target)
+        if let target = AppDelegate.shared?.remoteTmuxController.imageTransferTarget(forSurfaceId: id) {
+            return target
         }
         return .local
     }

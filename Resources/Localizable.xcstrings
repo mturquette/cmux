@@ -282590,6 +282590,131 @@
         }
       }
     },
+    "remoteFileDrop.error.mirrorNotConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاتصال بـ %@ منقطع أو تجري إعادة الاتصال، لذا لم يُرسل أي شيء. حاول مرة أخرى عند عودته."
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veza s %@ je prekinuta ili se ponovo uspostavlja, pa ništa nije poslano. Pokušajte ponovo kada se vrati."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forbindelsen til %@ er nede eller ved at genoprette, så intet blev sendt. Prøv igen, når den er tilbage."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung zu %@ ist getrennt oder wird wiederhergestellt, daher wurde nichts gesendet. Versuche es erneut, sobald sie wieder besteht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection to %@ is down or reconnecting, so nothing was sent. Try again once it is back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión con %@ está caída o reconectándose, así que no se envió nada. Vuelve a intentarlo cuando se restablezca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion à %@ est interrompue ou en cours de rétablissement, donc rien n’a été envoyé. Réessayez une fois qu’elle sera rétablie."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connessione a %@ è interrotta o in fase di ripristino, quindi non è stato inviato nulla. Riprova quando sarà ripristinata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ への接続が切断中または再接続中のため、何も送信されませんでした。接続が戻ってから、もう一度お試しください。"
+          }
+        },
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ការតភ្ជាប់ទៅ %@ ដាច់ ឬកំពុងតភ្ជាប់ឡើងវិញ ដូច្នេះគ្មានអ្វីត្រូវបានផ្ញើទេ។ សូមព្យាយាមម្តងទៀតនៅពេលវាត្រឡប់មកវិញ។"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 대한 연결이 끊겼거나 다시 연결하는 중이어서 아무것도 보내지 않았습니다. 연결이 돌아오면 다시 시도하세요."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilkoblingen til %@ er nede eller kobles til på nytt, så ingenting ble sendt. Prøv igjen når den er tilbake."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączenie z %@ jest przerwane lub trwa ponowne łączenie, więc nic nie zostało wysłane. Spróbuj ponownie, gdy wróci."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conexão com %@ está inativa ou se reconectando, então nada foi enviado. Tente novamente quando ela voltar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соединение с %@ прервано или восстанавливается, поэтому ничего не отправлено. Повторите попытку, когда оно восстановится."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การเชื่อมต่อกับ %@ ขาดหายหรือกำลังเชื่อมต่อใหม่ จึงไม่ได้ส่งสิ่งใด ลองอีกครั้งเมื่อการเชื่อมต่อกลับมา"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bağlantısı kesik veya yeniden bağlanıyor, bu yüzden hiçbir şey gönderilmedi. Bağlantı geri geldiğinde yeniden deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "З’єднання з %@ розірвано або відновлюється, тому нічого не надіслано. Спробуйте ще раз, коли воно відновиться."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与 %@ 的连接已断开或正在重新连接，因此未发送任何内容。连接恢复后请重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與 %@ 的連線已中斷或正在重新連線，因此未傳送任何內容。連線恢復後請再試一次。"
+          }
+        }
+      }
+    },
     "remoteFileDrop.error.unsupportedItem": {
       "extractionState": "manual",
       "localizations": {

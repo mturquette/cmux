@@ -847,19 +847,34 @@ final class RemoteTmuxController {
         return nil
     }
 
-    /// The SSH upload target for a remote-tmux session-mirror surface, or `nil` if
-    /// `surfaceId` isn't one. Lets the image-paste path upload a pasted screenshot
-    /// to the remote tmux host (and insert the remote path) instead of an
-    /// unreadable macOS-local one.
-    func remoteUploadTarget(forSurfaceId surfaceId: UUID) -> TerminalRemoteUploadTarget? {
-        for sessionMirror in sessionMirrors.values
-        where !sessionMirror.connection.exited && sessionMirror.ownsSurface(surfaceId) {
-            // A local mirror's panes read this Mac's files directly, so the pasted file needs
-            // no upload, and the normal local-path insertion runs instead (an idea from #8421).
-            guard sessionMirror.host.transportProfile.pastedFilesNeedUpload else { return nil }
-            return .detectedSSH(sessionMirror.host.detectedSSHSession())
+    /// The file-transfer target for a remote-tmux session-mirror surface, or `nil` if
+    /// `surfaceId` isn't one or is a local mirror's pane. Lets the image-paste path
+    /// upload a pasted screenshot to the remote tmux host (and insert the remote path)
+    /// instead of an unreadable macOS-local one, and refuse it while the mirror is down.
+    func imageTransferTarget(forSurfaceId surfaceId: UUID) -> TerminalImageTransferTarget? {
+        guard let sessionMirror = sessionMirrors.values.first(where: { $0.ownsSurface(surfaceId) }) else {
+            return nil
         }
-        return nil
+        return dropTarget(for: sessionMirror).target { sessionMirror.host.detectedSSHSession() }
+    }
+
+    /// Why remote paths uploaded for `surfaceId` must not be typed now, because its
+    /// mirror's connection dropped during the upload; nil when they can be.
+    func uploadDeliveryRefusal(forSurfaceId surfaceId: UUID) -> TerminalRemoteDropRefusal? {
+        guard let sessionMirror = sessionMirrors.values.first(where: { $0.ownsSurface(surfaceId) }) else {
+            return nil
+        }
+        return dropTarget(for: sessionMirror).deliveryRefusal
+    }
+
+    /// A local mirror's panes read this Mac's files directly, so a pasted file needs no
+    /// upload and the normal local-path insertion runs instead (an idea from #8421).
+    private func dropTarget(for sessionMirror: RemoteTmuxSessionMirror) -> RemoteTmuxMirrorDropTarget {
+        RemoteTmuxMirrorDropTarget(
+            connectionState: sessionMirror.connection.connectionState,
+            pastedFilesNeedUpload: sessionMirror.host.transportProfile.pastedFilesNeedUpload,
+            hostName: sessionMirror.host.destination
+        )
     }
 
     /// A mirrored window's tab was renamed → `rename-window` on the remote.

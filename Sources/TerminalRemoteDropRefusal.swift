@@ -20,6 +20,11 @@ enum TerminalRemoteDropRefusal: Error, Equatable, LocalizedError {
     /// `name` is the link's path relative to the drop.
     case linkLeavesFolder(name: String)
 
+    /// The tmux mirror that owns the pane is connecting, reconnecting or has
+    /// ended, so its remote cannot be reached now (Q-I2). `host` is the
+    /// remote as the person knows it.
+    case mirrorNotConnected(host: String)
+
     var errorDescription: String? {
         switch self {
         case .unsupportedItem(let name):
@@ -45,6 +50,14 @@ enum TerminalRemoteDropRefusal: Error, Equatable, LocalizedError {
                     defaultValue: "Couldn't upload the folder because “%@” is a symbolic link to something outside the folder, or to nothing."
                 ),
                 name
+            )
+        case .mirrorNotConnected(let host):
+            return String.localizedStringWithFormat(
+                String(
+                    localized: "remoteFileDrop.error.mirrorNotConnected",
+                    defaultValue: "The connection to %@ is down or reconnecting, so nothing was sent. Try again once it is back."
+                ),
+                host
             )
         }
     }

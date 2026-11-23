@@ -249,6 +249,8 @@ enum TerminalImageTransferPlanner {
         switch target {
         case .cloud:
             return .pasteCloudImages(fileURLs)
+        case .remoteUnavailable(let refusal):
+            return .refuse(refusal)
         case .local:
             if mode == .drop,
                fileURLs.count > 1,

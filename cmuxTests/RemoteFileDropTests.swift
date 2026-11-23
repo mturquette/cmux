@@ -278,3 +278,82 @@ struct RemoteFileDropPlannerTests {
         #expect(cleanup.commandLine.contains(String(copiedName)))
     }
 }
+
+/// Step 2 of the remote drop work (Q-I2, A2, A8). A drop on a mirror pane
+/// whose connection is down or reconnecting is refused with a reason and types
+/// nothing, and paths that finish uploading after the connection drops are
+/// not typed either. A local mirror's pane gets its local path, with no upload.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropMirrorTargetTests {
+    @Test func aConnectedSSHMirrorUploadsOverItsOwnConnection() {
+        let session = mirrorSession()
+        let decision = RemoteTmuxMirrorDropTarget(
+            connectionState: .connected,
+            pastedFilesNeedUpload: true,
+            hostName: "petit"
+        )
+        #expect(decision.target { session } == .remote(.detectedSSH(session)))
+        #expect(decision.deliveryRefusal == nil)
+    }
+
+    @Test(arguments: [RemoteTmuxConnectionState.connecting, .reconnecting, .ended])
+    func aMirrorThatIsNotConnectedRefusesTheDrop(state: RemoteTmuxConnectionState) throws {
+        let decision = RemoteTmuxMirrorDropTarget(
+            connectionState: state,
+            pastedFilesNeedUpload: true,
+            hostName: "petit"
+        )
+        let target = try #require(decision.target { mirrorSession() })
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+
+        let plan = TerminalImageTransferPlanner.plan(fileURLs: [note], target: target, mode: .drop)
+
+        #expect(plan == .refuse(.mirrorNotConnected(host: "petit")))
+        var typed: [String] = []
+        var failures: [Error] = []
+        TerminalImageTransferPlanner.executeForTesting(
+            plan: plan,
+            uploadWorkspaceRemote: { _, _, _ in Issue.record("no upload while the mirror is down") },
+            uploadDetectedSSH: { _, _, _, _ in Issue.record("no upload while the mirror is down") },
+            insertText: { typed.append($0) },
+            onFailure: { failures.append($0) }
+        )
+        #expect(typed.isEmpty)
+        let detail = failures.first.flatMap { TerminalUploadFailureNotification.detail(for: $0) }
+        #expect(detail?.contains("petit") == true)
+    }
+
+    /// A2, second half: the upload started while the mirror was connected and
+    /// finished after the connection dropped. The remote paths are not typed.
+    @Test(arguments: [RemoteTmuxConnectionState.reconnecting, .ended])
+    func pathsThatFinishAfterTheConnectionDropsAreNotTyped(state: RemoteTmuxConnectionState) {
+        let decision = RemoteTmuxMirrorDropTarget(
+            connectionState: state,
+            pastedFilesNeedUpload: true,
+            hostName: "petit"
+        )
+        #expect(decision.deliveryRefusal == .mirrorNotConnected(host: "petit"))
+    }
+
+    /// A8: a local mirror's pane reads this Mac's files, in every connection
+    /// state, so it gets no remote target and nothing is uploaded.
+    @Test(arguments: [RemoteTmuxConnectionState.connecting, .connected, .reconnecting, .ended])
+    func aLocalMirrorNeverUploads(state: RemoteTmuxConnectionState) throws {
+        let decision = RemoteTmuxMirrorDropTarget(
+            connectionState: state,
+            pastedFilesNeedUpload: false,
+            hostName: "local"
+        )
+        #expect(decision.target { mirrorSession() } == nil)
+        #expect(decision.deliveryRefusal == nil)
+
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let note = try tree.file("notes.txt")
+        let plan = TerminalImageTransferPlanner.plan(fileURLs: [note], target: .local, mode: .drop)
+        #expect(plan == .insertText(TerminalImageTransferPlanner.escapeForShell(note.path)))
+    }
+}
