@@ -3052,6 +3052,7 @@
 		791100030000000000000001 /* RemoteDisconnectLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791100040000000000000001 /* RemoteDisconnectLifecycleTests.swift */; };
 		791102010000000000000001 /* RemoteDisconnectPreparationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791102020000000000000001 /* RemoteDisconnectPreparationService.swift */; };
 		E30780000000000000000016 /* RemoteDropUploadError+LocalizedError.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30780000000000000000015 /* RemoteDropUploadError+LocalizedError.swift */; };
+		22D7D131DB988AFF666313D0 /* RemoteFileDropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38350DE1DAC8E676AF445998 /* RemoteFileDropTests.swift */; };
 		CFSF00000000000000000007 /* RemoteFileExplorerProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFSR00000000000000000007 /* RemoteFileExplorerProvider.swift */; };
 		EB6AD4FF8F735E03B4D232BB /* RemoteHostColorRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1587427C0041C5F99CA5858 /* RemoteHostColorRegistry.swift */; };
 		C3004DE34CF0987FF3C4C4AE /* RemoteHostColorRegistryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC0B62418BDA4E8CC349B91 /* RemoteHostColorRegistryTests.swift */; };
@@ -3168,6 +3169,7 @@
 		7738A0017738A0017738A001 /* RemoteTmuxMirrorCLIObservabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7738B0017738B0017738B001 /* RemoteTmuxMirrorCLIObservabilityTests.swift */; };
 		C2C5F24B63F3E5516408EE44 /* RemoteTmuxMirrorCloseDetachTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DBAA681DEE6F9121D289ABE /* RemoteTmuxMirrorCloseDetachTests.swift */; };
 		F7C05D7D340CC51A59D08BD9 /* RemoteTmuxMirrorCloseShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F241D343EB86448969104C /* RemoteTmuxMirrorCloseShortcutTests.swift */; };
+		5C55B235A64DF40797C9D0FF /* RemoteTmuxMirrorDropTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE7B75C273708D86AB52AC5 /* RemoteTmuxMirrorDropTarget.swift */; };
 		94A9782A9AA0C554D2CCAA9A /* RemoteTmuxMirrorEnvironmentPushTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180099E8D881C58A4546527D /* RemoteTmuxMirrorEnvironmentPushTests.swift */; };
 		D4F8A2E61C5B39707A8E6F13 /* RemoteTmuxMirrorFeedForwardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C4D2B3F09865E217D4C1 /* RemoteTmuxMirrorFeedForwardTests.swift */; };
 		F257BC32581C670DA94FE3BD /* RemoteTmuxMirrorFileViewerPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8204CD96C1C16B148075F03 /* RemoteTmuxMirrorFileViewerPlacementTests.swift */; };
@@ -4269,6 +4271,8 @@
 		126570000000000000000004 /* TerminalPortalTestWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126570000000000000000003 /* TerminalPortalTestWorkspace.swift */; };
 		C168124D00114F78AC201CCA /* TerminalPortalTransitionAttributionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6E489A561B4E319CE3331B /* TerminalPortalTransitionAttributionTests.swift */; };
 		D0F101000000000000000003 /* TerminalRawMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F101000000000000000013 /* TerminalRawMode.swift */; };
+		4513E044238E2354C94D52EE /* TerminalRemoteDropItemCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1920E26622435022748E966F /* TerminalRemoteDropItemCheck.swift */; };
+		F3782DAC06B6C07DCE9D84B0 /* TerminalRemoteDropRefusal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A168C9D599E36383C8A15974 /* TerminalRemoteDropRefusal.swift */; };
 		C11322A10000000000012885 /* TerminalScrollBarGutterStabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11322A20000000000012885 /* TerminalScrollBarGutterStabilityTests.swift */; };
 		D5671001D5671001D5671001 /* TerminalScrollSpeedSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5671002D5671002D5671002 /* TerminalScrollSpeedSettings.swift */; };
 		D5671101D5671101D5671101 /* TerminalScrollSpeedSettingsFileStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5671102D5671102D5671102 /* TerminalScrollSpeedSettingsFileStoreTests.swift */; };
@@ -4308,6 +4312,8 @@
 		EC010C01 /* TerminalUploadCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC010C02 /* TerminalUploadCommandTests.swift */; };
 		EC7F0101 /* TerminalUploadFailureNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F0102 /* TerminalUploadFailureNotification.swift */; };
 		EC7F0201 /* TerminalUploadFailureNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F0202 /* TerminalUploadFailureNotificationTests.swift */; };
+		46D15051D9B25B252F081982 /* TerminalUploadProgressProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F6D55AF8D697EA6BB6BFF8 /* TerminalUploadProgressProbe.swift */; };
+		4656982E0427968D78982D8E /* TerminalUploadStallWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA15369A706BD66C19BF276D /* TerminalUploadStallWatch.swift */; };
 		5154BEAB50364B86A9E36E4B /* TerminalViewportUITestRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31B04B98376C9BA8B9E44DCB /* TerminalViewportUITestRecorder.swift */; };
 		793800000000000000000006 /* TerminalWindowPortal+DebugDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793800000000000000000005 /* TerminalWindowPortal+DebugDiagnostics.swift */; };
 		C0DE7A9E000000000000C013 /* TerminalWindowPortal+PaneGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE7A9E000000000000C014 /* TerminalWindowPortal+PaneGeometry.swift */; };
@@ -7794,6 +7800,7 @@
 		791100040000000000000001 /* RemoteDisconnectLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteDisconnectLifecycleTests.swift; sourceTree = "<group>"; };
 		791102020000000000000001 /* RemoteDisconnectPreparationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteDisconnectPreparationService.swift; sourceTree = "<group>"; };
 		E30780000000000000000015 /* RemoteDropUploadError+LocalizedError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteDropUploadError+LocalizedError.swift"; sourceTree = "<group>"; };
+		38350DE1DAC8E676AF445998 /* RemoteFileDropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteFileDropTests.swift"; sourceTree = "<group>"; };
 		CFSR00000000000000000007 /* RemoteFileExplorerProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFileExplorerProvider.swift; sourceTree = "<group>"; };
 		E1587427C0041C5F99CA5858 /* RemoteHostColorRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteHostColorRegistry.swift; sourceTree = "<group>"; };
 		0BC0B62418BDA4E8CC349B91 /* RemoteHostColorRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteHostColorRegistryTests.swift; sourceTree = "<group>"; };
@@ -7902,6 +7909,7 @@
 		7738B0017738B0017738B001 /* RemoteTmuxMirrorCLIObservabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxMirrorCLIObservabilityTests.swift; sourceTree = "<group>"; };
 		0DBAA681DEE6F9121D289ABE /* RemoteTmuxMirrorCloseDetachTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxMirrorCloseDetachTests.swift; sourceTree = "<group>"; };
 		D8F241D343EB86448969104C /* RemoteTmuxMirrorCloseShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxMirrorCloseShortcutTests.swift"; sourceTree = "<group>"; };
+		BBE7B75C273708D86AB52AC5 /* RemoteTmuxMirrorDropTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxMirrorDropTarget.swift; sourceTree = "<group>"; };
 		180099E8D881C58A4546527D /* RemoteTmuxMirrorEnvironmentPushTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxMirrorEnvironmentPushTests.swift; sourceTree = "<group>"; };
 		A7E1C4D2B3F09865E217D4C1 /* RemoteTmuxMirrorFeedForwardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxMirrorFeedForwardTests.swift; sourceTree = "<group>"; };
 		E8204CD96C1C16B148075F03 /* RemoteTmuxMirrorFileViewerPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxMirrorFileViewerPlacementTests.swift"; sourceTree = "<group>"; };
@@ -8995,6 +9003,8 @@
 		126570000000000000000003 /* TerminalPortalTestWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalPortalTestWorkspace.swift"; sourceTree = "<group>"; };
 		5B6E489A561B4E319CE3331B /* TerminalPortalTransitionAttributionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalPortalTransitionAttributionTests.swift; sourceTree = "<group>"; };
 		D0F101000000000000000013 /* TerminalRawMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalRawMode.swift; sourceTree = "<group>"; };
+		1920E26622435022748E966F /* TerminalRemoteDropItemCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalRemoteDropItemCheck.swift; sourceTree = "<group>"; };
+		A168C9D599E36383C8A15974 /* TerminalRemoteDropRefusal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalRemoteDropRefusal.swift; sourceTree = "<group>"; };
 		C11322A20000000000012885 /* TerminalScrollBarGutterStabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalScrollBarGutterStabilityTests.swift; sourceTree = "<group>"; };
 		D5671002D5671002D5671002 /* TerminalScrollSpeedSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/TerminalScrollSpeedSettings.swift; sourceTree = "<group>"; };
 		D5671102D5671102D5671102 /* TerminalScrollSpeedSettingsFileStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalScrollSpeedSettingsFileStoreTests.swift; sourceTree = "<group>"; };
@@ -9033,6 +9043,8 @@
 		EC010C02 /* TerminalUploadCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadCommandTests.swift; sourceTree = "<group>"; };
 		EC7F0102 /* TerminalUploadFailureNotification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadFailureNotification.swift; sourceTree = "<group>"; };
 		EC7F0202 /* TerminalUploadFailureNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadFailureNotificationTests.swift; sourceTree = "<group>"; };
+		51F6D55AF8D697EA6BB6BFF8 /* TerminalUploadProgressProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadProgressProbe.swift; sourceTree = "<group>"; };
+		BA15369A706BD66C19BF276D /* TerminalUploadStallWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadStallWatch.swift; sourceTree = "<group>"; };
 		31B04B98376C9BA8B9E44DCB /* TerminalViewportUITestRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TerminalViewportUITestRecorder.swift; sourceTree = "<group>"; };
 		793800000000000000000005 /* TerminalWindowPortal+DebugDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Debug/RemoteTmux/TerminalWindowPortal+DebugDiagnostics.swift"; sourceTree = "<group>"; };
 		C0DE7A9E000000000000C014 /* TerminalWindowPortal+PaneGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalWindowPortal+PaneGeometry.swift"; sourceTree = "<group>"; };
@@ -12819,6 +12831,11 @@
 				48E94C9A5B02771927E5F23A /* RemoteTmuxWakeRenewalResult.swift */,
 				0690644B7692B0A0F9EBCFD7 /* TerminalAppActivationObserver.swift */,
 				B51D20EFE210659D90C1326A /* RemoteTmuxAgentTurnNotifier.swift */,
+				BBE7B75C273708D86AB52AC5 /* RemoteTmuxMirrorDropTarget.swift */,
+				1920E26622435022748E966F /* TerminalRemoteDropItemCheck.swift */,
+				A168C9D599E36383C8A15974 /* TerminalRemoteDropRefusal.swift */,
+				51F6D55AF8D697EA6BB6BFF8 /* TerminalUploadProgressProbe.swift */,
+				BA15369A706BD66C19BF276D /* TerminalUploadStallWatch.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -14492,6 +14509,7 @@
 				73DD0FA235C5DF81AE18B560 /* RemoteTmuxMirrorScrollerGutterAppTests.swift */,
 				E5348E47762C02D8CBFF86BB /* RemoteTmuxAgentTurnNotifierTests.swift */,
 				E8204CD96C1C16B148075F03 /* RemoteTmuxMirrorFileViewerPlacementTests.swift */,
+				38350DE1DAC8E676AF445998 /* RemoteFileDropTests.swift */,
 			);
 			path = cmuxTests;
 			sourceTree = "<group>";
@@ -16997,6 +17015,7 @@
 				8BC9E3130B8D6B424CBFA42F /* RemoteTmuxLocalServerBinary.swift in Sources */,
 				A80C27AF5192771E319995C0 /* RemoteTmuxLocalServerSocket.swift in Sources */,
 				F902B08977277C3A6FEFBA0A /* RemoteTmuxLocalTransportProfile.swift in Sources */,
+				5C55B235A64DF40797C9D0FF /* RemoteTmuxMirrorDropTarget.swift in Sources */,
 				D77330010000000000000004 /* RemoteTmuxMirrorMutationCoordinator.swift in Sources */,
 				D77330010000000000000002 /* RemoteTmuxMirrorMutationSnapshot.swift in Sources */,
 				F11ED7AB0004000400040004 /* RemoteTmuxMirrorNewTabPlacement.swift in Sources */,
@@ -17766,6 +17785,8 @@
 				A229A5388E9A457299C7D461 /* TerminalPortalReconciliationReasons.swift in Sources */,
 				09C5101B19914926AD849851 /* TerminalPortalReconciliationRequest.swift in Sources */,
 				1CDBA136884C4B8E9E03930D /* TerminalPortalReconciliationScheduler.swift in Sources */,
+				4513E044238E2354C94D52EE /* TerminalRemoteDropItemCheck.swift in Sources */,
+				F3782DAC06B6C07DCE9D84B0 /* TerminalRemoteDropRefusal.swift in Sources */,
 				D5671001D5671001D5671001 /* TerminalScrollSpeedSettings.swift in Sources */,
 				862C77A9D235803A22B715B5 /* TerminalSearchNavigation.swift in Sources */,
 				C0DE53350000000000000001 /* TerminalSearchOverlayHostingView.swift in Sources */,
@@ -17792,6 +17813,8 @@
 				F83620020000000000000001 /* TerminalTTYSessionIdentity.swift in Sources */,
 				EC010A01 /* TerminalUploadCommand.swift in Sources */,
 				EC7F0101 /* TerminalUploadFailureNotification.swift in Sources */,
+				46D15051D9B25B252F081982 /* TerminalUploadProgressProbe.swift in Sources */,
+				4656982E0427968D78982D8E /* TerminalUploadStallWatch.swift in Sources */,
 				5154BEAB50364B86A9E36E4B /* TerminalViewportUITestRecorder.swift in Sources */,
 				793800000000000000000006 /* TerminalWindowPortal+DebugDiagnostics.swift in Sources */,
 				C0DE7A9E000000000000C013 /* TerminalWindowPortal+PaneGeometry.swift in Sources */,
@@ -19463,6 +19486,7 @@
 				A6D1F0400000000000000002 /* ReleasingWindowControllerTests.swift in Sources */,
 				63A6792ED28244D28F5E9A83 /* RemoteClaudeTeamsRespawnRoutingTests.swift in Sources */,
 				791100030000000000000001 /* RemoteDisconnectLifecycleTests.swift in Sources */,
+				22D7D131DB988AFF666313D0 /* RemoteFileDropTests.swift in Sources */,
 				C3004DE34CF0987FF3C4C4AE /* RemoteHostColorRegistryTests.swift in Sources */,
 				BF66BFF667A04A8A5F2A5A7B /* RemoteHostTitleSuffixesTests.swift in Sources */,
 				835000000000000000000006 /* RemoteInitialCommandBootstrapFailureTests.swift in Sources */,
