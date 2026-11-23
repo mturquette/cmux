@@ -138,6 +138,202 @@ struct RemotePasteFileTransferPolicyTests {
         #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber == 0o600)
     }
 
+    /// A dropped folder arrives as a folder (Q-I1). Finalizing makes it and
+    /// everything in it private, and cleanup after a failed drop removes it.
+    @Test("finalization makes an uploaded folder private, and cleanup removes it")
+    func finalizeAndCleanUpUploadedFolder() throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste folder '\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try runShell(policy.maintenanceScript(), home: home)
+
+        let remotePath = policy.remotePath(for: URL(fileURLWithPath: "/tmp/logs", isDirectory: true))
+        let folder = home.appendingPathComponent(String(remotePath.dropFirst(2)), isDirectory: true)
+        let nested = folder.appendingPathComponent("deeper", isDirectory: true)
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let file = nested.appendingPathComponent("a.log")
+        try Data("log".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: nested.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+
+        try runShell(policy.finalizeScript(for: remotePath), home: home)
+
+        for path in [folder.path, nested.path, file.path] {
+            let mode = try #require(
+                FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber
+            )
+            #expect(mode.intValue & 0o077 == 0, "\(path) keeps group or other access")
+        }
+        #expect(try Data(contentsOf: file) == Data("log".utf8))
+
+        try runShell(policy.cleanupScript(for: [remotePath]), home: home)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    /// Each drop gets its own private folder, and every item keeps its own
+    /// name (Q-I3). A control character becomes `_`, so the typed path stays
+    /// one line, and a repeated name in one drop gets a number.
+    @Test("drop items keep their names, with control characters replaced and repeats numbered")
+    func dropItemNames() {
+        let policy = RemotePasteFileTransferPolicy()
+        let names = policy.remoteItemNames(for: [
+            URL(fileURLWithPath: "/a/report.pdf"),
+            URL(fileURLWithPath: "/b/report.pdf"),
+            URL(fileURLWithPath: "/c/two\nlines\t.txt"),
+            URL(fileURLWithPath: "/d/caf\u{65}\u{301} 🎉 $x 'q'.png"),
+            URL(fileURLWithPath: "/e/logs", isDirectory: true),
+            URL(fileURLWithPath: "/f/logs", isDirectory: true),
+        ])
+        #expect(names == [
+            "report.pdf", "report 2.pdf", "two_lines_.txt",
+            "caf\u{65}\u{301} 🎉 $x 'q'.png", "logs", "logs 2",
+        ])
+        #expect(Array(names[3].unicodeScalars).count == Array("caf\u{65}\u{301} 🎉 $x 'q'.png".unicodeScalars).count)
+    }
+
+    @Test("a drop folder is created private, finalized, and removed on its own")
+    func dropFolderLifecycle() throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste drop '\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let keep = UUID()
+        let drop = UUID()
+        try runShell(policy.maintenanceScript(creatingDrop: keep), home: home)
+        try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
+
+        let folder = URL(fileURLWithPath: policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path))
+        let kept = URL(fileURLWithPath: policy.dropDirectoryPath(dropID: keep, homeDirectory: home.path))
+        let mode = try #require(
+            FileManager.default.attributesOfItem(atPath: folder.path)[.posixPermissions] as? NSNumber
+        )
+        #expect(mode == 0o700)
+        let file = folder.appendingPathComponent("say \"hi\" $HOME.txt")
+        try Data("x".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+
+        try runShell(policy.finalizeScript(forDrop: drop), home: home)
+        let fileMode = try #require(
+            FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber
+        )
+        #expect(fileMode.intValue & 0o077 == 0)
+
+        try runShell(policy.cleanupScript(forDrops: [drop]), home: home)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(FileManager.default.fileExists(atPath: kept.path))
+    }
+
+    /// A10: a hostile remote. When the paste folder, or this session's folder
+    /// in it, is a symbolic link, preparing a drop fails and nothing is
+    /// written through the link.
+    @Test("a drop is refused when the paste folder is a symbolic link", arguments: [false, true])
+    func dropRefusesASymlinkedPasteFolder(linkSessionFolder: Bool) throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste link \(UUID().uuidString)", isDirectory: true)
+        let elsewhere = home.appendingPathComponent("elsewhere", isDirectory: true)
+        let paste = home.appendingPathComponent(".cache/cmux/paste", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        if linkSessionFolder {
+            try FileManager.default.createDirectory(at: paste, withIntermediateDirectories: true)
+            let session = URL(fileURLWithPath: policy.dropDirectoryPath(dropID: UUID(), homeDirectory: home.path))
+                .deletingLastPathComponent()
+            try FileManager.default.createSymbolicLink(at: session, withDestinationURL: elsewhere)
+        } else {
+            try FileManager.default.createDirectory(
+                at: paste.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try FileManager.default.createSymbolicLink(at: paste, withDestinationURL: elsewhere)
+        }
+
+        let status = try shellStatus(policy.maintenanceScript(creatingDrop: UUID()), home: home)
+
+        #expect(status != 0)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path).isEmpty)
+    }
+
+    /// Drops older than the age limit go when the next drop is prepared, and
+    /// a fresh one stays.
+    @Test("preparing a drop removes drops older than the age limit")
+    func dropMaintenanceRemovesOldDrops() throws {
+        let policy = RemotePasteFileTransferPolicy()
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste age \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let old = UUID()
+        let fresh = UUID()
+        try runShell(policy.maintenanceScript(creatingDrop: old), home: home)
+        try runShell(policy.maintenanceScript(creatingDrop: fresh), home: home)
+        let oldFolder = policy.dropDirectoryPath(dropID: old, homeDirectory: home.path)
+        let freshFolder = policy.dropDirectoryPath(dropID: fresh, homeDirectory: home.path)
+        try Data("old".utf8).write(to: URL(fileURLWithPath: oldFolder + "/old.txt"))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSinceNow: -(policy.maximumAge + 120))],
+            ofItemAtPath: oldFolder
+        )
+
+        try runShell(policy.maintenanceScript(creatingDrop: UUID()), home: home)
+
+        #expect(!FileManager.default.fileExists(atPath: oldFolder))
+        #expect(FileManager.default.fileExists(atPath: freshFolder))
+    }
+
+    /// A9: over the size cap, older drops are removed oldest first, and the
+    /// drop just finished is never removed, even when it alone is over the
+    /// cap. The session folder stays private.
+    @Test("the size cap removes the oldest drops and never the one just finished")
+    func dropSizeCapKeepsTheCurrentDrop() throws {
+        let policy = RemotePasteFileTransferPolicy(maximumByteCount: 250 * 1024)
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux paste cap \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let drops = [UUID(), UUID(), UUID()]
+        for (index, drop) in drops.enumerated() {
+            try runShell(policy.maintenanceScript(creatingDrop: drop), home: home)
+            let folder = policy.dropDirectoryPath(dropID: drop, homeDirectory: home.path)
+            try Data(repeating: 7, count: 100 * 1024).write(to: URL(fileURLWithPath: folder + "/f.bin"))
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date(timeIntervalSinceNow: TimeInterval(-600 + index * 120))],
+                ofItemAtPath: folder
+            )
+        }
+
+        try runShell(policy.finalizeScript(forDrop: drops[2]), home: home)
+
+        let exists = drops.map {
+            FileManager.default.fileExists(atPath: policy.dropDirectoryPath(dropID: $0, homeDirectory: home.path))
+        }
+        #expect(exists == [false, true, true])
+
+        let small = RemotePasteFileTransferPolicy(
+            sessionID: policy.sessionID,
+            maximumByteCount: 50 * 1024
+        )
+        try runShell(small.finalizeScript(forDrop: drops[2]), home: home)
+        let current = small.dropDirectoryPath(dropID: drops[2], homeDirectory: home.path)
+        #expect(FileManager.default.fileExists(atPath: current + "/f.bin"))
+        #expect(!FileManager.default.fileExists(atPath: small.dropDirectoryPath(dropID: drops[1], homeDirectory: home.path)))
+        let sessionFolder = (current as NSString).deletingLastPathComponent
+        let mode = try FileManager.default.attributesOfItem(atPath: sessionFolder)[.posixPermissions] as? NSNumber
+        #expect(mode == 0o700)
+    }
+
+    /// Runs a generated remote script in an isolated home and returns its exit status.
+    private func shellStatus(_ script: String, home: URL) throws -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", script]
+        process.environment = ["HOME": home.path, "PATH": "/bin:/usr/bin"]
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus
+    }
+
     /// Runs a generated remote script in an isolated home using only system utilities.
     private func runShell(_ script: String, home: URL) throws {
         let process = Process()

@@ -19,6 +19,24 @@ extension GhosttyNSView {
             onCompleted()
             return false
         }
+        // A mirror whose connection dropped while the upload ran can no longer
+        // take the paste; typing the paths into its frozen pane would lose them.
+        let refusedByMirror = MainActor.assumeIsolated { () -> Bool in
+            guard let refusal = AppDelegate.shared?.remoteTmuxController.uploadDeliveryRefusal(
+                forSurfaceId: surface.id
+            ) else { return false }
+            if TerminalUploadFailureNotification.post(
+                error: refusal,
+                surfaceId: originSurfaceId
+            ) == .unavailable {
+                NSSound.beep()
+            }
+            return true
+        }
+        if refusedByMirror {
+            onCompleted()
+            return false
+        }
         let handledByMirror = MainActor.assumeIsolated {
             AppDelegate.shared?.remoteTmuxController.pasteIntoMirror(
                 surfaceId: surface.id,

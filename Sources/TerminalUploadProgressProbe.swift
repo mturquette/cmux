@@ -1,0 +1,47 @@
+import Darwin
+import Foundation
+
+/// Reads how far a copy process has got through the files it has open.
+///
+/// scp reads each local file in its own process, so the read offsets of its
+/// open files advance while bytes leave this Mac and stand still while the
+/// link is stalled. The progress value is those offsets in descriptor order.
+struct TerminalUploadProgressProbe: Sendable {
+    let processIdentifier: pid_t
+
+    init(processIdentifier: pid_t) {
+        self.processIdentifier = processIdentifier
+    }
+
+    /// The read offsets of the process's open files, or nil when the process
+    /// cannot be inspected (it has exited, for example).
+    func progress() -> [Int64]? {
+        var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: 256)
+        let byteCount = descriptors.withUnsafeMutableBufferPointer { buffer in
+            proc_pidinfo(
+                processIdentifier,
+                PROC_PIDLISTFDS,
+                0,
+                buffer.baseAddress,
+                Int32(buffer.count * MemoryLayout<proc_fdinfo>.size)
+            )
+        }
+        guard byteCount > 0 else { return nil }
+        let count = min(descriptors.count, Int(byteCount) / MemoryLayout<proc_fdinfo>.size)
+        var offsets: [Int64] = []
+        for descriptor in descriptors.prefix(count) where descriptor.proc_fdtype == PROX_FDTYPE_VNODE {
+            var info = vnode_fdinfo()
+            let size = proc_pidfdinfo(
+                processIdentifier,
+                descriptor.proc_fd,
+                PROC_PIDFDVNODEINFO,
+                &info,
+                Int32(MemoryLayout<vnode_fdinfo>.size)
+            )
+            guard size == Int32(MemoryLayout<vnode_fdinfo>.size) else { continue }
+            offsets.append(Int64(descriptor.proc_fd))
+            offsets.append(info.pfi.fi_offset)
+        }
+        return offsets
+    }
+}

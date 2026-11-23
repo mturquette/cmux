@@ -116,7 +116,9 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         ].joined(separator: "\n")
     }
 
-    /// Returns a shell script that enforces mode `0600` after SCP creates a file.
+    /// Returns a shell script that makes an uploaded item private after SCP
+    /// creates it: a file gets mode `0600`, and a folder and everything in it
+    /// lose group and other access.
     public func finalizeScript(for remotePath: String) -> String {
         guard let fileName = ownedFileName(from: remotePath) else {
             return "false"
@@ -124,7 +126,8 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         let path = "\"$HOME/" + relativeDirectoryPath + "/" + String(fileName) + "\""
         // BSD chmod treats `--` after the mode as a filename. The generated
         // path is rooted at $HOME, so it cannot be mistaken for an option.
-        return "chmod 600 \(path) && test -f \(path)"
+        return "if [ -d \(path) ] && [ ! -L \(path) ]; then chmod -R go-rwx \(path); "
+            + "else chmod 600 \(path) && test -f \(path); fi"
     }
 
     /// Returns a shell script that removes only files owned by this policy.
@@ -138,7 +141,8 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
         let paths = fileNames.map {
             "\"$HOME/" + relativeDirectoryPath + "/" + $0 + "\""
         }.joined(separator: " ")
-        return "rm -f -- " + paths
+        // Policy-owned names only, so a folder from a failed upload goes too.
+        return "rm -rf -- " + paths
     }
 
     /// Returns a shell script that removes this session's paste files after relay teardown.
@@ -152,6 +156,134 @@ public struct RemotePasteFileTransferPolicy: Equatable, Sendable {
             "  rmdir \"$dir\" 2>/dev/null || true",
             "fi",
         ].joined(separator: "\n")
+    }
+
+    // MARK: One folder per drop (Q-I3)
+
+    /// The absolute folder that holds one drop's items, below this policy's
+    /// private session folder.
+    public func dropDirectoryPath(dropID: UUID, homeDirectory: String) -> String {
+        let normalizedHome = homeDirectory.hasSuffix("/") && homeDirectory != "/"
+            ? String(homeDirectory.dropLast())
+            : homeDirectory
+        let relative = relativeDirectoryPath + "/" + dropID.uuidString.lowercased()
+        return normalizedHome == "/" ? "/" + relative : normalizedHome + "/" + relative
+    }
+
+    /// The names the dropped items get on the remote, in drop order: each
+    /// item's own name, with control characters (a newline, say) replaced by
+    /// `_` so the typed path stays one line, and a number added when two items
+    /// in one drop share a name.
+    public func remoteItemNames(for fileURLs: [URL]) -> [String] {
+        var used: Set<String> = []
+        return fileURLs.map { fileURL in
+            let base = Self.sanitizedItemName(fileURL.lastPathComponent)
+            var candidate = base
+            var number = 2
+            while used.contains(candidate) {
+                candidate = Self.numbered(base, number)
+                number += 1
+            }
+            used.insert(candidate)
+            return candidate
+        }
+    }
+
+    /// Returns a shell script that prepares the private session folder and
+    /// creates one drop's folder in it.
+    ///
+    /// It refuses, with a reason on standard error, when the paste folder or
+    /// the session folder is a symbolic link or belongs to another user, so
+    /// nothing is ever written through them. Drops and older paste files past
+    /// the age limit are removed. The size cap is applied when a drop is
+    /// finalized, so the drop just uploaded is never the one removed.
+    public func maintenanceScript(creatingDrop dropID: UUID) -> String {
+        let ageMinutes = max(1, Int(maximumAge / 60))
+        return [
+            "set -eu",
+            "umask 077",
+            "base=\"$HOME/.cache/cmux/paste\"",
+            "dir=" + shellDirectoryExpression,
+            "mkdir -p \"$HOME/.cache/cmux\"",
+            "for p in \"$base\" \"$dir\"; do",
+            "  if [ -L \"$p\" ]; then",
+            "    printf 'cmux: %s is a symbolic link, so nothing was written through it\\n' \"$p\" >&2; exit 1",
+            "  fi",
+            "  if [ -e \"$p\" ] && [ ! -O \"$p\" ]; then",
+            "    printf 'cmux: %s belongs to another user, so nothing was written in it\\n' \"$p\" >&2; exit 1",
+            "  fi",
+            "  [ -d \"$p\" ] || mkdir \"$p\"",
+            "done",
+            "chmod 700 \"$dir\"",
+            "find \"$dir\" -mindepth 1 -maxdepth 1 -mmin +" + String(ageMinutes) + " -exec rm -rf {} +",
+            "mkdir -m 700 -- \"$dir/" + dropID.uuidString.lowercased() + "\"",
+            "printf '\(Self.remoteHomeMarker)%s\\n' \"$HOME\"",
+        ].joined(separator: "\n")
+    }
+
+    /// Returns a shell script that makes a finished drop's folder and every
+    /// item in it private, then applies the size cap: while the session folder
+    /// is over ``maximumByteCount``, the oldest other drop is removed. The
+    /// finished drop itself is never removed, even when it alone is over the cap.
+    public func finalizeScript(forDrop dropID: UUID) -> String {
+        let capKilobytes = (maximumByteCount + 1023) / 1024
+        return [
+            "set -eu",
+            "dir=" + shellDirectoryExpression,
+            "drop=" + dropShellPath(dropID),
+            "chmod -R go-rwx \"$drop\"",
+            "test -d \"$drop\"",
+            "total=$(du -sk \"$dir\" | cut -f1)",
+            "while [ \"$total\" -gt " + String(capKilobytes) + " ]; do",
+            "  oldest=''",
+            "  oldest_mtime=0",
+            "  for entry in \"$dir\"/*; do",
+            "    [ -e \"$entry\" ] || [ -L \"$entry\" ] || continue",
+            "    [ \"$entry\" = \"$drop\" ] && continue",
+            "    mtime=$(stat -c %Y \"$entry\" 2>/dev/null || stat -f %m \"$entry\" 2>/dev/null || printf '0')",
+            "    if [ -z \"$oldest\" ] || [ \"$mtime\" -lt \"$oldest_mtime\" ]; then",
+            "      oldest=\"$entry\"",
+            "      oldest_mtime=\"$mtime\"",
+            "    fi",
+            "  done",
+            "  [ -n \"$oldest\" ] || break",
+            "  rm -rf -- \"$oldest\"",
+            "  total=$(du -sk \"$dir\" | cut -f1)",
+            "done",
+        ].joined(separator: "\n")
+    }
+
+    /// Returns a shell script that removes whole drops, such as one whose
+    /// upload failed or was cancelled part way.
+    public func cleanupScript(forDrops dropIDs: [UUID]) -> String {
+        guard !dropIDs.isEmpty else { return "true" }
+        return "rm -rf -- " + dropIDs.map(dropShellPath).joined(separator: " ")
+    }
+
+    private func dropShellPath(_ dropID: UUID) -> String {
+        "\"$HOME/" + relativeDirectoryPath + "/" + dropID.uuidString.lowercased() + "\""
+    }
+
+    private static func sanitizedItemName(_ name: String) -> String {
+        var result = ""
+        for scalar in name.unicodeScalars {
+            if scalar.value < 0x20 || scalar.value == 0x7f || scalar == "/" {
+                result.unicodeScalars.append("_")
+            } else {
+                result.unicodeScalars.append(scalar)
+            }
+        }
+        if result.isEmpty || result == "." || result == ".." { return "item" }
+        return result
+    }
+
+    private static func numbered(_ name: String, _ number: Int) -> String {
+        let ns = name as NSString
+        let ext = ns.pathExtension
+        guard !ext.isEmpty, ns.deletingPathExtension.isEmpty == false else {
+            return "\(name) \(number)"
+        }
+        return "\(ns.deletingPathExtension) \(number).\(ext)"
     }
 
     private var relativeDirectoryPath: String {

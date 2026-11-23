@@ -137,6 +137,11 @@ extension TextBoxInputContainer {
             return true
         case .reject:
             return false
+        case .refuse:
+            // A refused remote upload fails like any other composer upload,
+            // and no path from this Mac is attached.
+            NSSound.beep()
+            return true
         }
     }
 

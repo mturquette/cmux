@@ -10366,7 +10366,7 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
             return .insertText(segments.joined())
         case .uploadFiles(let fileURLs, _):
             return .uploadFiles(fileURLs)
-        case .reject, .pasteCloudImages:
+        case .reject, .pasteCloudImages, .refuse:
             return .reject
         }
     }

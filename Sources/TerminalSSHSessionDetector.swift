@@ -18,6 +18,9 @@ struct DetectedSSHSession: Equatable, Sendable {
     let compressionEnabled: Bool
     let sshOptions: [String]
     let remotePastePolicy: RemotePasteFileTransferPolicy
+    /// Seconds a file copy may go without progress before it is stopped as
+    /// stalled. A copy that keeps moving has no deadline, however large (R7).
+    let copyStallLimit: TimeInterval
 
     static func == (lhs: DetectedSSHSession, rhs: DetectedSSHSession) -> Bool {
         lhs.destination == rhs.destination &&
@@ -45,7 +48,8 @@ struct DetectedSSHSession: Equatable, Sendable {
         forwardAgent: Bool,
         compressionEnabled: Bool,
         sshOptions: [String],
-        remotePastePolicy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy()
+        remotePastePolicy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy(),
+        copyStallLimit: TimeInterval = 30
     ) {
         self.destination = destination
         self.port = port
@@ -59,6 +63,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         self.compressionEnabled = compressionEnabled
         self.sshOptions = sshOptions
         self.remotePastePolicy = remotePastePolicy
+        self.copyStallLimit = copyStallLimit
     }
 
     func uploadDroppedFiles(
@@ -125,6 +130,24 @@ struct DetectedSSHSession: Equatable, Sendable {
     ) throws -> [String] {
         try uploadDroppedFilesSync(fileURLs, operation: operation)
     }
+
+    /// Runs `executable` the way a file copy runs, with the copy's deadline
+    /// rules, bypassing ``runProcessOverrideForTesting``.
+    func runCopyForTesting(
+        executable: String,
+        arguments: [String],
+        standardInput: FileHandle? = nil,
+        operation: TerminalImageTransferOperation = TerminalImageTransferOperation()
+    ) throws -> ProcessOverrideResultForTesting {
+        let result = try runCopy(
+            executable: executable,
+            arguments: arguments,
+            operation: operation,
+            standardInput: standardInput,
+            allowOverride: false
+        )
+        return (result.status, result.stdout, result.stderr)
+    }
 #endif
 
     func uploadDroppedFilesSync(
@@ -139,12 +162,26 @@ struct DetectedSSHSession: Equatable, Sendable {
             throw ManagedFileTransferPolicy.refusalError()
         }
         guard !fileURLs.isEmpty else { return [] }
+        // A folder that cannot arrive whole is refused before anything reaches
+        // the remote, so a refusal never leaves a partial copy behind.
+        if let refusal = TerminalRemoteDropItemCheck().folderRefusal(for: fileURLs) {
+            throw refusal
+        }
 
+        // Each drop gets its own folder, and every item keeps its own name (Q-I3).
+        let dropID = UUID()
+        let itemNames = remotePastePolicy.remoteItemNames(for: fileURLs.map(\.standardizedFileURL))
         var uploadedRemotePaths: [String] = []
+        var dropPrepared = false
         do {
             try operation.throwIfCancelled()
-            let remoteHomeDirectory = try prepareRemotePasteDirectory()
-            for localURL in fileURLs {
+            let remoteHomeDirectory = try prepareRemotePasteDirectory(creatingDrop: dropID)
+            dropPrepared = true
+            let dropDirectory = remotePastePolicy.dropDirectoryPath(
+                dropID: dropID,
+                homeDirectory: remoteHomeDirectory
+            )
+            for (localURL, itemName) in zip(fileURLs, itemNames) {
                 try operation.throwIfCancelled()
                 let normalizedLocalURL = localURL.standardizedFileURL
                 guard normalizedLocalURL.isFileURL else {
@@ -156,15 +193,15 @@ struct DetectedSSHSession: Equatable, Sendable {
                     ])
                 }
 
-                let remotePath = remotePastePolicy.remotePath(
-                    for: normalizedLocalURL,
-                    homeDirectory: remoteHomeDirectory
-                )
+                let remotePath = dropDirectory + "/" + itemName
                 uploadedRemotePaths.append(remotePath)
-                let result = try runProcess(
+                let result = try runCopy(
                     executable: "/usr/bin/scp",
-                    arguments: scpArguments(localPath: normalizedLocalURL.path, remotePath: remotePath),
-                    timeout: 45,
+                    arguments: scpArguments(
+                        localPath: normalizedLocalURL.path,
+                        remotePath: remotePath,
+                        recursive: Self.isFolder(normalizedLocalURL)
+                    ),
                     operation: operation
                 )
                 guard result.status == 0 else {
@@ -195,20 +232,23 @@ struct DetectedSSHSession: Equatable, Sendable {
                     ])
                 }
 
-                try finalizeRemotePasteFile(remotePath)
             }
+            try finalizeRemotePasteDrop(dropID)
 
             return uploadedRemotePaths
         } catch {
-            cleanupUploadedRemotePaths(uploadedRemotePaths)
+            if dropPrepared {
+                cleanupRemoteDrops([dropID])
+            }
             throw error
         }
     }
 
-    private func prepareRemotePasteDirectory() throws -> String {
+    private func prepareRemotePasteDirectory(creatingDrop dropID: UUID) throws -> String {
+        let script = remotePastePolicy.maintenanceScript(creatingDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
-            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(remotePastePolicy.maintenanceScript()))"),
+            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
             timeout: 12
         )
         guard result.status == 0 else {
@@ -242,10 +282,11 @@ struct DetectedSSHSession: Equatable, Sendable {
         return remoteHomeDirectory
     }
 
-    private func finalizeRemotePasteFile(_ remotePath: String) throws {
+    private func finalizeRemotePasteDrop(_ dropID: UUID) throws {
+        let script = remotePastePolicy.finalizeScript(forDrop: dropID)
         let result = try runProcess(
             executable: "/usr/bin/ssh",
-            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(remotePastePolicy.finalizeScript(for: remotePath)))"),
+            arguments: sshArguments(command: "sh -c \(Self.shellSingleQuoted(script))"),
             timeout: 8
         )
         guard result.status == 0 else {
@@ -268,9 +309,20 @@ struct DetectedSSHSession: Equatable, Sendable {
         }
     }
 
-    private func scpArguments(localPath: String, remotePath: String) -> [String] {
+    /// Whether `fileURL` names a folder, directly or through a link; scp
+    /// copies a folder only with `-r`.
+    private static func isFolder(_ fileURL: URL) -> Bool {
+        (try? fileURL.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    private func scpArguments(localPath: String, remotePath: String, recursive: Bool = false) -> [String] {
         var args: [String] = [
             "-q",
+        ]
+        if recursive {
+            args.append("-r")
+        }
+        args += [
             "-o", "ConnectTimeout=6",
             "-o", "ServerAliveInterval=20",
             "-o", "ServerAliveCountMax=2",
@@ -371,9 +423,10 @@ struct DetectedSSHSession: Equatable, Sendable {
         return args
     }
 
-    private func cleanupUploadedRemotePaths(_ remotePaths: [String]) {
-        guard !remotePaths.isEmpty else { return }
-        let cleanupScript = remotePastePolicy.cleanupScript(for: remotePaths)
+    /// Removes whole drops from the remote, such as one that failed part way.
+    private func cleanupRemoteDrops(_ dropIDs: [UUID]) {
+        guard !dropIDs.isEmpty else { return }
+        let cleanupScript = remotePastePolicy.cleanupScript(forDrops: dropIDs)
         let cleanupCommand = "sh -c \(Self.shellSingleQuoted(cleanupScript))"
         _ = try? runProcess(
             executable: "/usr/bin/ssh",
@@ -382,11 +435,16 @@ struct DetectedSSHSession: Equatable, Sendable {
         )
     }
 
+    /// Removes the drops that hold `remotePaths`, for an upload cancelled after
+    /// it finished. Every uploaded path sits directly in its drop's folder.
     private func cleanupUploadedRemotePathsAsync(_ remotePaths: [String]) {
-        guard !remotePaths.isEmpty else { return }
+        let dropIDs = Array(Set(remotePaths.compactMap { path in
+            UUID(uuidString: ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent)
+        }))
+        guard !dropIDs.isEmpty else { return }
         let session = self
         DispatchQueue.global(qos: .utility).async {
-            session.cleanupUploadedRemotePaths(remotePaths)
+            session.cleanupRemoteDrops(dropIDs)
         }
     }
 
@@ -396,15 +454,42 @@ struct DetectedSSHSession: Equatable, Sendable {
         let stderr: String
     }
 
+    /// Runs one file copy (scp). Its deadline rules live here, so the upload and
+    /// its tests use the same ones.
+    private func runCopy(
+        executable: String,
+        arguments: [String],
+        operation: TerminalImageTransferOperation,
+        standardInput: FileHandle? = nil,
+        allowOverride: Bool = true
+    ) throws -> CommandResult {
+        try runProcess(
+            executable: executable,
+            arguments: arguments,
+            timeout: .infinity,
+            operation: operation,
+            standardInput: standardInput,
+            allowOverride: allowOverride,
+            stallLimit: copyStallLimit
+        )
+    }
+
     /// Runs an SSH transfer subprocess with a deadline and optional cancellation, capturing its output.
+    ///
+    /// With `stallLimit`, `timeout` is ignored: the process may run as long as
+    /// it keeps making progress, and is stopped once its open files' read
+    /// offsets have not moved for `stallLimit` seconds.
     private func runProcess(
         executable: String,
         arguments: [String],
         timeout: TimeInterval,
-        operation: TerminalImageTransferOperation? = nil
+        operation: TerminalImageTransferOperation? = nil,
+        standardInput: FileHandle? = nil,
+        allowOverride: Bool = true,
+        stallLimit: TimeInterval? = nil
     ) throws -> CommandResult {
 #if DEBUG
-        if let runProcessOverrideForTesting = Self.runProcessOverrideForTesting {
+        if allowOverride, let runProcessOverrideForTesting = Self.runProcessOverrideForTesting {
             let result = try runProcessOverrideForTesting(executable, arguments, timeout, operation)
             return CommandResult(status: result.status, stdout: result.stdout, stderr: result.stderr)
         }
@@ -415,7 +500,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         let stderrPipe = Pipe()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
+        process.standardInput = standardInput ?? FileHandle.nullDevice
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
 
@@ -453,7 +538,13 @@ struct DetectedSSHSession: Equatable, Sendable {
             }
         }
 
-        if exitSignal.wait(timeout: .now() + timeout) == .timedOut {
+        if !Self.waitForExit(
+            exitSignal,
+            timeout: timeout,
+            stallLimit: stallLimit,
+            processIdentifier: process.processIdentifier,
+            operation: operation
+        ) {
             if operation?.isCancelled == true {
                 terminateProcessAndWait()
                 throw TerminalImageTransferExecutionError.cancelled
@@ -486,6 +577,32 @@ struct DetectedSSHSession: Equatable, Sendable {
             throw TerminalImageTransferExecutionError.cancelled
         }
         return CommandResult(status: process.terminationStatus, stdout: stdout, stderr: stderr)
+    }
+
+    /// Waits for the process to exit. Returns false when it ran out of time,
+    /// or was cancelled: past `timeout`, or, with `stallLimit`, that long
+    /// without its open files' read offsets moving. Each wait ends on the
+    /// exit itself; the samples in between only feed the stall watch.
+    private static func waitForExit(
+        _ exitSignal: DispatchSemaphore,
+        timeout: TimeInterval,
+        stallLimit: TimeInterval?,
+        processIdentifier: pid_t,
+        operation: TerminalImageTransferOperation?
+    ) -> Bool {
+        guard let stallLimit else {
+            return exitSignal.wait(timeout: .now() + timeout) == .success
+        }
+        let probe = TerminalUploadProgressProbe(processIdentifier: processIdentifier)
+        let sampleInterval = min(1, stallLimit / 4)
+        var watch = TerminalUploadStallWatch(limit: stallLimit, start: ProcessInfo.processInfo.systemUptime)
+        while exitSignal.wait(timeout: .now() + sampleInterval) == .timedOut {
+            if operation?.isCancelled == true { return false }
+            if watch.hasStalled(progress: probe.progress(), at: ProcessInfo.processInfo.systemUptime) {
+                return false
+            }
+        }
+        return true
     }
 
     private static func hasSSHOptionKey(_ options: [String], key: String) -> Bool {

@@ -249,6 +249,8 @@ enum TerminalImageTransferPlanner {
         switch target {
         case .cloud:
             return .pasteCloudImages(fileURLs)
+        case .remoteUnavailable(let refusal):
+            return .refuse(refusal)
         case .local:
             if mode == .drop,
                fileURLs.count > 1,
@@ -260,8 +262,19 @@ enum TerminalImageTransferPlanner {
             }
             return .insertText(insertedText(forFileURLs: fileURLs))
         case .remote(let remoteTarget):
-            guard fileURLs.allSatisfy(isRemoteUploadableFileURL) else {
+            if fileURLs.allSatisfy(isRemoteUploadableFileURL) {
+                return .uploadFiles(fileURLs, remoteTarget)
+            }
+            guard case .detectedSSH = remoteTarget else {
+                // A `cmux ssh` workspace uploads through its own remote
+                // channel, which takes regular files only.
                 return .insertText(insertedText(forFileURLs: fileURLs))
+            }
+            // An ssh pane's program runs on the remote, where a path from this
+            // Mac means nothing: folders upload whole (scp -r), and anything
+            // else is refused with a reason instead of typed.
+            if let refusal = TerminalRemoteDropItemCheck().topLevelRefusal(for: fileURLs) {
+                return .refuse(refusal)
             }
             return .uploadFiles(fileURLs, remoteTarget)
         }
@@ -341,6 +354,10 @@ enum TerminalImageTransferPlanner {
             }
             return operation
         case .reject:
+            return operation
+        case .refuse(let refusal):
+            if let operation, !operation.finish() { return operation }
+            onFailure(refusal)
             return operation
         }
     }
