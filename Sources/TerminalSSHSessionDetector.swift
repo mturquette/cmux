@@ -18,6 +18,9 @@ struct DetectedSSHSession: Equatable, Sendable {
     let compressionEnabled: Bool
     let sshOptions: [String]
     let remotePastePolicy: RemotePasteFileTransferPolicy
+    /// Seconds a file copy may go without progress before it is stopped as
+    /// stalled. A copy that keeps moving has no deadline, however large (R7).
+    let copyStallLimit: TimeInterval
 
     static func == (lhs: DetectedSSHSession, rhs: DetectedSSHSession) -> Bool {
         lhs.destination == rhs.destination &&
@@ -45,7 +48,8 @@ struct DetectedSSHSession: Equatable, Sendable {
         forwardAgent: Bool,
         compressionEnabled: Bool,
         sshOptions: [String],
-        remotePastePolicy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy()
+        remotePastePolicy: RemotePasteFileTransferPolicy = RemotePasteFileTransferPolicy(),
+        copyStallLimit: TimeInterval = 30
     ) {
         self.destination = destination
         self.port = port
@@ -59,6 +63,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         self.compressionEnabled = compressionEnabled
         self.sshOptions = sshOptions
         self.remotePastePolicy = remotePastePolicy
+        self.copyStallLimit = copyStallLimit
     }
 
     func uploadDroppedFiles(
@@ -125,6 +130,24 @@ struct DetectedSSHSession: Equatable, Sendable {
     ) throws -> [String] {
         try uploadDroppedFilesSync(fileURLs, operation: operation)
     }
+
+    /// Runs `executable` the way a file copy runs, with the copy's deadline
+    /// rules, bypassing ``runProcessOverrideForTesting``.
+    func runCopyForTesting(
+        executable: String,
+        arguments: [String],
+        standardInput: FileHandle? = nil,
+        operation: TerminalImageTransferOperation = TerminalImageTransferOperation()
+    ) throws -> ProcessOverrideResultForTesting {
+        let result = try runCopy(
+            executable: executable,
+            arguments: arguments,
+            operation: operation,
+            standardInput: standardInput,
+            allowOverride: false
+        )
+        return (result.status, result.stdout, result.stderr)
+    }
 #endif
 
     func uploadDroppedFilesSync(
@@ -172,14 +195,13 @@ struct DetectedSSHSession: Equatable, Sendable {
 
                 let remotePath = dropDirectory + "/" + itemName
                 uploadedRemotePaths.append(remotePath)
-                let result = try runProcess(
+                let result = try runCopy(
                     executable: "/usr/bin/scp",
                     arguments: scpArguments(
                         localPath: normalizedLocalURL.path,
                         remotePath: remotePath,
                         recursive: Self.isFolder(normalizedLocalURL)
                     ),
-                    timeout: 45,
                     operation: operation
                 )
                 guard result.status == 0 else {
@@ -432,15 +454,41 @@ struct DetectedSSHSession: Equatable, Sendable {
         let stderr: String
     }
 
+    /// Runs one file copy (scp). Its deadline rules live here, so the upload and
+    /// its tests use the same ones.
+    private func runCopy(
+        executable: String,
+        arguments: [String],
+        operation: TerminalImageTransferOperation,
+        standardInput: FileHandle? = nil,
+        allowOverride: Bool = true
+    ) throws -> CommandResult {
+        try runProcess(
+            executable: executable,
+            arguments: arguments,
+            timeout: 45,
+            operation: operation,
+            standardInput: standardInput,
+            allowOverride: allowOverride
+        )
+    }
+
     /// Runs an SSH transfer subprocess with a deadline and optional cancellation, capturing its output.
+    ///
+    /// With `stallLimit`, `timeout` is ignored: the process may run as long as
+    /// it keeps making progress, and is stopped once its open files' read
+    /// offsets have not moved for `stallLimit` seconds.
     private func runProcess(
         executable: String,
         arguments: [String],
         timeout: TimeInterval,
-        operation: TerminalImageTransferOperation? = nil
+        operation: TerminalImageTransferOperation? = nil,
+        standardInput: FileHandle? = nil,
+        allowOverride: Bool = true,
+        stallLimit: TimeInterval? = nil
     ) throws -> CommandResult {
 #if DEBUG
-        if let runProcessOverrideForTesting = Self.runProcessOverrideForTesting {
+        if allowOverride, let runProcessOverrideForTesting = Self.runProcessOverrideForTesting {
             let result = try runProcessOverrideForTesting(executable, arguments, timeout, operation)
             return CommandResult(status: result.status, stdout: result.stdout, stderr: result.stderr)
         }
@@ -451,7 +499,7 @@ struct DetectedSSHSession: Equatable, Sendable {
         let stderrPipe = Pipe()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
+        process.standardInput = standardInput ?? FileHandle.nullDevice
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
 

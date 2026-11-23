@@ -4285,6 +4285,8 @@
 		EC010C01 /* TerminalUploadCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC010C02 /* TerminalUploadCommandTests.swift */; };
 		EC7F0101 /* TerminalUploadFailureNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F0102 /* TerminalUploadFailureNotification.swift */; };
 		EC7F0201 /* TerminalUploadFailureNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC7F0202 /* TerminalUploadFailureNotificationTests.swift */; };
+		46D15051D9B25B252F081982 /* TerminalUploadProgressProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F6D55AF8D697EA6BB6BFF8 /* TerminalUploadProgressProbe.swift */; };
+		4656982E0427968D78982D8E /* TerminalUploadStallWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA15369A706BD66C19BF276D /* TerminalUploadStallWatch.swift */; };
 		5154BEAB50364B86A9E36E4B /* TerminalViewportUITestRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31B04B98376C9BA8B9E44DCB /* TerminalViewportUITestRecorder.swift */; };
 		793800000000000000000006 /* TerminalWindowPortal+DebugDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793800000000000000000005 /* TerminalWindowPortal+DebugDiagnostics.swift */; };
 		C0DE7A9E000000000000C013 /* TerminalWindowPortal+PaneGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE7A9E000000000000C014 /* TerminalWindowPortal+PaneGeometry.swift */; };
@@ -8987,6 +8989,8 @@
 		EC010C02 /* TerminalUploadCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadCommandTests.swift; sourceTree = "<group>"; };
 		EC7F0102 /* TerminalUploadFailureNotification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadFailureNotification.swift; sourceTree = "<group>"; };
 		EC7F0202 /* TerminalUploadFailureNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadFailureNotificationTests.swift; sourceTree = "<group>"; };
+		51F6D55AF8D697EA6BB6BFF8 /* TerminalUploadProgressProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadProgressProbe.swift; sourceTree = "<group>"; };
+		BA15369A706BD66C19BF276D /* TerminalUploadStallWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalUploadStallWatch.swift; sourceTree = "<group>"; };
 		31B04B98376C9BA8B9E44DCB /* TerminalViewportUITestRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TerminalViewportUITestRecorder.swift; sourceTree = "<group>"; };
 		793800000000000000000005 /* TerminalWindowPortal+DebugDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Debug/RemoteTmux/TerminalWindowPortal+DebugDiagnostics.swift"; sourceTree = "<group>"; };
 		C0DE7A9E000000000000C014 /* TerminalWindowPortal+PaneGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalWindowPortal+PaneGeometry.swift"; sourceTree = "<group>"; };
@@ -12759,6 +12763,8 @@
 				1920E26622435022748E966F /* TerminalRemoteDropItemCheck.swift */,
 				A168C9D599E36383C8A15974 /* TerminalRemoteDropRefusal.swift */,
 				BBE7B75C273708D86AB52AC5 /* RemoteTmuxMirrorDropTarget.swift */,
+				51F6D55AF8D697EA6BB6BFF8 /* TerminalUploadProgressProbe.swift */,
+				BA15369A706BD66C19BF276D /* TerminalUploadStallWatch.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -17709,6 +17715,8 @@
 				F83620020000000000000001 /* TerminalTTYSessionIdentity.swift in Sources */,
 				EC010A01 /* TerminalUploadCommand.swift in Sources */,
 				EC7F0101 /* TerminalUploadFailureNotification.swift in Sources */,
+				46D15051D9B25B252F081982 /* TerminalUploadProgressProbe.swift in Sources */,
+				4656982E0427968D78982D8E /* TerminalUploadStallWatch.swift in Sources */,
 				5154BEAB50364B86A9E36E4B /* TerminalViewportUITestRecorder.swift in Sources */,
 				793800000000000000000006 /* TerminalWindowPortal+DebugDiagnostics.swift in Sources */,
 				C0DE7A9E000000000000C013 /* TerminalWindowPortal+PaneGeometry.swift in Sources */,

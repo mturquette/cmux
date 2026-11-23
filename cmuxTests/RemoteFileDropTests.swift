@@ -490,3 +490,143 @@ struct RemoteFileDropNamingTests {
         return data.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
     }
 }
+
+/// Step 4 of the remote drop work (R7; A1 and A6 at unit level). A copy has no
+/// fixed deadline: it runs as long as it keeps making progress, is stopped
+/// once it makes none for the stall limit, and a cancel stops it at once and
+/// removes what arrived.
+@MainActor
+@Suite(.serialized)
+struct RemoteFileDropStallTests {
+    /// A 1 GB file over a slow link: an hour of steady progress never stalls.
+    @Test func aCopyThatKeepsMovingNeverStalls() {
+        var watch = TerminalUploadStallWatch(limit: 30, start: 0)
+        var offset: Int64 = 0
+        for second in 1...3600 {
+            offset += 300_000
+            let stalled = watch.hasStalled(progress: [3, offset], at: TimeInterval(second))
+            #expect(!stalled)
+        }
+    }
+
+    @Test func aCopyWithNoProgressForTheLimitStalls() {
+        var watch = TerminalUploadStallWatch(limit: 30, start: 0)
+        let samples = [5.0, 34, 35].map { watch.hasStalled(progress: [3, 10], at: $0) }
+        #expect(samples == [false, false, true])
+
+        var unreadable = TerminalUploadStallWatch(limit: 30, start: 0)
+        let unreadableSamples = [29.0, 30].map { unreadable.hasStalled(progress: nil, at: $0) }
+        #expect(unreadableSamples == [false, true])
+    }
+
+    /// The probe reads a process's file offsets: moving the shared offset of
+    /// its standard input is seen as progress.
+    @Test func theProbeSeesAProcessReadOffsetMove() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let input = try tree.file("input.bin", String(repeating: "x", count: 4096))
+        let handle = try FileHandle(forReadingFrom: input)
+        defer { try? handle.close() }
+        try handle.seek(toOffset: 100)
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        process.arguments = ["30"]
+        process.standardInput = handle
+        try process.run()
+        defer { process.terminate(); process.waitUntilExit() }
+        let probe = TerminalUploadProgressProbe(processIdentifier: process.processIdentifier)
+
+        let before = try #require(probe.progress())
+        try handle.seek(toOffset: 2000)
+        let after = try #require(probe.progress())
+
+        #expect(before.contains(100))
+        #expect(after.contains(2000))
+        #expect(before != after)
+    }
+
+    /// A6, stalled link: a copy that makes no progress is stopped by the stall
+    /// limit, long before any fixed deadline.
+    @Test func aStalledCopyIsStoppedByTheNoProgressRule() throws {
+        let session = stallSession(limit: 1)
+        let clock = ContinuousClock()
+        let start = clock.now
+        var stopped = false
+        do {
+            _ = try session.runCopyForTesting(executable: "/bin/sleep", arguments: ["20"])
+        } catch {
+            stopped = true
+            let detail = TerminalUploadFailureNotification.detail(for: error)
+            #expect(detail?.isEmpty == false)
+        }
+        #expect(stopped)
+        #expect(clock.now - start < .seconds(10))
+    }
+
+    /// A6, slow link: a copy that keeps reading runs well past the stall limit.
+    @Test func aCopyThatKeepsReadingRunsPastTheLimit() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let input = try tree.file("input.bin", String(repeating: "x", count: 64))
+        let handle = try FileHandle(forReadingFrom: input)
+        defer { try? handle.close() }
+        let session = stallSession(limit: 1)
+        let script = "i=0; while [ $i -lt 30 ]; do dd bs=1 count=1 of=/dev/null 2>/dev/null; sleep 0.1; i=$((i+1)); done"
+
+        let result = try session.runCopyForTesting(
+            executable: "/bin/sh",
+            arguments: ["-c", script],
+            standardInput: handle
+        )
+
+        #expect(result.status == 0)
+    }
+
+    /// A6, cancel: the copy stops at once and the drop's folder is removed.
+    @Test func aCancelledCopyRemovesItsDrop() throws {
+        let tree = try DropTree()
+        defer { tree.remove() }
+        let file = try tree.file("big.bin")
+        let remote = FakeRemote()
+        remote.install()
+        defer { remote.uninstall() }
+        DetectedSSHSession.runProcessOverrideForTesting = { executable, arguments, _, operation in
+            try MainActor.assumeIsolated { () throws -> (status: Int32, stdout: String, stderr: String) in
+                remote.processes.append(RecordedProcess(executable: executable, arguments: arguments))
+                if executable == "/usr/bin/scp" {
+                    operation?.cancel()
+                    throw TerminalImageTransferExecutionError.cancelled
+                }
+                let marker = arguments.contains { $0.contains("__CMUX_REMOTE_PASTE_HOME__") }
+                return (status: 0, stdout: marker ? "__CMUX_REMOTE_PASTE_HOME__/home/dev\n" : "", stderr: "")
+            }
+        }
+
+        #expect(throws: TerminalImageTransferExecutionError.self) {
+            try mirrorSession().uploadDroppedFilesSyncForTesting([file])
+        }
+        let lastSSH = remote.processes.last { $0.isSSH }
+        let cleanup = try #require(lastSSH)
+        let copied = try #require(remote.scpRuns.first?.arguments.last)
+        let dropFolder = try #require(copied.split(separator: "/").dropLast().last)
+        #expect(cleanup.commandLine.contains("rm -rf --"))
+        #expect(cleanup.commandLine.contains(String(dropFolder)))
+    }
+
+    private func stallSession(limit: TimeInterval) -> DetectedSSHSession {
+        DetectedSSHSession(
+            destination: "dev@petit",
+            port: nil,
+            identityFile: nil,
+            configFile: nil,
+            jumpHost: nil,
+            controlPath: nil,
+            useIPv4: false,
+            useIPv6: false,
+            forwardAgent: false,
+            compressionEnabled: false,
+            sshOptions: [],
+            copyStallLimit: limit
+        )
+    }
+}
