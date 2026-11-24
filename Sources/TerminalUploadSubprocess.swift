@@ -60,13 +60,18 @@ final class TerminalUploadSubprocess: @unchecked Sendable {
     }
 
     /// Spawns `executable` with `standardInput` (or `/dev/null`) as its input,
-    /// fresh pipes for its output, default signal dispositions, an empty
-    /// signal mask, and no other inherited descriptors.
+    /// `standardOutput` (or a fresh pipe) as its output, a fresh pipe for its
+    /// errors, default signal dispositions, an empty signal mask, and no other
+    /// inherited descriptors.
+    ///
+    /// A `standardOutput` descriptor is a file the helper writes into directly,
+    /// as a remote file fetch does; its output is then not captured.
     static func spawn(
         executable: String,
         arguments: [String],
         environment: [String: String],
-        standardInput: Int32? = nil
+        standardInput: Int32? = nil,
+        standardOutput: Int32? = nil
     ) throws -> TerminalUploadSubprocess {
         var closeAfterSpawn: [Int32] = []
         var closeOnFailure: [Int32] = []
@@ -75,9 +80,21 @@ final class TerminalUploadSubprocess: @unchecked Sendable {
             closeAfterSpawn.forEach { _ = Darwin.close($0) }
             if !spawned { closeOnFailure.forEach { _ = Darwin.close($0) } }
         }
-        let outputPipe = try makePipe()
-        closeOnFailure.append(outputPipe.read)
-        closeAfterSpawn.append(outputPipe.write)
+        // The read end the output is captured from, or -1 when the helper writes
+        // into the caller's file.
+        var outputRead: Int32 = -1
+        let outputWrite: Int32
+        if let standardOutput {
+            outputWrite = fcntl(standardOutput, F_DUPFD_CLOEXEC, 3)
+            guard outputWrite >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EBADF) }
+            closeAfterSpawn.append(outputWrite)
+        } else {
+            let outputPipe = try makePipe()
+            outputRead = outputPipe.read
+            outputWrite = outputPipe.write
+            closeOnFailure.append(outputPipe.read)
+            closeAfterSpawn.append(outputPipe.write)
+        }
         let errorPipe = try makePipe()
         closeOnFailure.append(errorPipe.read)
         closeAfterSpawn.append(errorPipe.write)
@@ -98,7 +115,7 @@ final class TerminalUploadSubprocess: @unchecked Sendable {
             ? posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO)
             : posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
         guard inputAction == 0,
-              posix_spawn_file_actions_adddup2(&actions, outputPipe.write, STDOUT_FILENO) == 0,
+              posix_spawn_file_actions_adddup2(&actions, outputWrite, STDOUT_FILENO) == 0,
               posix_spawn_file_actions_adddup2(&actions, errorPipe.write, STDERR_FILENO) == 0
         else { throw POSIXError(.ENOMEM) }
 
@@ -128,7 +145,7 @@ final class TerminalUploadSubprocess: @unchecked Sendable {
 
         let process = TerminalUploadSubprocess(
             processIdentifier: processIdentifier,
-            standardOutput: outputPipe.read,
+            standardOutput: outputRead,
             standardError: errorPipe.read
         )
         do {
@@ -224,7 +241,7 @@ final class TerminalUploadSubprocess: @unchecked Sendable {
     }
 
     private func startWatching() throws {
-        for descriptor in outputDescriptors {
+        for descriptor in outputDescriptors where descriptor >= 0 {
             let flags = fcntl(descriptor, F_GETFL)
             guard flags >= 0, fcntl(descriptor, F_SETFL, flags | O_NONBLOCK) == 0 else {
                 throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
@@ -232,7 +249,7 @@ final class TerminalUploadSubprocess: @unchecked Sendable {
         }
         queue = kqueue()
         guard queue >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EMFILE) }
-        var reads = outputDescriptors.map { descriptor in
+        var reads = outputDescriptors.filter { $0 >= 0 }.map { descriptor in
             kevent(
                 ident: UInt(descriptor), filter: Int16(EVFILT_READ),
                 flags: UInt16(EV_ADD), fflags: 0, data: 0, udata: nil

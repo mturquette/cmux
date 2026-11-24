@@ -282715,6 +282715,950 @@
         }
       }
     },
+    "remoteLink.error.mirrorNotConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection to %@ is down or reconnecting, so the file was not opened. Try again once it is back."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung zu %@ ist getrennt oder wird wiederhergestellt, daher wurde die Datei nicht geöffnet. Versuchen Sie es erneut, sobald sie wieder besteht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion à %@ est interrompue ou en cours de rétablissement, le fichier n’a donc pas été ouvert. Réessayez une fois qu’elle sera rétablie."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاتصال بـ %@ منقطع أو تجري إعادة الاتصال، لذا لم يُفتح الملف. حاول مرة أخرى عند عودته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión con %@ está caída o reconectándose, así que no se abrió el archivo. Inténtalo de nuevo cuando vuelva."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與 %@ 的連線已中斷或正在重新連線，因此未開啟檔案。連線恢復後請再試一次。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与 %@ 的连接已断开或正在重新连接，因此未打开文件。连接恢复后请重试。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 대한 연결이 끊겼거나 다시 연결하는 중이어서 파일을 열지 않았습니다. 연결이 돌아오면 다시 시도하세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ への接続が切断中または再接続中のため、ファイルを開きませんでした。接続が戻ってから、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.noRemotePath": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't tell which file on %1$@ “%2$@” names. Use a full path, or try again once the pane's folder is known."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ließ sich nicht feststellen, welche Datei auf %1$@ mit „%2$@“ gemeint ist. Verwenden Sie einen vollständigen Pfad oder versuchen Sie es erneut, sobald der Ordner des Bereichs bekannt ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de savoir quel fichier de %1$@ désigne « %2$@ ». Utilisez un chemin complet, ou réessayez une fois le dossier du volet connu."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تحديد الملف الذي يشير إليه «%2$@» على %1$@. استخدم مسارًا كاملًا، أو حاول مرة أخرى بعد معرفة مجلد الجزء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo saber a qué archivo de %1$@ se refiere «%2$@». Usa una ruta completa o inténtalo de nuevo cuando se conozca la carpeta del panel."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法判斷「%2$@」指的是 %1$@ 上的哪個檔案。請使用完整路徑，或在得知窗格的資料夾後再試一次。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法判断“%2$@”指的是 %1$@ 上的哪个文件。请使用完整路径，或在得知窗格的文件夹后重试。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@”이(가) %1$@의 어떤 파일을 가리키는지 알 수 없습니다. 전체 경로를 사용하거나 창의 폴더가 확인된 뒤 다시 시도하세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%2$@」が %1$@ 上のどのファイルを指すか判断できませんでした。フルパスを使うか、ペインのフォルダーが分かってから、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@” does not exist on %1$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%2$@“ existiert auf %1$@ nicht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %2$@ » n’existe pas sur %1$@."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» غير موجود على %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» no existe en %1$@."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上不存在「%2$@」。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上不存在“%2$@”。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에 “%2$@”이(가) 없습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ に「%2$@」はありません。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.notRegularFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@” on %1$@ is not a regular file, so it can't be opened."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%2$@“ auf %1$@ ist keine normale Datei und kann daher nicht geöffnet werden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %2$@ » sur %1$@ n’est pas un fichier ordinaire, il ne peut donc pas être ouvert."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» على %1$@ ليس ملفًا عاديًا، لذا لا يمكن فتحه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» en %1$@ no es un archivo normal, así que no se puede abrir."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上的「%2$@」不是一般檔案，因此無法開啟。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上的“%2$@”不是普通文件，因此无法打开。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@의 “%2$@”은(는) 일반 파일이 아니어서 열 수 없습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上の「%2$@」は通常のファイルではないため、開けません。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@” on %1$@ can't be read. Check its permissions."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%2$@“ auf %1$@ kann nicht gelesen werden. Prüfen Sie die Zugriffsrechte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %2$@ » sur %1$@ ne peut pas être lu. Vérifiez ses autorisations."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتعذّر قراءة «%2$@» على %1$@. تحقّق من أذوناته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer «%2$@» en %1$@. Revisa sus permisos."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 %1$@ 上的「%2$@」。請檢查其權限。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 %1$@ 上的“%2$@”。请检查其权限。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@의 “%2$@”을(를) 읽을 수 없습니다. 권한을 확인하세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上の「%2$@」を読み取れません。アクセス権を確認してください。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.tooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@” on %1$@ is %3$@, over the %4$@ limit for opening remote files."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%2$@“ auf %1$@ ist %3$@ groß und überschreitet damit die Grenze von %4$@ für das Öffnen entfernter Dateien."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %2$@ » sur %1$@ fait %3$@, au-delà de la limite de %4$@ pour ouvrir des fichiers distants."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم «%2$@» على %1$@ هو %3$@، وهو أكبر من حد %4$@ لفتح الملفات البعيدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» en %1$@ ocupa %3$@, por encima del límite de %4$@ para abrir archivos remotos."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上的「%2$@」大小為 %3$@，超過開啟遠端檔案的 %4$@ 上限。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上的“%2$@”大小为 %3$@，超过打开远程文件的 %4$@ 上限。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@의 “%2$@” 크기는 %3$@로, 원격 파일을 여는 한도인 %4$@를 넘습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上の「%2$@」は %3$@ で、リモートファイルを開ける上限の %4$@ を超えています。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.notText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@” on %1$@ is not a text file."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%2$@“ auf %1$@ ist keine Textdatei."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %2$@ » sur %1$@ n’est pas un fichier texte."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» على %1$@ ليس ملفًا نصيًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%2$@» en %1$@ no es un archivo de texto."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上的「%2$@」不是文字檔。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上的“%2$@”不是文本文件。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@의 “%2$@”은(는) 텍스트 파일이 아닙니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上の「%2$@」はテキストファイルではありません。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.stalled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening “%2$@” from %1$@ stopped because no data arrived for 30 seconds."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Öffnen von „%2$@“ von %1$@ wurde abgebrochen, weil 30 Sekunden lang keine Daten ankamen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’ouverture de « %2$@ » depuis %1$@ s’est arrêtée, car aucune donnée n’est arrivée pendant 30 secondes."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقّف فتح «%2$@» من %1$@ لأنه لم تصل أي بيانات لمدة 30 ثانية."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se detuvo la apertura de «%2$@» desde %1$@ porque no llegaron datos durante 30 segundos."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 %1$@ 開啟「%2$@」已停止，因為 30 秒內沒有收到資料。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %1$@ 打开“%2$@”已停止，因为 30 秒内没有收到数据。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30초 동안 데이터가 도착하지 않아 %1$@에서 “%2$@” 열기를 멈췄습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 秒間データが届かなかったため、%1$@ からの「%2$@」のオープンを中止しました。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open “%2$@” from %1$@: %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%2$@“ von %1$@ konnte nicht geöffnet werden: %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir « %2$@ » depuis %1$@ : %3$@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر فتح «%2$@» من %1$@: %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir «%2$@» desde %1$@: %3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法從 %1$@ 開啟「%2$@」：%3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法从 %1$@ 打开“%2$@”：%3$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@에서 “%2$@”을(를) 열 수 없습니다: %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ から「%2$@」を開けませんでした: %3$@"
+          }
+        }
+      }
+    },
+    "remoteLink.error.cacheUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't store the copy because the folder %@ is a symbolic link or belongs to another user."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kopie konnte nicht gespeichert werden, weil der Ordner %@ ein symbolischer Link ist oder einem anderen Benutzer gehört."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer la copie, car le dossier %@ est un lien symbolique ou appartient à un autre utilisateur."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظ النسخة لأن المجلد %@ رابط رمزي أو يملكه مستخدم آخر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar la copia porque la carpeta %@ es un enlace simbólico o pertenece a otro usuario."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存副本，因為資料夾 %@ 是符號連結或屬於其他使用者。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法存储副本，因为文件夹 %@ 是符号链接或属于其他用户。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폴더 %@이(가) 심볼릭 링크이거나 다른 사용자의 것이어서 사본을 저장할 수 없습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダー %@ がシンボリックリンクか別のユーザーのものなので、コピーを保存できませんでした。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.sshFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh failed without a message."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh ist ohne Meldung fehlgeschlagen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh a échoué sans message."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشل ssh دون رسالة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh falló sin ningún mensaje."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh 失敗，沒有任何訊息。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh 失败，没有任何消息。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh가 메시지 없이 실패했습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ssh がメッセージなしで失敗しました。"
+          }
+        }
+      }
+    },
+    "remoteLink.error.noAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the host did not answer in time."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Host hat nicht rechtzeitig geantwortet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’hôte n’a pas répondu à temps."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب المضيف في الوقت المحدد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el host no respondió a tiempo."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主機未及時回應。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机未及时响应。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "호스트가 제때 응답하지 않았습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホストが時間内に応答しませんでした。"
+          }
+        }
+      }
+    },
+    "notification.remoteLink.failed.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the remote file"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die entfernte Datei konnte nicht geöffnet werden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir le fichier distant"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر فتح الملف البعيد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el archivo remoto"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟遠端檔案"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开远程文件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원격 파일을 열 수 없음"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リモートファイルを開けませんでした"
+          }
+        }
+      }
+    },
+    "notification.remoteLink.failed.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was opened"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts geöffnet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été ouvert"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُفتح أي شيء"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se abrió nada"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未開啟任何內容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未打开任何内容"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아무것도 열지 않았습니다"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何も開いていません"
+          }
+        }
+      }
+    },
+    "markdown.remoteCopy.banner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy of %1$@:%2$@, fetched %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie von %1$@:%2$@, abgerufen um %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie de %1$@:%2$@, récupérée à %3$@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخة من %1$@:%2$@، جُلبت في %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de %1$@:%2$@, obtenida a las %3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@:%2$@ 的副本，取得於 %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@:%2$@ 的副本，获取于 %3$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@:%2$@의 사본, %3$@에 가져옴"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@:%2$@ のコピー（%3$@ に取得）"
+          }
+        }
+      }
+    },
+    "markdown.remoteCopy.editNotice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a copy of a file on %@. Edit it there."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies ist eine Kopie einer Datei auf %@. Bearbeiten Sie sie dort."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceci est une copie d’un fichier sur %@. Modifiez-le là-bas."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه نسخة من ملف على %@. حرّره هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es una copia de un archivo en %@. Edítalo allí."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是 %@ 上檔案的副本。請在那裡編輯。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是 %@ 上文件的副本。请在那里编辑。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 있는 파일의 사본입니다. 그곳에서 편집하세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これは %@ 上のファイルのコピーです。そちらで編集してください。"
+          }
+        }
+      }
+    },
     "remoteFileDrop.error.mirrorNotConnected": {
       "extractionState": "manual",
       "localizations": {

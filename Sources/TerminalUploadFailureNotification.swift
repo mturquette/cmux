@@ -44,6 +44,14 @@ enum TerminalUploadFailureNotification {
 
     static let cooldownInterval: TimeInterval = 5
 
+    /// Which transfer failed, which sets the notification's title.
+    enum Kind: Equatable {
+        /// A file dropped or pasted on a remote pane.
+        case upload
+        /// A file link clicked in a remote tmux mirror pane.
+        case remoteFileOpen
+    }
+
     /// The reason to show for `error`, or nil when there is nothing worth
     /// saying. Cancellation returns nil: the user stopped the upload, so
     /// telling them it stopped is noise.
@@ -84,20 +92,36 @@ enum TerminalUploadFailureNotification {
 
     /// Everything the notification says, or nil when the failure is not worth
     /// reporting. Pure, so a test can assert the body without an app host.
-    static func payload(for error: Error, surfaceId: UUID?) -> Payload? {
+    static func payload(for error: Error, surfaceId: UUID?, kind: Kind = .upload) -> Payload? {
         guard let detail = detail(for: error) else { return nil }
-        return Payload(
-            title: String(
-                localized: "notification.terminalUpload.failed.title",
-                defaultValue: "Couldn't upload the dropped file"
-            ),
-            subtitle: String(
-                localized: "notification.terminalUpload.failed.subtitle",
-                defaultValue: "Nothing was typed into the terminal"
-            ),
-            body: detail,
-            cooldownKey: "terminal-upload-failed.\(surfaceId?.uuidString ?? "unanchored")"
-        )
+        switch kind {
+        case .upload:
+            return Payload(
+                title: String(
+                    localized: "notification.terminalUpload.failed.title",
+                    defaultValue: "Couldn't upload the dropped file"
+                ),
+                subtitle: String(
+                    localized: "notification.terminalUpload.failed.subtitle",
+                    defaultValue: "Nothing was typed into the terminal"
+                ),
+                body: detail,
+                cooldownKey: "terminal-upload-failed.\(surfaceId?.uuidString ?? "unanchored")"
+            )
+        case .remoteFileOpen:
+            return Payload(
+                title: String(
+                    localized: "notification.remoteLink.failed.title",
+                    defaultValue: "Couldn't open the remote file"
+                ),
+                subtitle: String(
+                    localized: "notification.remoteLink.failed.subtitle",
+                    defaultValue: "Nothing was opened"
+                ),
+                body: detail,
+                cooldownKey: "remote-link-failed.\(surfaceId?.uuidString ?? "unanchored")"
+            )
+        }
     }
 
     /// Posts the failure against the workspace owning `surfaceId`.
@@ -113,9 +137,10 @@ enum TerminalUploadFailureNotification {
     static func post(
         error: Error,
         surfaceId: UUID?,
+        kind: Kind = .upload,
         resolvedHooks: [CmuxResolvedNotificationHook]? = nil
     ) -> Outcome {
-        guard let payload = payload(for: error, surfaceId: surfaceId) else { return .suppressed }
+        guard let payload = payload(for: error, surfaceId: surfaceId, kind: kind) else { return .suppressed }
         guard let appDelegate = AppDelegate.shared,
               let notificationStore = appDelegate.notificationStore else { return .unavailable }
 

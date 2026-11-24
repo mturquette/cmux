@@ -454,10 +454,20 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
         focusFlashToken += 1
     }
 
-    /// Marks the viewer as showing a copy of a remote file.
-    func markAsRemoteCopy(_ origin: RemoteFileCopyOrigin) {}
+    /// Marks the viewer as showing a copy of a remote file: it shows where the copy
+    /// came from with a Refresh button, stays in preview, and refuses edits (Q-L5).
+    /// Marking it again, after a refresh, records the new fetch time.
+    func markAsRemoteCopy(_ origin: RemoteFileCopyOrigin) {
+        remoteCopy = origin
+        showsRemoteCopyEditNotice = false
+        if displayMode != .preview { setDisplayMode(.preview) }
+    }
 
     func setDisplayMode(_ mode: MarkdownPanelDisplayMode) {
+        if mode == .text, remoteCopy != nil {
+            showsRemoteCopyEditNotice = true
+            return
+        }
         guard displayMode != mode else { return }
         displayMode = mode
         if mode == .text {
@@ -504,6 +514,10 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
     }
 
     func updateTextContent(_ nextContent: String) {
+        guard remoteCopy == nil else {
+            showsRemoteCopyEditNotice = true
+            return
+        }
         guard textContent != nextContent else { return }
         textEditGeneration &+= 1
         textContent = nextContent
@@ -519,6 +533,10 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
 
     @discardableResult
     func saveTextContent() -> Task<Void, Never>? {
+        guard remoteCopy == nil else {
+            showsRemoteCopyEditNotice = true
+            return nil
+        }
         guard !isSaving else { return nil }
         let currentContent = textView?.string ?? textContent
         guard currentContent != originalTextContent else {
