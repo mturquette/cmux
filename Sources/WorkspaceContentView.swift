@@ -723,13 +723,11 @@ struct WorkspaceContentView: View {
         let sourceLabel = backgroundSource ?? "nil"
         let payloadLabel = notificationPayloadHex ?? "nil"
         let configChanged = previousSignature != nextSignature
-        let backgroundChanged = previousBackgroundHex != next.backgroundColor.colorIdentity()
-        let opacityChanged = abs(config.backgroundOpacity - next.backgroundOpacity) > 0.0001
-        let blurChanged = config.backgroundBlur != next.backgroundBlur
+        let backdropChanged = Self.terminalBackdropChanged(from: config, to: next)
         let shouldForceInitialApply = forceInitialApply || reason == "onAppear"
-        let shouldRequestTitlebarRefresh = backgroundChanged || opacityChanged || blurChanged || shouldForceInitialApply
+        let shouldRequestTitlebarRefresh = backdropChanged || shouldForceInitialApply
         let shouldApplyChrome = configChanged || shouldForceInitialApply
-        let shouldRefreshWindowBackground = backgroundChanged || opacityChanged || blurChanged || shouldForceInitialApply
+        let shouldRefreshWindowBackground = backdropChanged || shouldForceInitialApply
         if !shouldApplyChrome && !shouldRefreshWindowBackground && !shouldRequestTitlebarRefresh {
             logTheme(
                 "theme refresh skip workspace=\(workspace.id.uuidString) reason=\(reason) event=\(eventLabel) source=\(sourceLabel) payload=\(payloadLabel)"
