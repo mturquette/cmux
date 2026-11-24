@@ -11,6 +11,8 @@ struct SidebarWorkspaceContextMenuTargetAggregate: Equatable {
     let remoteTargetWorkspaceIds: [UUID]
     let allRemoteTargetsConnecting: Bool
     let allRemoteTargetsDisconnected: Bool
+    /// Targets that mirror a tmux session, for the Detach item.
+    let mirrorTargetWorkspaceIds: [UUID]
     let eligibleGroupTargetIds: [UUID]
     let allEligibleTargetsGroupId: UUID?
     let hasGroupedEligibleTarget: Bool
@@ -41,6 +43,9 @@ struct SidebarWorkspaceContextMenuTargetAggregate: Equatable {
             && remoteTargetWorkspaceIds.allSatisfy {
                 workspaceRowsById[$0]?.remoteConnectionState == .disconnected
             }
+        mirrorTargetWorkspaceIds = targetWorkspaceIds.filter {
+            workspaceRowsById[$0]?.isTmuxMirror == true
+        }
         eligibleGroupTargetIds = targetWorkspaceIds.filter {
             !anchorWorkspaceIds.contains($0) && workspaceRowsById[$0] != nil
         }

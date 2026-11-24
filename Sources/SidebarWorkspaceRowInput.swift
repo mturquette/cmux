@@ -40,6 +40,8 @@ struct SidebarWorkspaceRowInput {
     let checklistAddFieldActivationToken: Int
     let isChecklistPopoverPresented: Bool
     let isRemoteContextMenuEligible: Bool
+    /// Whether the workspace mirrors a tmux session, which offers Detach.
+    let isTmuxMirror: Bool
     let remoteConnectionState: WorkspaceRemoteConnectionState
     let contextMenuPinState: WorkspaceActionDispatcher.PinState?
     let inferredTaskStatus: WorkspaceTaskStatus
@@ -83,6 +85,7 @@ struct SidebarWorkspaceRowInput {
                 remoteTargetWorkspaceIds: targetAggregate.remoteTargetWorkspaceIds,
                 allRemoteTargetsConnecting: targetAggregate.allRemoteTargetsConnecting,
                 allRemoteTargetsDisconnected: targetAggregate.allRemoteTargetsDisconnected,
+                mirrorTargetWorkspaceIds: targetAggregate.mirrorTargetWorkspaceIds,
                 pinState: contextMenuPinState,
                 groupMenuSnapshot: list.workspaceGroupMenuSnapshot,
                 canCreateEmptyGroup: list.canCreateEmptyGroup,

@@ -281,6 +281,7 @@ struct SidebarWorkspaceRowMenuBuilder {
             beginInlineRename: beginInlineRename
         )
         addRemoteSection(to: menu, tabManager: tabManager)
+        addTmuxMirrorSection(to: menu, tabManager: tabManager)
         addColorMenu(to: menu)
         addSSHErrorItem(to: menu)
         menu.addItem(.separator())
@@ -534,6 +535,24 @@ struct SidebarWorkspaceRowMenuBuilder {
         menu.addItem(item(disconnectLabel, enabled: !commands.allRemoteContextMenuTargetsDisconnected) {
             for workspace in remoteWorkspaces() {
                 workspace.disconnectRemoteConnection(clearConfiguration: false)
+            }
+        })
+    }
+
+    /// Detach for tmux mirror workspaces: closes them and keeps their sessions running, through
+    /// the same controller path as the Command Palette and `cmux tmux-mirror detach`.
+    private func addTmuxMirrorSection(to menu: NSMenu, tabManager: TabManager) {
+        let mirrorIds = contextMenuWorkspaceIds.filter { workspaceId in
+            tabManager.tabs.first(where: { $0.id == workspaceId })?.isRemoteTmuxMirror == true
+        }
+        guard !mirrorIds.isEmpty else { return }
+        menu.addItem(.separator())
+        let detachLabel = label(
+            multi: String(localized: "contextMenu.detachTmuxSessions", defaultValue: "Detach tmux Sessions"),
+            single: String(localized: "contextMenu.detachTmuxSession", defaultValue: "Detach tmux Session"))
+        menu.addItem(item(detachLabel) {
+            for workspaceId in mirrorIds {
+                AppDelegate.shared?.remoteTmuxController.detachMirror(workspaceId: workspaceId)
             }
         })
     }
