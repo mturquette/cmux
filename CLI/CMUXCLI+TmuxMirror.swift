@@ -29,10 +29,19 @@ extension CMUXCLI {
         // Ask the app first, so a disabled feature or a refused socket fails before anything is
         // created. Only the plain mirror starts a server, and only when none is running: `attach`
         // names a session that has to exist already.
+        if case let .detach(session) = invocation.action {
+            try runTmuxMirrorDetach(session: session, params: params, socketPath: socketPath, client: client, jsonOutput: jsonOutput)
+            return
+        }
+
         var startNotice: String?
         if try tmuxMirrorServerIsMissing(params: params, socketPath: socketPath, client: client),
            case .mirror = invocation.action {
             startNotice = try startTmuxMirrorServerIfNeeded(socketPath: socketPath)
+        }
+        if case let .new(session, cwd) = invocation.action {
+            startNotice = try ensureTmuxMirrorSession(named: session, cwd: cwd, socketPath: socketPath)
+            params["session"] = session
         }
         if let startNotice, !jsonOutput {
             print(startNotice)
@@ -105,6 +114,78 @@ extension CMUXCLI {
         let created = try runTmuxForMirror(["-S", socketPath, "new-session", "-d", "-c", choice.tmuxArgument])
         guard created.status == 0 else { throw tmuxMirrorFailure(created) }
         return choice.notice
+    }
+
+    /// `tmux-mirror new`: creates `name` on the server at `socketPath` unless it exists, like
+    /// `tmux new -A -s <name>` without attaching a terminal.
+    ///
+    /// `has-session -t =<name>` matches the exact name; a plain `-t <name>` would also match a
+    /// longer name by prefix. A `new-session` that reports a duplicate lost a race with another
+    /// client creating the same session, which is the outcome asked for. When no server is
+    /// running, `new-session` starts one holding only this session.
+    ///
+    /// - Returns: the one-line notice to print, when there is one.
+    func ensureTmuxMirrorSession(named name: String, cwd: String?, socketPath: String) throws -> String? {
+        let existing = try runTmuxForMirror(["-S", socketPath, "has-session", "-t", "=" + name])
+        if existing.status == 0 {
+            guard cwd != nil else { return nil }
+            return String(
+                format: String(
+                    localized: "cli.tmuxMirror.new.existsCwdUnused",
+                    defaultValue: "tmux-mirror: %@ already exists; --cwd was not used"
+                ),
+                name
+            )
+        }
+        let start = TmuxMirrorStartDirectory()
+        let choice = try cwd.map { try start.requested($0) } ?? start.choose()
+        let created = try runTmuxForMirror(["-S", socketPath, "new-session", "-d", "-s", name, "-c", choice.tmuxArgument])
+        if created.status != 0, !created.stderr.lowercased().contains("duplicate session") {
+            throw tmuxMirrorFailure(created)
+        }
+        return choice.notice
+    }
+
+    /// `tmux-mirror detach [<session>]`: closes a mirror and keeps its session running.
+    ///
+    /// With no session, typed in a pane of a mirror of this same server, it detaches that pane's
+    /// session. Anywhere else it names no workspace, so it refuses and lists what could be named.
+    private func runTmuxMirrorDetach(
+        session: String?,
+        params: [String: Any],
+        socketPath: String,
+        client: SocketClient,
+        jsonOutput: Bool
+    ) throws {
+        var params = params
+        let env = ProcessInfo.processInfo.environment
+        if let session {
+            params["session"] = session
+        } else if let pane = env["TMUX_PANE"], Self.tmuxEnvironmentNamesServer(env["TMUX"], socketPath: socketPath) {
+            params["pane"] = pane
+        } else {
+            let listed = try client.sendV2(method: "remote.tmux.sessions", params: params, waitUntilCompletion: true)
+            let names = ((listed["sessions"] as? [[String: Any]]) ?? []).compactMap { $0["name"] as? String }
+            throw CLIError(message: String(
+                format: String(
+                    localized: "cli.tmuxMirror.error.detachNeedsSession",
+                    defaultValue: "tmux-mirror detach: name a session to detach, or run it in a mirrored pane. Sessions: %@"
+                ),
+                names.isEmpty ? "-" : names.joined(separator: ", ")
+            ))
+        }
+        let result = try client.sendV2(method: "remote.tmux.detach", params: params, waitUntilCompletion: true)
+        if jsonOutput {
+            print(jsonString(result))
+        } else {
+            print("OK detached=\((result["session"] as? String) ?? session ?? "")")
+        }
+    }
+
+    /// Whether `$TMUX` (`<socket path>,<pid>,<session index>`) names the server at `socketPath`.
+    static func tmuxEnvironmentNamesServer(_ tmuxVariable: String?, socketPath: String) -> Bool {
+        guard let tmuxVariable, let socket = tmuxVariable.split(separator: ",").first else { return false }
+        return (String(socket) as NSString).standardizingPath == (socketPath as NSString).standardizingPath
     }
 
     /// Whether tmux's stderr says nothing is listening on the socket.

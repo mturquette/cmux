@@ -66,4 +66,31 @@ import Testing
         #expect(choice.fallback == nil)
         #expect(choice.directory == FileManager.default.currentDirectoryPath)
     }
+
+    // MARK: - `tmux-mirror new --cwd` (BACKLOG 17)
+
+    private func requested(_ raw: String, enterable: Set<String>) throws -> String {
+        try TmuxMirrorStartDirectory(
+            shellWorkingDirectory: "/Users/me/src",
+            physicalWorkingDirectory: "/Users/me/src",
+            homeDirectory: "/Users/me",
+            namesSameDirectory: { _, _ in true },
+            canEnter: { enterable.contains($0) }
+        ).requested(raw).directory
+    }
+
+    @Test func requestedFolderResolvesHomeAndRelativePaths() throws {
+        let folders: Set = ["/Users/me", "/Users/me/x", "/Users/me/src/sub", "/opt/a b"]
+        #expect(try requested("~", enterable: folders) == "/Users/me")
+        #expect(try requested("~/x", enterable: folders) == "/Users/me/x")
+        #expect(try requested("sub", enterable: folders) == "/Users/me/src/sub")
+        #expect(try requested("../x", enterable: folders) == "/Users/me/x")
+        #expect(try requested("/opt/a b", enterable: folders) == "/opt/a b")
+    }
+
+    /// A folder the user named is refused, never swapped for another.
+    @Test func requestedFolderThatCannotBeUsedIsRefused() {
+        #expect(throws: CLIError.self) { try requested("/missing", enterable: []) }
+        #expect(throws: CLIError.self) { try requested("/tmp/new\nline", enterable: ["/tmp/new\nline"]) }
+    }
 }
