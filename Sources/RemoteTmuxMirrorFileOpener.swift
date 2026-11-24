@@ -27,6 +27,10 @@ final class RemoteTmuxMirrorFileOpener {
         case failed
     }
 
+    /// The subfolder of the preview folder that holds mirror copies; the cache rule applies
+    /// only inside it, so `cmux ssh` previews in the same folder are left to their own cleanup.
+    static let copiesFolderName = "tmux-mirror"
+
     private let fetcher: any RemoteTmuxMirrorFileFetching
     private let cacheDirectory: URL
     private let defaults: UserDefaults
