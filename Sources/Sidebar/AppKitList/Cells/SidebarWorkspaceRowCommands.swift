@@ -542,7 +542,7 @@ struct SidebarWorkspaceRowMenuBuilder {
     /// Detach for tmux mirror workspaces: closes them and keeps their sessions running, through
     /// the same controller path as the Command Palette and `cmux tmux-mirror detach`.
     private func addTmuxMirrorSection(to menu: NSMenu, tabManager: TabManager) {
-        let mirrorIds = contextMenuWorkspaceIds.filter { workspaceId in
+        let mirrorIds = targetIds.filter { workspaceId in
             tabManager.tabs.first(where: { $0.id == workspaceId })?.isRemoteTmuxMirror == true
         }
         guard !mirrorIds.isEmpty else { return }
