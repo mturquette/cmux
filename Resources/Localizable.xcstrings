@@ -647007,7 +647007,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd は new <session> にのみ使えます" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd는 new <session>에만 적용됩니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 仅适用于 new <session>" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 僅適用於 new <session>" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 僅適用於 new <session>" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd se primjenjuje samo na new <session>" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd gælder kun for new <session>" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd si applica solo a new <session>" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd អនុវត្តតែចំពោះ new <session> ប៉ុណ្ណោះ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd gjelder bare for new <session>" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd dotyczy tylko new <session>" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd só se aplica a new <session>" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd применяется только к new <session>" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd ใช้ได้กับ new <session> เท่านั้น" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd yalnızca new <session> için geçerlidir" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd застосовується лише до new <session>" } }
       }
     },
     "cli.tmuxMirror.error.detachOptions": {
@@ -647021,7 +647032,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach に指定できるのはセッションと --socket-name または --socket-path だけです" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach에는 세션과 --socket-name 또는 --socket-path만 지정할 수 있습니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach 只接受一个会话以及 --socket-name 或 --socket-path" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach 只接受一個工作階段以及 --socket-name 或 --socket-path 參數" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach 只接受一個工作階段以及 --socket-name 或 --socket-path 參數" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach prihvata samo sesiju i --socket-name ili --socket-path" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach accepterer kun en session og --socket-name eller --socket-path" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach accetta solo una sessione e --socket-name o --socket-path" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach ទទួលយកតែសម័យមួយ និង --socket-name ឬ --socket-path ប៉ុណ្ណោះ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach godtar bare en økt og --socket-name eller --socket-path" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach przyjmuje tylko sesję oraz --socket-name lub --socket-path" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach aceita apenas uma sessão e --socket-name ou --socket-path" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach принимает только сеанс и --socket-name или --socket-path" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach รับเฉพาะเซสชันและ --socket-name หรือ --socket-path เท่านั้น" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach yalnızca bir oturum ve --socket-name ya da --socket-path kabul eder" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach приймає лише сеанс і --socket-name або --socket-path" } }
       }
     },
     "cli.tmuxMirror.error.newRequiresSession": {
@@ -647035,7 +647057,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror new にはセッション名が必要です" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror new에는 세션 이름이 필요합니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror new 需要会话名称" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror new 需要工作階段名稱" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror new 需要工作階段名稱" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror new zahtijeva naziv sesije" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror new kræver et sessionsnavn" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror new richiede un nome di sessione" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror new ត្រូវការឈ្មោះសម័យ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror new krever et øktnavn" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror new wymaga nazwy sesji" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror new requer um nome de sessão" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror new требует имя сеанса" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror new ต้องระบุชื่อเซสชัน" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror new bir oturum adı gerektirir" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror new потребує назви сеансу" } }
       }
     },
     "cli.tmuxMirror.error.invalidSessionName": {
@@ -647049,7 +647082,118 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux のセッション名に '.' や ':' は使えず、'$' で始めることもできません（指定値: '%@'）" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux 세션 이름에는 '.' 또는 ':'을 쓸 수 없고 '$'로 시작할 수 없습니다(입력값: '%@')" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 会话名称不能包含 '.' 或 ':'，也不能以 '$' 开头（收到 '%@'）" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 工作階段名稱不能包含 '.' 或 ':'，也不能以 '$' 開頭（收到 '%@'）" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 工作階段名稱不能包含 '.' 或 ':'，也不能以 '$' 開頭（收到 '%@'）" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: nazivi tmux sesija ne smiju sadržavati '.' ili ':' niti počinjati sa '$' (dobijeno '%@')" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux-sessionsnavne må ikke indeholde '.' eller ':' eller starte med '$' (fik '%@')" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: i nomi delle sessioni tmux non possono contenere '.' o ':' né iniziare con '$' (ricevuto '%@')" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: ឈ្មោះសម័យ tmux មិនអាចមាន '.' ឬ ':' ឬចាប់ផ្ដើមដោយ '$' បានទេ (បានទទួល '%@')" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux-øktnavn kan ikke inneholde '.' eller ':' eller starte med '$' (fikk '%@')" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: nazwy sesji tmux nie mogą zawierać '.' ani ':' ani zaczynać się od '$' (otrzymano '%@')" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: nomes de sessão do tmux não podem conter '.' ou ':' nem começar com '$' (recebido '%@')" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: имена сеансов tmux не могут содержать '.' или ':' или начинаться с '$' (получено '%@')" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: ชื่อเซสชัน tmux ต้องไม่มี '.' หรือ ':' และต้องไม่ขึ้นต้นด้วย '$' (ได้รับ '%@')" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux oturum adları '.' veya ':' içeremez ya da '$' ile başlayamaz (alınan: '%@')" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: назви сеансів tmux не можуть містити '.' або ':' чи починатися з '$' (отримано '%@')" } }
+      }
+    },
+    "cli.tmuxMirror.error.nonASCIISessionName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new accepts session names in printable ASCII only, for now" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: يقبل new حاليًا أسماء الجلسات بأحرف ASCII القابلة للطباعة فقط" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new za sada prihvata samo nazive sesija u ispisivim ASCII znakovima" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new accepterer indtil videre kun sessionsnavne med printbare ASCII-tegn" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new akzeptiert Sitzungsnamen vorerst nur in druckbarem ASCII" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: por ahora, new solo acepta nombres de sesión en ASCII imprimible" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : pour l’instant, new n’accepte que des noms de session en ASCII imprimable" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: per ora new accetta solo nomi di sessione in ASCII stampabile" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: 現在、new で使えるセッション名は印字可能な ASCII 文字のみです" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: សម្រាប់ពេលនេះ new ទទួលយកតែឈ្មោះសម័យជាតួអក្សរ ASCII ដែលអាចបោះពុម្ពបានប៉ុណ្ណោះ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: 현재 new는 인쇄 가능한 ASCII 문자로 된 세션 이름만 허용합니다" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new godtar foreløpig bare øktnavn med utskrivbare ASCII-tegn" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new na razie akceptuje tylko nazwy sesji w drukowalnych znakach ASCII" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: por enquanto, new aceita apenas nomes de sessão em ASCII imprimível" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: пока new принимает имена сеансов только из печатаемых символов ASCII" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: ขณะนี้ new รับเฉพาะชื่อเซสชันที่เป็นอักขระ ASCII ที่พิมพ์ได้" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: new şimdilik yalnızca yazdırılabilir ASCII karakterlerden oluşan oturum adlarını kabul eder" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: поки що new приймає лише назви сеансів із друкованих символів ASCII" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：new 目前只接受由可打印 ASCII 字符组成的会话名称" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：new 目前只接受由可列印 ASCII 字元組成的工作階段名稱" } }
+      }
+    },
+    "cli.tmuxMirror.new.alreadyBeingMirrored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ is already being mirrored" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: الجلسة %@ معكوسة بالفعل" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ se već preslikava" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ bliver allerede spejlet" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ wird bereits gespiegelt" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ ya se está reflejando" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : %@ est déjà mis en miroir" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ è già in mirroring" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ はすでにミラーされています" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ កំពុងត្រូវបានឆ្លុះរួចហើយ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@은(는) 이미 미러링되고 있습니다" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ speiles allerede" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ jest już odzwierciedlana" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ já está sendo espelhada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ уже зеркалируется" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ กำลังถูกมิเรอร์อยู่แล้ว" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ zaten yansıtılıyor" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ уже віддзеркалюється" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已在镜像中" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已在鏡像中" } }
+      }
+    },
+    "socket.remoteTmux.detach.needsSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "name a session to detach, or run this in a mirrored pane. Mirrored sessions: %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "حدّد جلسة لفصلها، أو شغّل هذا الأمر في جزء معكوس. الجلسات المعكوسة: %@" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "navedite sesiju za odvajanje ili ovo pokrenite u preslikanom oknu. Preslikane sesije: %@" } },
+        "da": { "stringUnit": { "state": "translated", "value": "angiv en session, der skal frakobles, eller kør dette i en spejlet rude. Spejlede sessioner: %@" } },
+        "de": { "stringUnit": { "state": "translated", "value": "nenne eine Sitzung zum Trennen oder führe dies in einem gespiegelten Bereich aus. Gespiegelte Sitzungen: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "indica una sesión para separar o ejecuta esto en un panel reflejado. Sesiones reflejadas: %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "indiquez une session à détacher ou exécutez ceci dans un volet en miroir. Sessions en miroir : %@" } },
+        "it": { "stringUnit": { "state": "translated", "value": "indica una sessione da scollegare o esegui questo comando in un riquadro in mirroring. Sessioni in mirroring: %@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "デタッチするセッションを指定するか、ミラーされたペインで実行してください。ミラー中のセッション: %@" } },
+        "km": { "stringUnit": { "state": "translated", "value": "សូមដាក់ឈ្មោះសម័យដែលត្រូវផ្ដាច់ ឬដំណើរការវានៅក្នុងផ្ទាំងដែលបានឆ្លុះ។ សម័យដែលបានឆ្លុះ៖ %@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "분리할 세션 이름을 지정하거나 미러링된 패널에서 실행하세요. 미러링된 세션: %@" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "oppgi en økt som skal kobles fra, eller kjør dette i en speilet rute. Speilede økter: %@" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "podaj sesję do odłączenia lub uruchom to w odzwierciedlanym panelu. Odzwierciedlane sesje: %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "informe uma sessão para desanexar ou execute isto em um painel espelhado. Sessões espelhadas: %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "укажите сеанс для отсоединения или выполните это в зеркальной панели. Зеркальные сеансы: %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ระบุเซสชันที่จะถอด หรือเรียกใช้คำสั่งนี้ในบานหน้าต่างที่มิเรอร์อยู่ เซสชันที่มิเรอร์อยู่: %@" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "ayrılacak bir oturum belirtin veya bunu yansıtılan bir bölmede çalıştırın. Yansıtılan oturumlar: %@" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "укажіть сеанс для від’єднання або виконайте це у віддзеркаленій панелі. Віддзеркалені сеанси: %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请指定要分离的会话，或在镜像窗格中运行此命令。已镜像的会话：%@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請指定要分離的工作階段，或在鏡像窗格中執行此指令。已鏡像的工作階段：%@" } }
+      }
+    },
+    "socket.remoteTmux.detach.notMirrored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "no workspace mirrors the tmux session %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا توجد مساحة عمل تعكس جلسة tmux %@" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "nijedan radni prostor ne preslikava tmux sesiju %@" } },
+        "da": { "stringUnit": { "state": "translated", "value": "intet arbejdsområde spejler tmux-sessionen %@" } },
+        "de": { "stringUnit": { "state": "translated", "value": "kein Arbeitsbereich spiegelt die tmux-Sitzung %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "ningún espacio de trabajo refleja la sesión de tmux %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "aucun espace de travail ne met en miroir la session tmux %@" } },
+        "it": { "stringUnit": { "state": "translated", "value": "nessuna area di lavoro esegue il mirroring della sessione tmux %@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux セッション %@ をミラーしているワークスペースはありません" } },
+        "km": { "stringUnit": { "state": "translated", "value": "គ្មានកន្លែងធ្វើការណាឆ្លុះសម័យ tmux %@ ទេ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 %@을(를) 미러링하는 작업 공간이 없습니다" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "ingen arbeidsområder speiler tmux-økten %@" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "żadna przestrzeń robocza nie odzwierciedla sesji tmux %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "nenhuma área de trabalho espelha a sessão do tmux %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ни одно рабочее пространство не зеркалирует сеанс tmux %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีเวิร์กสเปซใดมิเรอร์เซสชัน tmux %@" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "hiçbir çalışma alanı %@ tmux oturumunu yansıtmıyor" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "жодна робоча область не віддзеркалює сеанс tmux %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有工作区在镜像 tmux 会话 %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "沒有工作區在鏡像 tmux 工作階段 %@" } }
       }
     },
     "cli.tmuxMirror.cwd.controlCharacter": {
@@ -647063,7 +647207,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd のパスに制御文字が含まれています" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd 경로에 제어 문자가 있습니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 路径包含控制字符" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 路徑包含控制字元" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 路徑包含控制字元" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: putanja --cwd sadrži kontrolni znak" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: stien til --cwd indeholder et kontroltegn" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: il percorso --cwd contiene un carattere di controllo" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: ផ្លូវ --cwd មានតួអក្សរបញ្ជា" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd-banen inneholder et kontrolltegn" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: ścieżka --cwd zawiera znak sterujący" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: o caminho de --cwd contém um caractere de controle" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: путь --cwd содержит управляющий символ" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: พาธ --cwd มีอักขระควบคุม" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd yolu bir denetim karakteri içeriyor" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: шлях --cwd містить керувальний символ" } }
       }
     },
     "cli.tmuxMirror.cwd.notEnterable": {
@@ -647077,7 +647232,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ は入ることのできるフォルダーではありません" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@은(는) 들어갈 수 있는 폴더가 아닙니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd %@ 不是可以进入的文件夹" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd %@ 不是可以進入的資料夾" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd %@ 不是可以進入的資料夾" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ nije mapa u koju možete ući" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ er ikke en mappe, du kan åbne" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ non è una cartella in cui puoi entrare" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ មិនមែនជាថតដែលអ្នកអាចចូលបានទេ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ er ikke en mappe du kan gå inn i" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ nie jest folderem, do którego można wejść" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ não é uma pasta em que você pode entrar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ не является папкой, в которую можно перейти" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ ไม่ใช่โฟลเดอร์ที่คุณเข้าได้" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ girebileceğiniz bir klasör değil" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ не є папкою, до якої можна перейти" } }
       }
     },
     "cli.tmuxMirror.new.existsCwdUnused": {
@@ -647091,7 +647257,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ はすでに存在します。--cwd は使われませんでした" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@이(가) 이미 있습니다. --cwd는 사용되지 않았습니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已存在；未使用 --cwd" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已存在；未使用 --cwd" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已存在；未使用 --cwd" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ već postoji; --cwd nije korišten" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ findes allerede; --cwd blev ikke brugt" } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ esiste già; --cwd non è stato usato" } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ មានរួចហើយ; --cwd មិនត្រូវបានប្រើទេ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ finnes allerede; --cwd ble ikke brukt" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ już istnieje; nie użyto --cwd" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ já existe; --cwd não foi usado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ уже существует; --cwd не использован" } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ มีอยู่แล้ว ไม่ได้ใช้ --cwd" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ zaten var; --cwd kullanılmadı" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ уже існує; --cwd не використано" } }
       }
     },
     "socket.remoteTmux.detach.paneNotMirrored": {
@@ -647105,7 +647282,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "このペインは cmux のミラー内にありません" } },
         "ko": { "stringUnit": { "state": "translated", "value": "이 패널은 cmux 미러에 있지 않습니다" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "此窗格不在 cmux 镜像中" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此窗格不在 cmux 鏡像中" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此窗格不在 cmux 鏡像中" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "ovo okno nije u cmux ogledalu" } },
+        "da": { "stringUnit": { "state": "translated", "value": "denne rude er ikke i et cmux-spejl" } },
+        "it": { "stringUnit": { "state": "translated", "value": "questo riquadro non è in un mirror di cmux" } },
+        "km": { "stringUnit": { "state": "translated", "value": "ផ្ទាំងនេះមិនស្ថិតក្នុងកញ្ចក់ cmux ទេ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "denne ruten er ikke i et cmux-speil" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "ten panel nie jest w lustrze cmux" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "este painel não está em um espelho do cmux" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "эта панель не находится в зеркале cmux" } },
+        "th": { "stringUnit": { "state": "translated", "value": "บานหน้าต่างนี้ไม่ได้อยู่ในมิเรอร์ของ cmux" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "bu bölme bir cmux aynasında değil" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "ця панель не перебуває в дзеркалі cmux" } }
       }
     },
     "command.tmuxMirror.detach.title": {
@@ -647119,7 +647307,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションをデタッチ" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 분리" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "分离 tmux 会话" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Odvoji tmux sesiju" } },
+        "da": { "stringUnit": { "state": "translated", "value": "Frakobl tmux-session" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Scollega sessione tmux" } },
+        "km": { "stringUnit": { "state": "translated", "value": "ផ្ដាច់សម័យ tmux" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Koble fra tmux-økt" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Odłącz sesję tmux" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Desanexar sessão do tmux" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отсоединить сеанс tmux" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ถอดเซสชัน tmux" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux Oturumunu Ayır" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Від’єднати сеанс tmux" } }
       }
     },
     "command.tmuxMirror.detach.subtitle": {
@@ -647133,7 +647332,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "ワークスペース" } },
         "ko": { "stringUnit": { "state": "translated", "value": "작업 공간" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "工作区" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作區" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作區" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Radni prostor" } },
+        "da": { "stringUnit": { "state": "translated", "value": "Arbejdsområde" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Area di lavoro" } },
+        "km": { "stringUnit": { "state": "translated", "value": "កន្លែងធ្វើការ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Arbeidsområde" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Przestrzeń robocza" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Área de Trabalho" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Рабочее пространство" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เวิร์กสเปซ" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "Çalışma Alanı" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Робоча область" } }
       }
     },
     "contextMenu.detachTmuxSession": {
@@ -647147,7 +647357,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションをデタッチ" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 분리" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "分离 tmux 会话" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Odvoji tmux sesiju" } },
+        "da": { "stringUnit": { "state": "translated", "value": "Frakobl tmux-session" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Scollega sessione tmux" } },
+        "km": { "stringUnit": { "state": "translated", "value": "ផ្ដាច់សម័យ tmux" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Koble fra tmux-økt" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Odłącz sesję tmux" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Desanexar sessão do tmux" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отсоединить сеанс tmux" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ถอดเซสชัน tmux" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux Oturumunu Ayır" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Від’єднати сеанс tmux" } }
       }
     },
     "contextMenu.detachTmuxSessions": {
@@ -647161,7 +647382,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションをデタッチ" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 분리" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "分离 tmux 会话" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Odvoji tmux sesije" } },
+        "da": { "stringUnit": { "state": "translated", "value": "Frakobl tmux-sessioner" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Scollega sessioni tmux" } },
+        "km": { "stringUnit": { "state": "translated", "value": "ផ្ដាច់សម័យ tmux" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Koble fra tmux-økter" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Odłącz sesje tmux" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Desanexar sessões do tmux" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отсоединить сеансы tmux" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ถอดเซสชัน tmux" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux Oturumlarını Ayır" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Від’єднати сеанси tmux" } }
       }
     },
     "cli.tmuxMirror.error.extraArgument": {
@@ -647315,7 +647547,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションが終了しました" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션이 종료됨" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux 会话已结束" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 工作階段已結束" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 工作階段已結束" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux sesija je završena" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-session afsluttet" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sessione tmux terminata" } },
+        "km": { "stringUnit": { "state": "translated", "value": "សម័យ tmux បានបញ្ចប់" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-økt avsluttet" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Sesja tmux zakończona" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sessão do tmux encerrada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сеанс tmux завершён" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เซสชัน tmux สิ้นสุดแล้ว" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux oturumu sona erdi" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сеанс tmux завершено" } }
       }
     },
     "remoteTmux.sessionEnded.body": {
@@ -647329,7 +647572,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "セッション %@ が終了しました。" } },
         "ko": { "stringUnit": { "state": "translated", "value": "세션 %@이(가) 종료되었습니다." } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话 %@ 已结束。" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Sesija %@ je završena." } },
+        "da": { "stringUnit": { "state": "translated", "value": "Sessionen %@ er afsluttet." } },
+        "it": { "stringUnit": { "state": "translated", "value": "La sessione %@ è terminata." } },
+        "km": { "stringUnit": { "state": "translated", "value": "សម័យ %@ បានបញ្ចប់។" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Økten %@ er avsluttet." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Sesja %@ została zakończona." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A sessão %@ foi encerrada." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сеанс %@ завершён." } },
+        "th": { "stringUnit": { "state": "translated", "value": "เซสชัน %@ สิ้นสุดแล้ว" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "%@ oturumu sona erdi." } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сеанс %@ завершено." } }
       }
     },
     "remoteTmux.sessionEnded.switched": {
@@ -647343,7 +647597,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "セッション %@ が終了しました。tmux は %@ に切り替わりました。" } },
         "ko": { "stringUnit": { "state": "translated", "value": "세션 %@이(가) 종료되었습니다. tmux가 %@(으)로 전환했습니다." } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话 %@ 已结束。tmux 已切换到 %@。" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。tmux 已切換到 %@。" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。tmux 已切換到 %@。" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Sesija %@ je završena. tmux se prebacio na %@." } },
+        "da": { "stringUnit": { "state": "translated", "value": "Sessionen %@ er afsluttet. tmux skiftede til %@." } },
+        "it": { "stringUnit": { "state": "translated", "value": "La sessione %@ è terminata. tmux è passato a %@." } },
+        "km": { "stringUnit": { "state": "translated", "value": "សម័យ %@ បានបញ្ចប់។ tmux បានប្ដូរទៅ %@។" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Økten %@ er avsluttet. tmux byttet til %@." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Sesja %@ została zakończona. tmux przełączył się na %@." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A sessão %@ foi encerrada. O tmux mudou para %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сеанс %@ завершён. tmux переключился на %@." } },
+        "th": { "stringUnit": { "state": "translated", "value": "เซสชัน %@ สิ้นสุดแล้ว tmux สลับไปที่ %@" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "%@ oturumu sona erdi. tmux %@ oturumuna geçti." } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сеанс %@ завершено. tmux перемкнувся на %@." } }
       }
     },
     "remoteTmux.sessionEnded.switchedWithOption": {
@@ -647357,7 +647622,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "セッション %@ が終了しました。tmux は %@ に切り替わりました（detach-on-destroy は %@）。" } },
         "ko": { "stringUnit": { "state": "translated", "value": "세션 %@이(가) 종료되었습니다. tmux가 %@(으)로 전환했습니다(detach-on-destroy: %@)." } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话 %@ 已结束。tmux 已切换到 %@（detach-on-destroy 为 %@）。" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。tmux 已切換到 %@（detach-on-destroy 為 %@）。" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。tmux 已切換到 %@（detach-on-destroy 為 %@）。" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "Sesija %@ je završena. tmux se prebacio na %@ (detach-on-destroy je %@)." } },
+        "da": { "stringUnit": { "state": "translated", "value": "Sessionen %@ er afsluttet. tmux skiftede til %@ (detach-on-destroy er %@)." } },
+        "it": { "stringUnit": { "state": "translated", "value": "La sessione %@ è terminata. tmux è passato a %@ (detach-on-destroy è %@)." } },
+        "km": { "stringUnit": { "state": "translated", "value": "សម័យ %@ បានបញ្ចប់។ tmux បានប្ដូរទៅ %@ (detach-on-destroy គឺ %@)។" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "Økten %@ er avsluttet. tmux byttet til %@ (detach-on-destroy er %@)." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Sesja %@ została zakończona. tmux przełączył się na %@ (detach-on-destroy ma wartość %@)." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A sessão %@ foi encerrada. O tmux mudou para %@ (detach-on-destroy é %@)." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сеанс %@ завершён. tmux переключился на %@ (detach-on-destroy: %@)." } },
+        "th": { "stringUnit": { "state": "translated", "value": "เซสชัน %@ สิ้นสุดแล้ว tmux สลับไปที่ %@ (detach-on-destroy เป็น %@)" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "%@ oturumu sona erdi. tmux %@ oturumuna geçti (detach-on-destroy: %@)." } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сеанс %@ завершено. tmux перемкнувся на %@ (detach-on-destroy: %@)." } }
       }
     },
     "remoteTmux.sessionSwitched.title": {
@@ -647371,7 +647647,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションが切り替わりました" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션이 전환됨" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux 会话已切换" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 工作階段已切換" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 工作階段已切換" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux sesija je promijenjena" } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux-session skiftet" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sessione tmux cambiata" } },
+        "km": { "stringUnit": { "state": "translated", "value": "សម័យ tmux បានប្ដូរ" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux-økt byttet" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Sesja tmux zmieniona" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sessão do tmux alterada" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сеанс tmux переключён" } },
+        "th": { "stringUnit": { "state": "translated", "value": "สลับเซสชัน tmux แล้ว" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux oturumu değişti" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Сеанс tmux перемкнено" } }
       }
     },
     "remoteTmux.sessionSwitched.moved": {
@@ -647385,7 +647672,18 @@
         "ja": { "stringUnit": { "state": "translated", "value": "tmux はこのミラーを %@ から %@ に移しました。" } },
         "ko": { "stringUnit": { "state": "translated", "value": "tmux가 이 미러를 %@에서 %@(으)로 옮겼습니다." } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux 已将此镜像从 %@ 移到 %@。" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 已將此鏡像從 %@ 移到 %@。" } }
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 已將此鏡像從 %@ 移到 %@。" } },
+        "bs": { "stringUnit": { "state": "translated", "value": "tmux je premjestio ovo ogledalo sa %@ na %@." } },
+        "da": { "stringUnit": { "state": "translated", "value": "tmux flyttede dette spejl fra %@ til %@." } },
+        "it": { "stringUnit": { "state": "translated", "value": "tmux ha spostato questo mirror da %@ a %@." } },
+        "km": { "stringUnit": { "state": "translated", "value": "tmux បានផ្លាស់ទីកញ្ចក់នេះពី %@ ទៅ %@។" } },
+        "nb": { "stringUnit": { "state": "translated", "value": "tmux flyttet dette speilet fra %@ til %@." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "tmux przeniósł to lustro z %@ do %@." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "O tmux moveu este espelho de %@ para %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "tmux переместил это зеркало из %@ в %@." } },
+        "th": { "stringUnit": { "state": "translated", "value": "tmux ย้ายมิเรอร์นี้จาก %@ ไปยัง %@" } },
+        "tr": { "stringUnit": { "state": "translated", "value": "tmux bu aynayı %@ konumundan %@ konumuna taşıdı." } },
+        "uk": { "stringUnit": { "state": "translated", "value": "tmux перемістив це дзеркало з %@ до %@." } }
       }
     },
     "remoteTmux.local.destination": {
