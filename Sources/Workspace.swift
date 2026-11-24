@@ -14597,11 +14597,7 @@ extension Workspace: BonsplitDelegate {
                 return
             }
 
-            let target: TabID? = {
-                if idx + 1 < tabs.count { return tabs[idx + 1].id }
-                if idx > 0 { return tabs[idx - 1].id }
-                return nil
-            }()
+            let target = postCloseSelectionTarget(closing: tab.id, at: idx, in: tabs)
 
             if let target {
                 postCloseSelectTabId[tab.id] = target
@@ -15030,6 +15026,7 @@ extension Workspace: BonsplitDelegate {
     }
 
     func splitTabBar(_ controller: BonsplitController, didSelectTab tab: Bonsplit.Tab, inPane pane: PaneID) {
+        recordRemoteTmuxTabSelection(tab.id, inPane: pane)
         // Mirror bookkeeping restores selection from its transaction snapshot.
         guard !remoteTmuxMirrorMutations.suppressesFocusActivation,
               !preservesFocusDuringMovingTabSplit else { return }
