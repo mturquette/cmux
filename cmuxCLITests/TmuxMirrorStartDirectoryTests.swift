@@ -80,7 +80,7 @@ import Testing
     }
 
     @Test func requestedFolderResolvesHomeAndRelativePaths() throws {
-        let folders: Set = ["/Users/me", "/Users/me/x", "/Users/me/src/sub", "/opt/a b"]
+        let folders: Set = ["/Users/me", "/Users/me/src", "/Users/me/x", "/Users/me/src/sub", "/opt/a b"]
         #expect(try requested("~", enterable: folders) == "/Users/me")
         #expect(try requested("~/x", enterable: folders) == "/Users/me/x")
         #expect(try requested("sub", enterable: folders) == "/Users/me/src/sub")
