@@ -3272,6 +3272,7 @@
 		6D3C19C2014FF9C754358EFF /* RemoteTmuxSSHTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F5DB43CBC1B7DF31B7A0C9 /* RemoteTmuxSSHTransport.swift */; };
 		02E830C90B3A42931A6F8795 /* RemoteTmuxSSHTransportWakeRenewalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE26F0E8B1E520382EED638D /* RemoteTmuxSSHTransportWakeRenewalTests.swift */; };
 		6C9D4527F1AB28A02FA1B2B9 /* RemoteTmuxTabOrderFollowsTmuxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7799EB5BD69203749106FE2 /* RemoteTmuxTabOrderFollowsTmuxTests.swift */; };
+		0476F87B0C499D72AD0A59C8 /* RemoteTmuxTabSelectionOrigins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A0B24669AD8D582084E1BE /* RemoteTmuxTabSelectionOrigins.swift */; };
 		0E17C0DE0E17C0DE0E17C002 /* RemoteTmuxTransportRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E17C0DE0E17C0DE0E17C001 /* RemoteTmuxTransportRegistry.swift */; };
 		0A17C0DE0A17C0DE0A17C902 /* RemoteTmuxVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A17C0DE0A17C0DE0A17C901 /* RemoteTmuxVersion.swift */; };
 		0A17C0DE0A17C0DE0A17CA02 /* RemoteTmuxVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A17C0DE0A17C0DE0A17CA01 /* RemoteTmuxVersionTests.swift */; };
@@ -8031,6 +8032,7 @@
 		E8F5DB43CBC1B7DF31B7A0C9 /* RemoteTmuxSSHTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxSSHTransport.swift; sourceTree = "<group>"; };
 		EE26F0E8B1E520382EED638D /* RemoteTmuxSSHTransportWakeRenewalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxSSHTransportWakeRenewalTests.swift"; sourceTree = "<group>"; };
 		A7799EB5BD69203749106FE2 /* RemoteTmuxTabOrderFollowsTmuxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteTmuxTabOrderFollowsTmuxTests.swift"; sourceTree = "<group>"; };
+		14A0B24669AD8D582084E1BE /* RemoteTmuxTabSelectionOrigins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxTabSelectionOrigins.swift; sourceTree = "<group>"; };
 		0E17C0DE0E17C0DE0E17C001 /* RemoteTmuxTransportRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxTransportRegistry.swift; sourceTree = "<group>"; };
 		0A17C0DE0A17C0DE0A17C901 /* RemoteTmuxVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxVersion.swift; sourceTree = "<group>"; };
 		0A17C0DE0A17C0DE0A17CA01 /* RemoteTmuxVersionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTmuxVersionTests.swift; sourceTree = "<group>"; };
@@ -12885,6 +12887,7 @@
 				7C594E8F8BAAAC3A2723AC24 /* RemoteTmuxMirrorFileSource.swift */,
 				A514CB9015917DE94328E841 /* RemoteTmuxMirrorSSHFileFetcher.swift */,
 				0EF0F908D17DB6E5EC8D4299 /* Workspace+RemoteTmuxMirrorFileSource.swift */,
+				14A0B24669AD8D582084E1BE /* RemoteTmuxTabSelectionOrigins.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -17116,6 +17119,7 @@
 				7368BEEF7368BEEF7368B004 /* RemoteTmuxSSHTransport+MissingTmux.swift in Sources */,
 				C3E4AA7DC7EC7F3BDC19A7B6 /* RemoteTmuxSSHTransport+WakeRenewal.swift in Sources */,
 				6D3C19C2014FF9C754358EFF /* RemoteTmuxSSHTransport.swift in Sources */,
+				0476F87B0C499D72AD0A59C8 /* RemoteTmuxTabSelectionOrigins.swift in Sources */,
 				0E17C0DE0E17C0DE0E17C002 /* RemoteTmuxTransportRegistry.swift in Sources */,
 				0A17C0DE0A17C0DE0A17C902 /* RemoteTmuxVersion.swift in Sources */,
 				CAB12232BEBFA6339113FC38 /* RemoteTmuxViewConnection.swift in Sources */,
