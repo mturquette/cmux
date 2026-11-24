@@ -55,7 +55,12 @@ public enum GhosttyWindowColorspace: String, Sendable, Equatable {
     ///   - alpha: The opacity, 0...1.
     /// - Returns: An sRGB color for ``srgb``, a Display P3 color for ``displayP3``.
     public func color(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat = 1) -> NSColor {
-        NSColor(red: red, green: green, blue: blue, alpha: alpha)
+        switch self {
+        case .srgb:
+            NSColor(red: red, green: green, blue: blue, alpha: alpha)
+        case .displayP3:
+            NSColor(displayP3Red: red, green: green, blue: blue, alpha: alpha)
+        }
     }
 
     /// Returns `color` with its RGB components reinterpreted in this space.
@@ -70,6 +75,18 @@ public enum GhosttyWindowColorspace: String, Sendable, Equatable {
     /// - Parameter color: A color parsed from the config.
     /// - Returns: The same components in this space.
     public func tagging(_ color: NSColor) -> NSColor {
-        color
+        guard self == .displayP3,
+              color.type == .componentBased,
+              color.colorSpace.colorSpaceModel == .rgb,
+              color.colorSpace != .displayP3,
+              let components = color.usingColorSpace(.extendedSRGB) else {
+            return color
+        }
+        return self.color(
+            red: components.redComponent,
+            green: components.greenComponent,
+            blue: components.blueComponent,
+            alpha: components.alphaComponent
+        )
     }
 }

@@ -101,7 +101,7 @@ public struct GhosttyConfig {
     /// Whether the `foreground` directive parsed to a valid color.
     public var hasParsedForegroundColor = false
     /// Explicit cursor color, or `nil` when Ghostty derives it dynamically.
-    private var configuredCursorColor: NSColor?
+    var configuredCursorColor: NSColor?
     /// The cursor color, falling back to the resolved foreground when unset.
     public var cursorColor: NSColor {
         get { configuredCursorColor ?? foregroundColor }
@@ -114,7 +114,7 @@ public struct GhosttyConfig {
     /// Whether the `cursor-color` directive parsed to a valid value.
     public var hasParsedCursorColor = false
     /// Explicit cursor-text color, or `nil` when Ghostty derives it dynamically.
-    private var configuredCursorTextColor: NSColor?
+    var configuredCursorTextColor: NSColor?
     /// The cursor text color, falling back to the resolved background when unset.
     public var cursorTextColor: NSColor {
         get { configuredCursorTextColor ?? backgroundColor }
@@ -127,7 +127,7 @@ public struct GhosttyConfig {
     /// Whether the `cursor-text` directive parsed to a valid value.
     public var hasParsedCursorTextColor = false
     /// Explicit selection background, or `nil` when Ghostty derives it dynamically.
-    private var configuredSelectionBackground: NSColor?
+    var configuredSelectionBackground: NSColor?
     /// The selection background, falling back to the resolved foreground when unset.
     public var selectionBackground: NSColor {
         get { configuredSelectionBackground ?? foregroundColor }
@@ -140,7 +140,7 @@ public struct GhosttyConfig {
     /// Whether the `selection-background` directive parsed to a valid value.
     public var hasParsedSelectionBackground = false
     /// Explicit selection foreground, or `nil` when Ghostty derives it dynamically.
-    private var configuredSelectionForeground: NSColor?
+    var configuredSelectionForeground: NSColor?
     /// The selection foreground, falling back to the resolved background when unset.
     public var selectionForeground: NSColor {
         get { configuredSelectionForeground ?? backgroundColor }
@@ -287,13 +287,13 @@ public struct GhosttyConfig {
         let hasDualMode = lightResolved != darkResolved
 
         if hasDualMode {
-            sidebarBackgroundLight = NSColor(hex: lightResolved)
-            sidebarBackgroundDark = NSColor(hex: darkResolved)
+            sidebarBackgroundLight = NSColor(hex: lightResolved).map(windowColorspace.tagging)
+            sidebarBackgroundDark = NSColor(hex: darkResolved).map(windowColorspace.tagging)
         }
 
         let resolved = Self.resolveThemeName(from: raw, preferredColorScheme: preferredColorScheme)
         if let color = NSColor(hex: resolved) {
-            sidebarBackground = color
+            sidebarBackground = windowColorspace.tagging(color)
         }
     }
 
@@ -382,6 +382,7 @@ public struct GhosttyConfig {
                 contents,
                 loadingThemesImmediatelyFor: preferredColorScheme
             )
+            config.applyWindowColorspace()
         }
         #else
         config.loadResolvedUserConfig(
@@ -423,6 +424,7 @@ public struct GhosttyConfig {
             into: &self,
             preferredColorScheme: preferredColorScheme
         )
+        applyWindowColorspace()
     }
 
     mutating func applyGlobalMagnification(percent: Int) {
