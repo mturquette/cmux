@@ -1256,12 +1256,25 @@ final class RemoteTmuxController {
             let mirrorsInWindow = sessionMirrors.filter { _, mirror in
                 mirror.mirroredWorkspaceId.map(closingWorkspaceIds.contains) == true
             }
+            // Mirrors outside the closing window, read before any teardown below.
+            let mirrorsOutsideWindow = sessionMirrors.values.filter { mirror in
+                mirror.mirroredWorkspaceId.map(closingWorkspaceIds.contains) != true
+            }
             for (key, mirror) in mirrorsInWindow {
                 let host = mirror.host
+                let target = Self.quitKillTarget(
+                    connectionExited: mirror.connection.exited,
+                    sessionId: mirror.connection.sessionId,
+                    sessionName: mirror.sessionName,
+                    attachedSessionName: (mirror.connection as? RemoteTmuxControlConnection)?.sessionName,
+                    otherMirrors: mirrorsOutsideWindow
+                        .filter { $0.host.connectionHash == host.connectionHash }
+                        .map { (sessionId: $0.connection.sessionId, sessionName: $0.sessionName) }
+                )
                 _ = removeSessionMirror(forKey: key)
                 mirror.detachObserver()
                 detach(host: host, sessionName: mirror.sessionName)  // removes the connection too
-                jobs.append((transport(for: host), mirror.connection.sessionId.map { "$\($0)" } ?? mirror.sessionName))
+                if let target { jobs.append((transport(for: host), target)) }
                 if !sessionMirrors.values.contains(where: { $0.host.connectionHash == host.connectionHash }),
                    !connectionsByHostSession.values.contains(where: { $0.host.connectionHash == host.connectionHash }) {
                     transportRegistry.remove(connectionHash: host.connectionHash)
