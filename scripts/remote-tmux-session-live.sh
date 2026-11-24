@@ -241,6 +241,22 @@ expect "two sessions" [ "$(session_count "$sock")" -eq 2 ]
 end_server "$sock" dnd dn
 
 # ---------------------------------------------------------------------------
+check F50-attach "attach finds a session named outside ASCII (created from a UTF-8 shell)"
+# The app's own tmux processes run without a UTF-8 locale when cmux starts from the Dock or
+# launchd, and tmux then prints non-ASCII name bytes as `_`, so a lookup by name failed.
+sock="$(new_socket f50)"
+for name in "café" "émoji🙂"; do
+  LC_ALL=en_US.UTF-8 "$TMUX_BIN" -u -S "$sock" -f /dev/null new-session -d -s "$name" -x 80 -y 24 2>/dev/null
+done
+printf '%s\n' "$sock" >> "$SERVERS"
+for name in "café" "émoji🙂"; do
+  out="$(LC_ALL=en_US.UTF-8 mirror "$sock" --no-focus attach "$name" 2>&1)"; status=$?
+  [ "$status" -eq 0 ] || info "attach $name: $(printf '%s' "$out" | head -c 200)"
+  expect "attach $name exits 0" [ "$status" -eq 0 ]
+  expect "one workspace is titled $name" wait_until 10 one_title "$name"
+done
+end_server "$sock" "café" "émoji🙂"
+
 check A1 "the owner's case: detach-on-destroy off, both sessions mirrored, dnd ends"
 clear_notices
 sock="$(new_server a1 off dnd Scout)"
