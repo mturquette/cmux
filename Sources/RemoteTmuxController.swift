@@ -822,7 +822,10 @@ final class RemoteTmuxController {
         let host = mirror.host
         let targetKey = Self.connectionKey(host: host, sessionName: toName)
         guard let existing = sessionMirrors[targetKey], existing !== mirror,
-              let existingWorkspace = existing.mirroredWorkspace else { return }
+              let existingWorkspace = existing.mirroredWorkspace else {
+            postSessionSwitchNotice(host: host, fromName: fromName, toName: toName, workspaceId: workspaceId)
+            return
+        }
         // Close this one as a detach: it detaches only this control client, which
         // tmux already moved to `toName`, and kills nothing.
         tearDownMirrorAndCloseWorkspace(
@@ -832,6 +835,33 @@ final class RemoteTmuxController {
             reason: .explicitDetach
         )
         existingWorkspace.owningTabManager?.selectWorkspace(existingWorkspace)
+        postSessionSwitchNotice(host: host, fromName: fromName, toName: toName, workspaceId: existingWorkspace.id)
+    }
+
+    /// Tells the user tmux moved a mirror, with the `detach-on-destroy` value that made it.
+    /// Both facts come from the server over the mirror's own transport, after the move.
+    private func postSessionSwitchNotice(host: RemoteTmuxHost, fromName: String, toName: String, workspaceId: UUID) {
+        let transport = transport(for: host)
+        Task { @MainActor in
+            let option = try? await transport.runTmux(["show-options", "-gv", "detach-on-destroy"])
+            let previous = try? await transport.runTmux(["has-session", "-t", "=" + fromName])
+            let notice = Self.sessionSwitchNotice(
+                fromName: fromName,
+                toName: toName,
+                fromSessionStillRunning: previous?.exitCode == 0,
+                detachOnDestroy: option?.exitCode == 0
+                    ? option?.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+                    : nil
+            )
+            AppDelegate.shared?.notificationStore?.addNotification(
+                tabId: workspaceId,
+                surfaceId: nil,
+                title: notice.title,
+                subtitle: toName,
+                body: notice.body,
+                correlationKey: "remote-tmux-session-switched-\(host.connectionHash)-\(fromName)"
+            )
+        }
     }
 
     /// A split was requested from a mirrored multi-pane surface → propagate to
@@ -1077,6 +1107,21 @@ final class RemoteTmuxController {
                     // Without a key the store keeps one entry per workspace, and this notice would
                     // replace whatever else that workspace was showing.
                     correlationKey: "remote-tmux-server-stopped-\(host.connectionHash)"
+                )
+            }
+            // A session that ended on its own (its last shell exited, or it was killed, with
+            // detach-on-destroy on) says so, unless one of the notices above already explains why.
+            let serverStopped = !hostHasLiveMirror(host) && host.transportProfile.stoppedServerNotice(host: host) != nil
+            if let noticeManager, endFailure == nil, !serverStopped,
+               let tabId = noticeManager.selectedTabId ?? noticeManager.tabs.first?.id {
+                let notice = Self.sessionEndedNotice(sessionName: sessionName)
+                AppDelegate.shared?.notificationStore?.addNotification(
+                    tabId: tabId,
+                    surfaceId: nil,
+                    title: notice.title,
+                    subtitle: sessionName,
+                    body: notice.body,
+                    correlationKey: "remote-tmux-session-ended-\(host.connectionHash)-\(sessionName)"
                 )
             }
         }
