@@ -58,7 +58,24 @@ extension CMUXCLI {
             try applyWindowOrCallerContext(to: &params, client: client, windowRaw: nil)
         }
         let method = invocation.newWindow ? "remote.tmux.window" : "remote.tmux.mirror"
-        let result = try client.sendV2(method: method, params: params, waitUntilCompletion: true)
+        let result: [String: Any]
+        do {
+            result = try client.sendV2(method: method, params: params, waitUntilCompletion: true)
+        } catch let error as CLIError where Self.isConcurrentAttach(error) {
+            // The app attaches one mirror per server at a time. A concurrent `new` for the same
+            // session finds it created and another attach under way, which ends in the state
+            // asked for (review F51). Other commands report the refusal as before.
+            guard case let .new(session, _) = invocation.action else { throw error }
+            let notice = String(
+                format: String(
+                    localized: "cli.tmuxMirror.new.alreadyBeingMirrored",
+                    defaultValue: "tmux-mirror: %@ is already being mirrored"
+                ),
+                session
+            )
+            print(jsonOutput ? jsonString(["mirrored": true, "session": session, "notice": notice]) : notice)
+            return
+        }
         guard (result["mirrored"] as? Bool) == true else {
             throw CLIError(message: String(
                 localized: "cli.tmuxMirror.error.unexpectedResponse",
@@ -176,6 +193,11 @@ extension CMUXCLI {
         } else {
             print("OK detached=\((result["session"] as? String) ?? session ?? "")")
         }
+    }
+
+    /// Whether the app refused an attach because another attach to the same server is running.
+    static func isConcurrentAttach(_ error: CLIError) -> Bool {
+        error.message.contains("already attaching")
     }
 
     /// Whether `$TMUX` (`<socket path>,<pid>,<session index>`) names the server at `socketPath`.
