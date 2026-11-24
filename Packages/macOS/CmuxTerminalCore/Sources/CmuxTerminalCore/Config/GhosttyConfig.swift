@@ -71,6 +71,9 @@ public struct GhosttyConfig {
     public var splitDividerColor: NSColor?
 
     // Colors (from theme or config)
+    /// The color space terminal colors are interpreted in (`window-colorspace`).
+    /// The last valid directive wins; an invalid value leaves the previous one.
+    public var windowColorspace: GhosttyWindowColorspace = .srgb
     /// The terminal background color. Ghostty's vendored `Config.zig` default is `#282C34`.
     public var backgroundColor: NSColor = NSColor(hex: "#282C34")!
     /// Whether a `background` directive was seen, regardless of whether it parsed.
@@ -634,6 +637,10 @@ public struct GhosttyConfig {
                         hasParsedBackgroundColor = true
                     } else {
                         hasParsedBackgroundColor = false
+                    }
+                case GhosttyWindowColorspace.configKey:
+                    if let colorspace = GhosttyWindowColorspace(rawValue: value) {
+                        windowColorspace = colorspace
                     }
                 case "background-opacity":
                     hasBackgroundOpacityDirective = true

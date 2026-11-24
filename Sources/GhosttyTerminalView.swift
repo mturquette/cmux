@@ -2576,11 +2576,10 @@ class GhosttyApp {
         guard ghostty_config_get(config, &color, key, UInt(key.lengthOfBytes(using: .utf8))) else {
             return fallback
         }
-        return NSColor(
+        return GhosttyWindowColorspace(ghosttyConfig: config).color(
             red: CGFloat(color.r) / 255,
             green: CGFloat(color.g) / 255,
-            blue: CGFloat(color.b) / 255,
-            alpha: 1.0
+            blue: CGFloat(color.b) / 255
         )
     }
 
@@ -3072,12 +3071,13 @@ class GhosttyApp {
         )
     }
 
+    /// OSC color changes are direct colors, which Ghostty reads in the
+    /// configured `window-colorspace`, so cmux builds them in the same space.
     private func color(from change: ghostty_action_color_change_s) -> NSColor {
-        NSColor(
+        GhosttyWindowColorspace(ghosttyConfig: config).color(
             red: CGFloat(change.r) / 255,
             green: CGFloat(change.g) / 255,
-            blue: CGFloat(change.b) / 255,
-            alpha: 1.0
+            blue: CGFloat(change.b) / 255
         )
     }
 
