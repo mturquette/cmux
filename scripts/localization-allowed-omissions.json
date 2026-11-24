@@ -534,6 +534,10 @@
     "class": "syntax",
     "source": "record [start] [--format mp4|gif] [--gif] [--fps <n>] [--max-seconds <n>] [--scale <n>] [--max-width <n>] [--region <x,y,w,h>] [--out <path>] [--label <text>] [--no-captions] [--window <id|ref|index>] | record stop|status [--id <id>] | record note [--id <id>] <text> | record list"
   },
+  "cli.usage.tmuxMirror": {
+    "class": "syntax",
+    "source": "tmux-mirror [list | attach <session>] [--socket-name <name> | --socket-path <path>] [options]"
+  },
   "cli.usage.shot": {
     "class": "syntax",
     "source": "shot [--format png|jpg] [--jpg] [--scale <n>] [--max-width <n>] [--quality <n>] [--region <x,y,w,h>] [--out <path>] [--label <text>] [--caption <text>] [--window <id|ref|index>]"

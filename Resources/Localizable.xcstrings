@@ -596311,6 +596311,23 @@
         }
       }
     },
+    "cli.usage.tmuxMirror": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux-mirror [list | attach <session>] [--socket-name <name> | --socket-path <path>] [options]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmux-mirror [list | attach <session>] [--socket-name <name> | --socket-path <path>] [options]"
+          }
+        }
+      }
+    },
     "cli.usage.shot": {
       "extractionState": "manual",
       "localizations": {
