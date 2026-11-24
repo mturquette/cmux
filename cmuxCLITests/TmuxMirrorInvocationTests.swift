@@ -43,7 +43,57 @@ import Testing
         #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["attach"]) }
     }
 
-    @Test(arguments: ["start", "close", "status", "cleanup"])
+    /// BACKLOG 17: `new` (tmux's word) and `start` (the word the owner reached for)
+    /// create the session if needed and mirror it.
+    @Test(arguments: ["new", "start", "NEW"])
+    func newAndStartCreateOrAttachASession(_ verb: String) throws {
+        #expect(try TmuxMirrorInvocation.parse([verb, "dnd"]).action == .new(session: "dnd", cwd: nil))
+        #expect(try TmuxMirrorInvocation.parse([verb, "dnd", "--cwd", "/tmp/x"]).action
+            == .new(session: "dnd", cwd: "/tmp/x"))
+        #expect(try TmuxMirrorInvocation.parse(["--cwd", "/tmp/x", verb, "dnd"]).action
+            == .new(session: "dnd", cwd: "/tmp/x"))
+        let withOptions = try TmuxMirrorInvocation.parse([verb, "dnd", "--socket-name", "w", "--no-focus"])
+        #expect(withOptions.server == .socketName("w"))
+        #expect(withOptions.focus == false)
+    }
+
+    /// Names tmux would change (`.` and `:` become `_`) or cannot take are refused
+    /// before anything is created, so the mirror never names a session that does not exist.
+    @Test(arguments: ["dnd.x", "a:b", "", "  "])
+    func newRefusesNamesTmuxWouldChange(_ name: String) {
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new", name]) }
+    }
+
+    @Test func newNeedsASessionName() {
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new"]) }
+    }
+
+    @Test func cwdBelongsToNewOnly() {
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["--cwd", "/tmp"]) }
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["attach", "dnd", "--cwd", "/tmp"]) }
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new", "dnd", "--cwd"]) }
+    }
+
+    /// Names are kept exactly as typed: tmux receives them as one argument.
+    @Test(arguments: ["my session", "it's", "$HOME", "émoji🙂", "a-b"])
+    func newKeepsOtherNamesAsTyped(_ name: String) throws {
+        #expect(try TmuxMirrorInvocation.parse(["new", name]).action == .new(session: name, cwd: nil))
+    }
+
+    /// BACKLOG 18: `detach` belongs to tmux-mirror now, with or without a session.
+    @Test func detachTakesAnOptionalSession() throws {
+        #expect(try TmuxMirrorInvocation.parse(["detach"]).action == .detach(session: nil))
+        #expect(try TmuxMirrorInvocation.parse(["detach", "dnd"]).action == .detach(session: "dnd"))
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["detach", "dnd", "--new-window"]) }
+    }
+
+    @Test func helpListsNewStartAndDetach() {
+        #expect(TmuxMirrorInvocation.usage.contains("tmux-mirror new <session>"))
+        #expect(TmuxMirrorInvocation.usage.contains("start"))
+        #expect(TmuxMirrorInvocation.usage.contains("tmux-mirror detach"))
+    }
+
+    @Test(arguments: ["create", "close", "status", "cleanup"])
     func localTmuxSubcommandsPointAtLocalTmux(_ verb: String) {
         do {
             _ = try TmuxMirrorInvocation.parse([verb])
