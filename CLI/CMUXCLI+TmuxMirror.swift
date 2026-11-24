@@ -125,10 +125,6 @@ extension CMUXCLI {
     /// client creating the same session, which is the outcome asked for. When no server is
     /// running, `new-session` starts one holding only this session.
     ///
-    /// tmux may still store a different name than the one asked for (tmux 3.6 replaces some
-    /// characters outside ASCII), so the created session's name is read back and that is the
-    /// session mirrored.
-    ///
     /// - Returns: the session to mirror, and the one-line notice to print, when there is one.
     func ensureTmuxMirrorSession(
         named name: String,
@@ -148,28 +144,11 @@ extension CMUXCLI {
         }
         let start = TmuxMirrorStartDirectory()
         let choice = try cwd.map { try start.requested($0) } ?? start.choose()
-        let createdNameURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("cmux-tmux-mirror-\(UUID().uuidString).name")
-        defer { try? FileManager.default.removeItem(at: createdNameURL) }
-        let created = try runTmuxForMirror(
-            ["-S", socketPath, "new-session", "-d", "-P", "-F", "#{session_name}", "-s", name, "-c", choice.tmuxArgument],
-            stdoutURL: createdNameURL
-        )
-        if created.status != 0 {
-            guard created.stderr.lowercased().contains("duplicate session") else { throw tmuxMirrorFailure(created) }
-            return (name, choice.notice)
+        let created = try runTmuxForMirror(["-S", socketPath, "new-session", "-d", "-s", name, "-c", choice.tmuxArgument])
+        if created.status != 0, !created.stderr.lowercased().contains("duplicate session") {
+            throw tmuxMirrorFailure(created)
         }
-        let storedName = ((try? String(contentsOf: createdNameURL, encoding: .utf8)) ?? "")
-            .trimmingCharacters(in: .newlines)
-        guard !storedName.isEmpty, storedName != name else { return (name, choice.notice) }
-        let renamed = String(
-            format: String(
-                localized: "cli.tmuxMirror.new.renamedByTmux",
-                defaultValue: "tmux-mirror: tmux named the new session %@"
-            ),
-            storedName
-        )
-        return (storedName, [choice.notice, renamed].compactMap { $0 }.joined(separator: "\n"))
+        return (name, choice.notice)
     }
 
     /// `tmux-mirror detach [<session>]`: closes a mirror and keeps its session running.
@@ -248,10 +227,7 @@ extension CMUXCLI {
     /// stderr open must produce a message instead of a CLI that never returns. stderr goes
     /// to a temporary file rather than a pipe, so the CLI waits for tmux to exit, not for every
     /// holder of the pipe to close it. The wait is a deadline on that exit, not a poll.
-    ///
-    /// - Parameter stdoutURL: A file to receive stdout, for the one caller that reads it, written
-    ///   the same way as stderr; stdout is discarded otherwise.
-    private func runTmuxForMirror(_ arguments: [String], stdoutURL: URL? = nil) throws -> (status: Int32, stderr: String) {
+    private func runTmuxForMirror(_ arguments: [String]) throws -> (status: Int32, stderr: String) {
         let argv = RemoteTmuxCommandBuilder(arguments: arguments).remoteCommandArguments
         let process = Process()
         process.executableURL = URL(fileURLWithPath: argv[0])
@@ -262,13 +238,6 @@ extension CMUXCLI {
         process.environment = environment
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
-        var stdoutHandle: FileHandle?
-        if let stdoutURL,
-           FileManager.default.createFile(atPath: stdoutURL.path, contents: nil, attributes: [.posixPermissions: 0o600]) {
-            stdoutHandle = try FileHandle(forWritingTo: stdoutURL)
-            process.standardOutput = stdoutHandle
-        }
-        defer { try? stdoutHandle?.close() }
         let stderrURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("cmux-tmux-mirror-\(UUID().uuidString).stderr")
         guard FileManager.default.createFile(atPath: stderrURL.path, contents: nil,
