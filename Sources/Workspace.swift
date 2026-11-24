@@ -15025,10 +15025,10 @@ extension Workspace: BonsplitDelegate {
     }
 
     func splitTabBar(_ controller: BonsplitController, didSelectTab tab: Bonsplit.Tab, inPane pane: PaneID) {
-        recordRemoteTmuxTabSelection(tab.id, inPane: pane)
         // Mirror bookkeeping restores selection from its transaction snapshot.
         guard !remoteTmuxMirrorMutations.suppressesFocusActivation,
               !preservesFocusDuringMovingTabSplit else { return }
+        recordRemoteTmuxTabSelection(tab.id, inPane: pane)
         applyTabSelection(tabId: tab.id, inPane: pane)
     }
 
