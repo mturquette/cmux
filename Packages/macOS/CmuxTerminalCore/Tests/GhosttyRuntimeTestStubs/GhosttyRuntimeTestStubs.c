@@ -17,6 +17,9 @@ typedef struct {
 typedef struct {
     GhosttyRuntimeTestColor foreground;
     bool has_foreground;
+    // `window-colorspace` as libghostty returns an enum setting: its tag
+    // name, or 0 when unset.
+    const char *window_colorspace;
     uint32_t diagnostics_count;
 } GhosttyRuntimeTestConfig;
 
@@ -87,6 +90,17 @@ GHOSTTY_RUNTIME_TEST_STUB_WEAK void ghostty_config_load_string(
     const char *value = strchr(contents, '=');
     if (config == 0 || value == 0) return;
     do { value++; } while (*value == ' ' || *value == '\t');
+
+    if (strncmp(contents, "window-colorspace", strlen("window-colorspace")) == 0) {
+        if (strcmp(value, "srgb") == 0) {
+            config->window_colorspace = "srgb";
+        } else if (strcmp(value, "display-p3") == 0) {
+            config->window_colorspace = "display-p3";
+        } else {
+            config->diagnostics_count = 1;
+        }
+        return;
+    }
 
     if (strcasecmp(value, "black") == 0) {
         config->foreground = (GhosttyRuntimeTestColor){0, 0, 0};
@@ -161,6 +175,14 @@ GHOSTTY_RUNTIME_TEST_STUB_WEAK bool ghostty_config_get(
     uintptr_t key_len
 ) {
     GhosttyRuntimeTestConfig *config = raw_config;
+    // An enum setting comes back as a pointer to its tag name, as
+    // src/config/c_get.zig does for enum fields.
+    if (config != 0 && raw_value != 0 && config->window_colorspace != 0 &&
+        key_len == strlen("window-colorspace") &&
+        strncmp(key, "window-colorspace", key_len) == 0) {
+        *(const char **)raw_value = config->window_colorspace;
+        return true;
+    }
     if (config == 0 || raw_value == 0 || !config->has_foreground ||
         key_len != strlen("foreground") || strncmp(key, "foreground", key_len) != 0) {
         return false;
