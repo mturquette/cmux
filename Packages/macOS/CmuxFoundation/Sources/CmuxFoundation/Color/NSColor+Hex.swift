@@ -107,6 +107,10 @@ extension NSColor {
     /// returns exactly ``hexString(includeAlpha:)``. Use it where a color is
     /// reported back to a terminal program, which expects the configured value.
     public func componentHexString() -> String {
-        hexString()
+        guard isDisplayP3 else { return hexString() }
+        let bytes = [redComponent, greenComponent, blueComponent].map { component in
+            min(255, max(0, Int((component * 255).rounded())))
+        }
+        return String(format: "#%02X%02X%02X", bytes[0], bytes[1], bytes[2])
     }
 }

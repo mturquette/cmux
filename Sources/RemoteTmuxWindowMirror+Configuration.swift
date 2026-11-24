@@ -67,8 +67,8 @@ extension RemoteTmuxWindowMirror {
             // app defaults now; onRuntimeReady replaces them with surface colors.
             let app = GhosttyApp.shared
             colors = RemoteTmuxPaneColors(
-                foreground: app.defaultForegroundColor.hexString(),
-                background: app.defaultBackgroundColor.hexString()
+                foreground: app.defaultForegroundColor.componentHexString(),
+                background: app.defaultBackgroundColor.componentHexString()
             )
         }
         guard let colors else {
