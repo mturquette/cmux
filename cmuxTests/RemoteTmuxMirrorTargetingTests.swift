@@ -165,6 +165,48 @@ struct RemoteTmuxMirrorTargetingTests {
         ) == "$1")
     }
 
+    /// BACKLOG 18, the owner's case: `dnd` and `Scout` are both mirrored, `dnd`
+    /// ends with `detach-on-destroy off`, and tmux moves `dnd`'s client to
+    /// `Scout`. One session must never show in two workspaces: the `dnd`
+    /// workspace closes and `Scout`'s own workspace is selected.
+    @Test func sessionSwitchToAnAlreadyMirroredSessionClosesTheStaleWorkspace() throws {
+        let controller = RemoteTmuxController()
+        let manager = TabManager()
+        let host = RemoteTmuxHost(destination: "user@host")
+        cacheConnection(controller: controller, host: host, sessionName: "dnd")
+        cacheConnection(controller: controller, host: host, sessionName: "Scout")
+        try controller.mirrorSession(host: host, sessionName: "dnd", sessionId: 1, into: manager)
+        try controller.mirrorSession(host: host, sessionName: "Scout", sessionId: 2, into: manager)
+        let scoutWorkspaceId = try #require(controller.sessionMirror(host: host, sessionName: "Scout")?.mirroredWorkspaceId)
+        let dndConnection = try #require(controller.connection(host: host, sessionName: "dnd"))
+        dndConnection.handleMessageForTesting(.sessionChanged(sessionId: 1, name: "dnd"))
+
+        dndConnection.handleMessageForTesting(.sessionChanged(sessionId: 2, name: "Scout"))
+
+        let mirrorTitles = manager.tabs.filter(\.isRemoteTmuxMirror).map(\.title)
+        #expect(mirrorTitles == ["Scout"])
+        #expect(manager.selectedTabId == scoutWorkspaceId)
+        #expect(controller.sessionMirror(host: host, sessionName: "Scout")?.mirroredWorkspaceId == scoutWorkspaceId)
+    }
+
+    /// The session tmux moves the client to has no workspace yet: the mirror
+    /// follows it, retitled, and its close now names that session.
+    @Test func sessionSwitchToAnUnmirroredSessionRetitlesTheWorkspace() throws {
+        let controller = RemoteTmuxController()
+        let manager = TabManager()
+        let host = RemoteTmuxHost(destination: "user@host")
+        cacheConnection(controller: controller, host: host, sessionName: "dnd")
+        try controller.mirrorSession(host: host, sessionName: "dnd", sessionId: 1, into: manager)
+        let dndConnection = try #require(controller.connection(host: host, sessionName: "dnd"))
+        dndConnection.handleMessageForTesting(.sessionChanged(sessionId: 1, name: "dnd"))
+
+        dndConnection.handleMessageForTesting(.sessionChanged(sessionId: 2, name: "Scout"))
+
+        #expect(manager.tabs.filter(\.isRemoteTmuxMirror).map(\.title) == ["Scout"])
+        #expect(controller.sessionMirror(host: host, sessionName: "Scout") != nil)
+        #expect(controller.sessionMirror(host: host, sessionName: "dnd") == nil)
+    }
+
     /// The client is attached to a session other than the one the workspace's
     /// title names, so its tracked id is not the titled session's: no kill.
     @Test func workspaceCloseKillTargetRequiresTheTitledSession() {
