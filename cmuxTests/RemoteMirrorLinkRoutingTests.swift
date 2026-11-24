@@ -75,6 +75,15 @@ import protocol CmuxWorkspaces.FileOpening
         #expect(m.workspace.remoteTmuxMirrorFileSource(surfaceID: m.paneSurfaceID) == nil)
     }
 
+    // Review F45: a mirror workspace is never saved for session restore, so a remote copy
+    // never comes back as an ordinary, editable file.
+    @Test func aMirrorWorkspaceIsNotRestoredWithItsRemoteCopies() throws {
+        let m = try mirrored(RemoteTmuxHost(destination: "owner@petit"))
+        defer { m.tearDown() }
+
+        #expect(!m.workspace.isRestorableInSessionSnapshot)
+    }
+
     @Test func anOrdinaryTerminalHasNoRemoteSource() throws {
         let workspace = Workspace()
         defer { workspace.teardownAllPanels() }

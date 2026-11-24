@@ -368,9 +368,9 @@ import Testing
         let now = Date()
         let h = try harness(cacheByteLimit: 25, now: now)
         defer { try? FileManager.default.removeItem(at: h.cache) }
-        let old = h.cache.appendingPathComponent("ns/old/old.md")
-        let older = h.cache.appendingPathComponent("ns/b/b.md")
-        let newer = h.cache.appendingPathComponent("ns/c/c.md")
+        let old = h.cache.appendingPathComponent(RemoteTmuxMirrorFileOpener.copiesFolderName + "/ns/old/old.md")
+        let older = h.cache.appendingPathComponent(RemoteTmuxMirrorFileOpener.copiesFolderName + "/ns/b/b.md")
+        let newer = h.cache.appendingPathComponent(RemoteTmuxMirrorFileOpener.copiesFolderName + "/ns/c/c.md")
         for (url, age) in [(old, 25.0 * 3600), (older, 600.0), (newer, 60.0)] {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(repeating: 0x61, count: 10).write(to: url)
@@ -388,6 +388,27 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: old.path))
         #expect(!FileManager.default.fileExists(atPath: older.path))
         #expect(FileManager.default.fileExists(atPath: newer.path))
+    }
+
+    // Review F44: `cmux ssh` previews share the folder. A mirror link never removes them, however
+    // old or large; only the mirror's own copies are swept.
+    @Test func aCmuxSSHPreviewIsNeverSweptByAMirrorLink() async throws {
+        let now = Date()
+        let h = try harness(cacheByteLimit: 5, now: now)
+        defer { try? FileManager.default.removeItem(at: h.cache) }
+        let preview = h.cache.appendingPathComponent("0123abcd/4567ef/notes.md")
+        try FileManager.default.createDirectory(at: preview.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 0x61, count: 50).write(to: preview)
+        try FileManager.default.setAttributes(
+            [.modificationDate: now.addingTimeInterval(-48 * 3600)], ofItemAtPath: preview.path
+        )
+        h.fetcher.files["/home/owner/project/notes.md"] = Data("x".utf8)
+
+        _ = h.opener.open(workspace: h.workspace, surfaceID: h.surfaceID, tokens: ["notes.md"])
+        await waitForIdle(h.opener)
+
+        #expect(h.recorder.presented.count == 1)
+        #expect(FileManager.default.fileExists(atPath: preview.path))
     }
 
     // A13: a cache folder that is a symlink is never written through.
