@@ -128,4 +128,41 @@ struct TmuxMirrorStartDirectory {
         }
         return Choice(directory: candidate, fallback: nil)
     }
+
+    /// The folder `tmux-mirror new --cwd <path>` asked for, as an absolute path.
+    ///
+    /// `~` and `~/…` name the home directory, and a relative path is taken from the directory
+    /// ``choose()`` would pick. Unlike ``choose()``, a folder that cannot be used is refused
+    /// rather than replaced, because the user named it.
+    ///
+    /// - Parameter raw: The `--cwd` value as typed.
+    /// - Throws: ``CLIError`` when the path has a control character, or is not a folder that
+    ///   can be entered.
+    func requested(_ raw: String) throws -> Choice {
+        var path = raw
+        if path == "~" {
+            path = homeDirectory
+        } else if path.hasPrefix("~/") {
+            path = (homeDirectory as NSString).appendingPathComponent(String(path.dropFirst(2)))
+        } else if !path.hasPrefix("/") {
+            path = (choose().directory as NSString).appendingPathComponent(path)
+        }
+        path = (path as NSString).standardizingPath
+        if path.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7f }) {
+            throw CLIError(message: String(
+                localized: "cli.tmuxMirror.cwd.controlCharacter",
+                defaultValue: "tmux-mirror: the --cwd path has a control character"
+            ))
+        }
+        guard canEnter(path) else {
+            throw CLIError(message: String(
+                format: String(
+                    localized: "cli.tmuxMirror.cwd.notEnterable",
+                    defaultValue: "tmux-mirror: --cwd %@ is not a folder you can enter"
+                ),
+                path
+            ))
+        }
+        return Choice(directory: path, fallback: nil)
+    }
 }
