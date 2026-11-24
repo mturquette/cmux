@@ -12,17 +12,9 @@ import CmuxRemoteSession
 
 /// Whether `ssh localhost` logs in with a key, as the test VM's loopback sshd
 /// allows. Without it these tests are skipped.
-private let loopbackSSHAvailable: Bool = {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-    process.arguments = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "localhost", "true"]
-    process.standardInput = FileHandle.nullDevice
-    process.standardOutput = FileHandle.nullDevice
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return false }
-    process.waitUntilExit()
-    return process.terminationStatus == 0
-}()
+private let loopbackSSHAvailable: Bool = runBounded(
+    "/usr/bin/ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "localhost", "true"], limit: 15
+).status == 0
 
 /// A shared ssh connection to localhost, as a tmux mirror keeps one, with its
 /// control socket in a private folder.
@@ -69,14 +61,7 @@ private final class LoopbackMaster: @unchecked Sendable {
     }
 
     private func answers() -> Bool {
-        let check = Process()
-        check.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-        check.arguments = ["-S", socketPath, "-O", "check", "localhost"]
-        check.standardOutput = FileHandle.nullDevice
-        check.standardError = FileHandle.nullDevice
-        guard (try? check.run()) != nil else { return false }
-        check.waitUntilExit()
-        return check.terminationStatus == 0
+        runBounded("/usr/bin/ssh", ["-S", socketPath, "-O", "check", "localhost"], limit: 5).status == 0
     }
 
     func session(
@@ -111,21 +96,14 @@ private final class LoopbackMaster: @unchecked Sendable {
     /// test process has stopped running Swift tasks, which is when it matters most.
     func reportIfStillRunning(after seconds: TimeInterval) -> StillRunningReport {
         StillRunningReport(after: seconds) { [self] in
-            "still running after \(Int(seconds)) s\n\(self.diagnostics())\nsample of this process:\n\(fullSampleOfThisProcess())"
+            let sample = fullSampleOfThisProcess()
+            return "still running after \(Int(seconds)) s\nsample of this process:\n\(sample)\n\(self.diagnostics())"
         }
     }
 
     func diagnostics() -> String {
-        let check = Process()
-        check.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-        check.arguments = ["-S", socketPath, "-O", "check", "localhost"]
-        check.standardOutput = FileHandle.nullDevice
-        check.standardError = FileHandle.nullDevice
-        var answers = "did not run"
-        if (try? check.run()) != nil {
-            check.waitUntilExit()
-            answers = check.terminationStatus == 0 ? "answers" : "does not answer (exit \(check.terminationStatus))"
-        }
+        let status = runBounded("/usr/bin/ssh", ["-S", socketPath, "-O", "check", "localhost"], limit: 5).status
+        let answers = status.map { $0 == 0 ? "answers" : "does not answer (exit \($0))" } ?? "did not answer within 5 s"
         let config = (try? String(contentsOfFile: "/etc/ssh/sshd_config", encoding: .utf8)) ?? ""
         let limit = config.split(separator: "\n")
             .filter { $0.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("maxsessions") }
@@ -149,7 +127,10 @@ private final class LoopbackMaster: @unchecked Sendable {
         if process.isRunning {
             kill(process.processIdentifier, SIGCONT)
             process.terminate()
-            process.waitUntilExit()
+            // At most five seconds, then SIGKILL: a test teardown must not hang either.
+            let deadline = Date().addingTimeInterval(5)
+            while process.isRunning, Date() < deadline { usleep(50_000) }
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
         }
         if relayed {
             // The relay outlives ssh; stop it so it cannot keep feeding sshd
@@ -162,54 +143,30 @@ private final class LoopbackMaster: @unchecked Sendable {
 }
 
 /// Like ``waitUntil(_:timeout:_:)``, but gives up without recording an issue.
-private func waitUntilQuietly(timeout: TimeInterval, _ condition: () -> Bool) async throws {
+private func waitUntilQuietly(timeout: TimeInterval, _ condition: @escaping @Sendable () -> Bool) async throws {
     let deadline = Date().addingTimeInterval(timeout)
-    while !condition(), Date() < deadline {
+    while !(await offPool(condition)), Date() < deadline {
         try await Task.sleep(for: .milliseconds(100))
     }
 }
 
 /// The process id of the scp copying into the paste session `sessionID`.
 private func scpProcessID(matching sessionID: String) -> pid_t? {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-    process.arguments = ["-f", "^/usr/bin/scp .*" + sessionID]
-    let output = Pipe()
-    process.standardOutput = output
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return nil }
-    let data = output.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    return String(decoding: data, as: UTF8.self).split(separator: "\n").first.flatMap { pid_t($0) }
+    runBounded("/usr/bin/pgrep", ["-f", "^/usr/bin/scp .*" + sessionID], limit: 5).output
+        .split(separator: "\n").first.flatMap { pid_t($0) }
 }
 
 /// The process ids of `pid`'s children, from pgrep(1).
 private func childProcessIDs(of pid: pid_t) -> [pid_t] {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-    process.arguments = ["-P", String(pid)]
-    let output = Pipe()
-    process.standardOutput = output
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return [] }
-    let data = output.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    return String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { pid_t($0) }
+    runBounded("/usr/bin/pgrep", ["-P", String(pid)], limit: 5).output
+        .split(separator: "\n").compactMap { pid_t($0) }
 }
 
 /// Whether `pid` still runs as scp or ssh, from ps(1). A zombie has ended,
 /// and another program that reused the pid is not the copy.
 private func isCopyProcessRunning(_ pid: pid_t) -> Bool {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/bin/ps")
-    process.arguments = ["-o", "stat=,comm=", "-p", String(pid)]
-    let output = Pipe()
-    process.standardOutput = output
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return false }
-    let data = output.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    let line = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    let line = runBounded("/bin/ps", ["-o", "stat=,comm=", "-p", String(pid)], limit: 5).output
+        .trimmingCharacters(in: .whitespacesAndNewlines)
     guard !line.isEmpty, !line.hasPrefix("Z") else { return false }
     return line.hasSuffix("scp") || line.hasSuffix("ssh")
 }
@@ -221,16 +178,8 @@ private func uploadingMarkers(in folder: URL) -> [String] {
 
 /// The scp and ssh processes running now, from ps(1).
 private func copyProcesses() -> String {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/bin/ps")
-    process.arguments = ["-ax", "-o", "pid,ppid,stat,command"]
-    let output = Pipe()
-    process.standardOutput = output
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return "ps did not run" }
-    let data = output.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    return String(decoding: data, as: UTF8.self).split(separator: "\n")
+    runBounded("/bin/ps", ["-ax", "-o", "pid,ppid,stat,command"], limit: 5).output
+        .split(separator: "\n")
         .filter { $0.contains("scp") || $0.contains("ssh ") || $0.contains("/ssh") }
         .joined(separator: "\n")
 }
@@ -239,7 +188,7 @@ private func copyProcesses() -> String {
 private func stacksOfThisProcess() -> String {
     let out = FileManager.default.temporaryDirectory
         .appendingPathComponent("cmux-drop-sample-\(UUID().uuidString.prefix(8)).txt")
-    runQuietly("/usr/bin/sample", [String(getpid()), "2", "-file", out.path])
+    runQuietly("/usr/bin/sample", [String(getpid()), "2", "-file", out.path], limit: 20)
     let text = (try? String(contentsOf: out, encoding: .utf8)) ?? "sample produced nothing"
     try? FileManager.default.removeItem(at: out)
     let lines = text.split(separator: "\n")
@@ -251,24 +200,18 @@ private func stacksOfThisProcess() -> String {
 }
 
 /// Runs a tool and waits for it, ignoring its result.
-private func runQuietly(_ path: String, _ arguments: [String]) {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: path)
-    process.arguments = arguments
-    process.standardOutput = FileHandle.nullDevice
-    process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return }
-    process.waitUntilExit()
+private func runQuietly(_ path: String, _ arguments: [String], limit: TimeInterval = 10) {
+    _ = runBounded(path, arguments, limit: limit)
 }
 
 /// Polls `condition` every 20 ms until it holds, or fails after `timeout` seconds.
 private func waitUntil(
     _ what: String,
     timeout: TimeInterval,
-    _ condition: () -> Bool
+    _ condition: @escaping @Sendable () -> Bool
 ) async throws {
     let deadline = Date().addingTimeInterval(timeout)
-    while !condition() {
+    while !(await offPool(condition)) {
         guard Date() < deadline else {
             Issue.record("timed out waiting for \(what)")
             throw CancellationError()
@@ -623,14 +566,8 @@ struct RemoteFileDropLiveTests {
     }
 
     private func runTool(_ path: String, _ arguments: [String]) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        process.waitUntilExit()
-        try #require(process.terminationStatus == 0, "\(path) \(arguments.joined(separator: " ")) failed")
+        let result = runBounded(path, arguments, limit: 120)
+        try #require(result.status == 0, "\(path) \(arguments.joined(separator: " ")) failed or ran past 120 s")
     }
 }
 
@@ -658,7 +595,7 @@ final class StillRunningReport: @unchecked Sendable {
 private func fullSampleOfThisProcess() -> String {
     let out = FileManager.default.temporaryDirectory
         .appendingPathComponent("cmux-drop-sample-\(UUID().uuidString.prefix(8)).txt")
-    runQuietly("/usr/bin/sample", [String(getpid()), "2", "-file", out.path])
+    runQuietly("/usr/bin/sample", [String(getpid()), "2", "-file", out.path], limit: 20)
     let text = (try? String(contentsOf: out, encoding: .utf8)) ?? "sample produced nothing"
     try? FileManager.default.removeItem(at: out)
     return text
@@ -673,10 +610,47 @@ private func runBounded(_ path: String, _ arguments: [String], limit: TimeInterv
     let output = Pipe()
     process.standardOutput = output
     process.standardError = FileHandle.nullDevice
+    process.standardInput = FileHandle.nullDevice
+    let exited = DispatchSemaphore(value: 0)
+    process.terminationHandler = { _ in exited.signal() }
     guard (try? process.run()) != nil else { return (nil, "") }
-    let data = output.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+    // Read on a thread of its own, so a tool that fills the pipe never blocks.
+    let collected = BoundedOutput()
+    Thread { collected.finish(with: output.fileHandleForReading.readDataToEndOfFile()) }.start()
+    if exited.wait(timeout: .now() + limit) == .timedOut {
+        process.terminate()
+        if exited.wait(timeout: .now() + 1) == .timedOut {
+            kill(process.processIdentifier, SIGKILL)
+            _ = exited.wait(timeout: .now() + 1)
+        }
+        return (nil, "")
+    }
+    return (process.terminationStatus, String(decoding: collected.data(waitingAtMost: 2), as: UTF8.self))
+}
+
+/// Output a helper thread collects for ``runBounded(_:_:limit:)``.
+private final class BoundedOutput: @unchecked Sendable {
+    // Safety: `value` is written once by the reading thread, then signalled; it is read only
+    // after that signal or its deadline.
+    private var value = Data()
+    private let done = DispatchSemaphore(value: 0)
+
+    func finish(with data: Data) {
+        value = data
+        done.signal()
+    }
+
+    func data(waitingAtMost seconds: TimeInterval) -> Data {
+        done.wait(timeout: .now() + seconds) == .success ? value : Data()
+    }
+}
+
+/// Runs a blocking check on a thread of its own, so the Swift task pool never waits on a
+/// process or a file system call (review F48).
+private func offPool<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { continuation in
+        Thread { continuation.resume(returning: work()) }.start()
+    }
 }
 
 /// The harness's own checks, which must never hang the test they report on.
