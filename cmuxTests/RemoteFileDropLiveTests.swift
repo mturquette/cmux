@@ -102,6 +102,43 @@ private final class LoopbackMaster: @unchecked Sendable {
         )
     }
 
+    /// Records why a test is still running after `seconds` (review F46): whether the shared
+    /// connection still answers, sshd's session limit (`MaxSessions`, how many sessions one
+    /// connection may carry), the connection log's channel openings, refusals and exit statuses
+    /// (which include the background cleanup and finalize retries), and the copy processes.
+    /// The deadline only triggers this report; cancel the task when the test ends.
+    func reportIfStillRunning(after seconds: TimeInterval) -> Task<Void, Never> {
+        Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            Issue.record("still running after \(Int(seconds)) s\n\(self.diagnostics())")
+        }
+    }
+
+    func diagnostics() -> String {
+        let check = Process()
+        check.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+        check.arguments = ["-S", socketPath, "-O", "check", "localhost"]
+        check.standardOutput = FileHandle.nullDevice
+        check.standardError = FileHandle.nullDevice
+        var answers = "did not run"
+        if (try? check.run()) != nil {
+            check.waitUntilExit()
+            answers = check.terminationStatus == 0 ? "answers" : "does not answer (exit \(check.terminationStatus))"
+        }
+        let config = (try? String(contentsOfFile: "/etc/ssh/sshd_config", encoding: .utf8)) ?? ""
+        let limit = config.split(separator: "\n")
+            .filter { $0.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("maxsessions") }
+            .joined(separator: "; ")
+        let log = (try? String(contentsOf: folder.appendingPathComponent("master.log"), encoding: .utf8)) ?? ""
+        let channels = log.split(separator: "\n").filter {
+            $0.contains("channel") || $0.contains("open failed") || $0.contains("exit-status")
+                || $0.contains("prohibited") || $0.contains("session")
+        }.suffix(80).joined(separator: "\n")
+        return "shared connection: \(answers)\nsshd MaxSessions: \(limit.isEmpty ? "not set (default 10)" : limit)\n"
+            + "connection log (channels, refusals, exit statuses):\n\(channels)\nprocesses:\n\(copyProcesses())"
+    }
+
     /// The last lines of the shared connection's own log, for a failure report.
     func logTail() -> String {
         let log = (try? String(contentsOf: folder.appendingPathComponent("master.log"), encoding: .utf8)) ?? ""
@@ -342,6 +379,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster()
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session()
         let folder = sessionFolder(of: session)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -364,6 +403,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster()
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session()
         let folder = sessionFolder(of: session)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -398,6 +439,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster()
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session(stallLimit: 3)
         let folder = sessionFolder(of: session)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -436,6 +479,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster()
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session()
         let folder = sessionFolder(of: session)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -472,6 +517,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster()
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session()
         let paste = sessionFolder(of: session).deletingLastPathComponent()
         try FileManager.default.createDirectory(at: paste, withIntermediateDirectories: true)
@@ -496,6 +543,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster()
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session()
         let folder = sessionFolder(of: session)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -533,6 +582,8 @@ struct RemoteFileDropLiveTests {
         let master = try LoopbackMaster(uploadBytesPerTenthSecond: 4096)
         defer { master.stop() }
         try await master.waitUntilReady()
+        let diagnosticsWatchdog = master.reportIfStillRunning(after: 240)
+        defer { diagnosticsWatchdog.cancel() }
         let session = master.session()
         let folder = sessionFolder(of: session)
         defer { try? FileManager.default.removeItem(at: folder) }
