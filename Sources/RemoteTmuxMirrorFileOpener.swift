@@ -215,19 +215,20 @@ final class RemoteTmuxMirrorFileOpener {
         }
 
         let fileManager = FileManager()
+        let copiesFolder = cacheDirectory.appendingPathComponent(Self.copiesFolderName, isDirectory: true)
         let sweeper = RemoteFilePreviewCacheSweeper(
-            directory: cacheDirectory,
+            directory: copiesFolder,
             maximumAge: cacheMaximumAge,
             byteLimit: cacheByteLimit,
             now: now(),
             fileManager: fileManager
         )
-        let namespace = cacheDirectory.appendingPathComponent(Self.digest("mirror\u{1f}" + source.connectionHash))
-        guard sweeper.folderIsSafe(cacheDirectory), sweeper.folderIsSafe(namespace) else {
+        let namespace = copiesFolder.appendingPathComponent(Self.digest("mirror\u{1f}" + source.connectionHash))
+        guard [cacheDirectory, copiesFolder, namespace].allSatisfy(sweeper.folderIsSafe) else {
             throw RemoteTmuxMirrorFileOpenRefusal.cacheUnavailable(path: cacheDirectory.path)
         }
         try Self.makePrivateFolder(namespace, fileManager: fileManager)
-        guard sweeper.folderIsSafe(cacheDirectory), sweeper.folderIsSafe(namespace) else {
+        guard [cacheDirectory, copiesFolder, namespace].allSatisfy(sweeper.folderIsSafe) else {
             throw RemoteTmuxMirrorFileOpenRefusal.cacheUnavailable(path: cacheDirectory.path)
         }
         let staging = namespace.appendingPathComponent(UUID().uuidString + ".download")
