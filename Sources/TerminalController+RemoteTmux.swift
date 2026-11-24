@@ -450,20 +450,33 @@ extension TerminalController {
         guard RemoteTmuxController.isEnabled else {
             return v2Error(id: id, code: "disabled", message: String(localized: "socket.remoteTmux.disabled", defaultValue: "remote tmux beta is disabled"))
         }
-        guard let host = Self.remoteTmuxHost(from: params),
-              let session = Self.remoteTmuxSessionName(from: params)
-        else {
+        // A session by name, or the tmux pane (`%<id>`) `cmux tmux-mirror detach` was typed in.
+        let named = Self.remoteTmuxSessionName(from: params)
+        let paneId = (params["pane"] as? String).flatMap { raw in
+            raw.hasPrefix("%") ? Int(raw.dropFirst()) : nil
+        }
+        guard let host = Self.remoteTmuxHost(from: params), named != nil || paneId != nil else {
             if let brokerFailure = Self.remoteTmuxBrokerFailureMessage(from: params) {
                 return v2Error(id: id, code: "invalid_params", message: brokerFailure)
             }
             return v2Error(id: id, code: "invalid_params", message: String(localized: "socket.remoteTmux.hostAndSessionRequired", defaultValue: "host and session are required"))
         }
         return remoteTmuxCall(id: id, host: host, timeoutSeconds: 10) {
-            try await MainActor.run {
+            let session: String = try await MainActor.run {
                 guard let controller = AppDelegate.shared?.remoteTmuxController else {
                     throw RemoteTmuxError.unreachable("app not ready")
                 }
+                guard let session = named
+                    ?? paneId.flatMap({ controller.sessionMirror(host: host, paneId: $0)?.sessionName })
+                else {
+                    throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
+                        localized: "socket.remoteTmux.detach.paneNotMirrored",
+                        defaultValue: "this pane is not in a cmux mirror"
+                    ))
+                }
+                // The same path as the workspace context menu and the Command Palette.
                 controller.detach(host: host, sessionName: session)
+                return session
             }
             return ["host": host.destination, "session": session, "detached": true]
         }

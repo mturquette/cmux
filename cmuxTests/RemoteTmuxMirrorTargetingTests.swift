@@ -207,6 +207,42 @@ struct RemoteTmuxMirrorTargetingTests {
         #expect(controller.sessionMirror(host: host, sessionName: "dnd") == nil)
     }
 
+    /// BACKLOG 18, Detach: the context menu, the Command Palette and the CLI all
+    /// detach through the controller; the workspace closes and only that mirror goes.
+    @Test func detachMirrorClosesOnlyThatWorkspace() throws {
+        let controller = RemoteTmuxController()
+        let manager = TabManager()
+        let host = RemoteTmuxHost(destination: "user@host")
+        cacheConnection(controller: controller, host: host, sessionName: "dnd")
+        cacheConnection(controller: controller, host: host, sessionName: "Scout")
+        try controller.mirrorSession(host: host, sessionName: "dnd", sessionId: 1, into: manager)
+        try controller.mirrorSession(host: host, sessionName: "Scout", sessionId: 2, into: manager)
+        let dndWorkspaceId = try #require(controller.sessionMirror(host: host, sessionName: "dnd")?.mirroredWorkspaceId)
+
+        #expect(controller.detachMirror(workspaceId: dndWorkspaceId) == "dnd")
+
+        #expect(manager.tabs.filter(\.isRemoteTmuxMirror).map(\.title) == ["Scout"])
+        #expect(controller.sessionMirror(host: host, sessionName: "dnd") == nil)
+        #expect(controller.detachMirror(workspaceId: dndWorkspaceId) == nil)
+    }
+
+    /// `cmux tmux-mirror detach` typed in a mirrored pane finds that pane's mirror,
+    /// and only on the same server.
+    @Test func sessionMirrorForPaneFindsTheMirrorShowingIt() throws {
+        let controller = RemoteTmuxController()
+        let manager = TabManager()
+        let host = RemoteTmuxHost(destination: "user@host")
+        let otherHost = RemoteTmuxHost(destination: "user@other")
+        cacheConnection(controller: controller, host: host, sessionName: "dnd")
+        try controller.mirrorSession(host: host, sessionName: "dnd", sessionId: 1, into: manager)
+        let mirror = try #require(controller.sessionMirror(host: host, sessionName: "dnd"))
+        mirror.windowIdByPane[7] = 3
+
+        #expect(controller.sessionMirror(host: host, paneId: 7) === mirror)
+        #expect(controller.sessionMirror(host: host, paneId: 8) == nil)
+        #expect(controller.sessionMirror(host: otherHost, paneId: 7) == nil)
+    }
+
     /// The client is attached to a session other than the one the workspace's
     /// title names, so its tracked id is not the titled session's: no kill.
     @Test func workspaceCloseKillTargetRequiresTheTitledSession() {

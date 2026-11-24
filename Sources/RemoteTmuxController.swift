@@ -1319,6 +1319,27 @@ final class RemoteTmuxController {
     func sessionMirror(workspaceId: UUID) -> RemoteTmuxSessionMirror? {
         sessionMirrors.values.first { $0.mirroredWorkspaceId == workspaceId }
     }
+
+    /// The Detach action for a mirror workspace: closes it and keeps its tmux session running.
+    ///
+    /// The workspace context menu, the Command Palette and `cmux tmux-mirror detach` all end in
+    /// ``detach(host:sessionName:)``; this resolves the workspace they point at.
+    /// - Returns: the detached session's name, or nil when the workspace mirrors nothing.
+    @discardableResult
+    func detachMirror(workspaceId: UUID) -> String? {
+        guard let mirror = sessionMirror(workspaceId: workspaceId) else { return nil }
+        let name = mirror.sessionName
+        detach(host: mirror.host, sessionName: name)
+        return name
+    }
+
+    /// The mirror on `host`'s server that shows tmux pane `paneId` (`%<id>`), for a
+    /// `cmux tmux-mirror detach` typed in that pane.
+    func sessionMirror(host: RemoteTmuxHost, paneId: Int) -> RemoteTmuxSessionMirror? {
+        sessionMirrors.values.first {
+            $0.host.connectionHash == host.connectionHash && $0.windowIdByPane[paneId] != nil
+        }
+    }
     /// Detaches a control client and removes its mirror workspace while leaving
     /// the remote session alive (#7364). Internal callers that already removed the
     /// mirror keep the low-level stop-only path, preserving their kill semantics.
