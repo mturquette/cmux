@@ -327,6 +327,73 @@ for s in s1 s3 s2; do
 done
 end_server "$sock" s1 s2 s3 s4 s5
 
+check A5 "a rename races a session end: the mirror follows the session id"
+sock="$(new_server a5 off dnd Scout)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+wait_until 10 one_title dnd
+t "$sock" rename-session -t =Scout Scout2
+t "$sock" kill-session -t =dnd
+expect "no workspace is titled dnd" wait_until 10 no_title dnd
+expect "the mirror shows the renamed session once" wait_until 10 one_title Scout2
+expect "no workspace shows the old name" no_title Scout
+expect "Scout2 is alive" has_session "$sock" Scout2
+end_server "$sock" Scout2 Scout dnd
+
+check A6 "the control client dies after a switch: the mirror comes back on the new session"
+sock="$(new_server a6 off dnd Scout)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+wait_until 10 one_title dnd
+t "$sock" kill-session -t =dnd
+wait_until 10 one_title Scout
+control_on() { t "$1" list-clients -F '#{client_control_mode} #{client_session}' 2>/dev/null | grep -q "^1 $2\$"; }
+control_pid() { t "$1" list-clients -F '#{client_control_mode} #{client_pid}' 2>/dev/null | awk '$1 == 1 {print $2; exit}'; }
+expect "a control client is on Scout before the kill" wait_until 10 control_on "$sock" Scout
+pid="$(control_pid "$sock")"
+info "killing control client pid $pid"
+[ -n "$pid" ] && kill -9 "$pid"
+if wait_until 30 control_on "$sock" Scout; then pass "a control client is back on Scout"; else
+  fail "a control client is back on Scout"
+  info "clients: $(t "$sock" list-clients -F '#{client_control_mode} #{client_session}' 2>&1 | tr '\n' '|')"
+  info "titles: $(mirror_titles | tr '\n' '|')"
+fi
+expect "the workspace is still titled Scout, once" one_title Scout
+expect "no workspace is titled dnd" no_title dnd
+end_server "$sock" Scout dnd
+
+check A11 "two detaches of the same mirror at once"
+sock="$(new_server a11 on dnd)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+wait_until 10 one_title dnd
+( mirror "$sock" detach dnd >"$ROOT/a11.1" 2>&1; echo $? >> "$ROOT/a11.1" ) &
+p1=$!
+( mirror "$sock" detach dnd >"$ROOT/a11.2" 2>&1; echo $? >> "$ROOT/a11.2" ) &
+p2=$!
+wait "$p1"; wait "$p2"
+info "first: $(tr '\n' ' ' < "$ROOT/a11.1" | head -c 150)"
+info "second: $(tr '\n' ' ' < "$ROOT/a11.2" | head -c 150)"
+ok=0; for f in "$ROOT/a11.1" "$ROOT/a11.2"; do [ "$(tail -1 "$f")" = 0 ] && ok=$((ok + 1)); done
+expect "at least one detach succeeds" [ "$ok" -ge 1 ]
+expect "the workspace closes" wait_until 10 no_title dnd
+expect "dnd is still running" has_session "$sock" dnd
+expect "the app still answers" cli ping
+end_server "$sock" dnd
+
+check A13 "with the beta multiplexer on: the owner's case and the last session"
+TAG_BUNDLE="$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/./g; s/^\.+//; s/\.+$//')"
+defaults write "com.cmuxterm.app.debug.$TAG_BUNDLE" remoteTmux.multiplexer.beta.enabled -bool true
+sock="$(new_server a13 off dnd Scout)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+mirror "$sock" --no-focus attach Scout >/dev/null 2>&1
+wait_until 10 one_title dnd; wait_until 10 one_title Scout
+t "$sock" kill-session -t =dnd
+expect "no workspace is titled dnd" wait_until 15 no_title dnd
+expect "Scout shows once" wait_until 5 one_title Scout
+expect "Scout is alive" has_session "$sock" Scout
+t "$sock" kill-session -t =Scout
+expect "the last session ending closes its workspace" wait_until 15 no_title Scout
+end_server "$sock" Scout dnd
+defaults write "com.cmuxterm.app.debug.$TAG_BUNDLE" remoteTmux.multiplexer.beta.enabled -bool false
+
 check A4 "the last session ends with detach-on-destroy off"
 clear_notices
 sock="$(new_server a4 off only)"
