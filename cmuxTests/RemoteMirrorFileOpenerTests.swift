@@ -91,7 +91,7 @@ import Testing
         }
     }
 
-    private static func source(_ state: RemoteTmuxConnectionState = .connected) -> RemoteTmuxMirrorFileSource {
+    nonisolated private static func source(_ state: RemoteTmuxConnectionState = .connected) -> RemoteTmuxMirrorFileSource {
         RemoteTmuxMirrorFileSource(
             hostName: "petit",
             destination: "owner@petit",
