@@ -426,6 +426,15 @@ extension RemoteTmuxController {
         otherMirrors: [(sessionId: Int?, sessionName: String)] = []
     ) -> String? {
         guard !connectionExited else { return nil }
+        // tmux moved the client off the titled session (detach-on-destroy off,
+        // previous or next), so the tracked id names some other session.
+        if let attachedSessionName, attachedSessionName != sessionName { return nil }
+        // Never kill a session another workspace shows (BACKLOG 18).
+        let heldElsewhere = otherMirrors.contains { other in
+            if let sessionId, let otherId = other.sessionId { return sessionId == otherId }
+            return other.sessionName == sessionName
+        }
+        guard !heldElsewhere else { return nil }
         return sessionId.map { "$\($0)" } ?? sessionName
     }
 
