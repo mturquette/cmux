@@ -141,6 +141,8 @@ extension Workspace {
 
     /// Records a tab selection in a mirror workspace, for ``postCloseSelectionTarget(closing:at:in:)``.
     func recordRemoteTmuxTabSelection(_ tabId: TabID, inPane pane: PaneID) {
-        remoteTmuxSessionMirror?.tabSelectionOrigins.select(tabId, inPane: pane)
+        remoteTmuxSessionMirror?.tabSelectionOrigins.select(
+            tabId, inPane: pane, openTabs: Set(bonsplitController.allPaneIds.flatMap { bonsplitController.tabs(inPane: $0).map(\.id) })
+        )
     }
 }
