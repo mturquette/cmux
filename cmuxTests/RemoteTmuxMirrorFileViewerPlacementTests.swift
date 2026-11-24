@@ -219,6 +219,97 @@ import Testing
         #expect(mirrored.pendingCommandCount > commandsBefore)
     }
 
+    // MARK: - HTML links (BACKLOG 14)
+
+    private func htmlFile() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux-viewer-\(UUID().uuidString).html")
+        try "<h1>Preview</h1>\n".write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    private static func browserDefaults() -> UserDefaults {
+        let suite = "mirror-html-link-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defaults.set(false, forKey: BrowserAvailabilitySettings.disabledKey)
+        return defaults
+    }
+
+    // Command-click on a `file://` HTML link renders the page in a cmux browser tab beside the
+    // window tabs, as it opens in a browser pane in a plain workspace, instead of falling back to
+    // a text preview of the HTML source.
+    @Test func anHTMLFileLinkFromAMirrorPaneOpensABrowserTabBesideTheWindowTabs() throws {
+        let mirrored = try mirrored()
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let windowTabPane = try #require(workspace.bonsplitController.allPaneIds.first)
+        let panesBefore = workspace.bonsplitController.allPaneIds.count
+        let commandsBefore = mirrored.pendingCommandCount
+        let url = try htmlFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let panelsBefore = Set(workspace.panels.keys)
+
+        let opened = TerminalHTMLFileBrowserAction(defaults: Self.browserDefaults()).open(
+            fileURL: url, sourcePanelId: try mirrored.paneSurfaceID(7), container: workspace
+        )
+
+        #expect(opened)
+        let newPanels = Set(workspace.panels.keys).subtracting(panelsBefore)
+        #expect(newPanels.count == 1)
+        let browser = try #require(newPanels.first.flatMap { workspace.panels[$0] as? BrowserPanel })
+        #expect(workspace.paneId(forPanelId: browser.id) == windowTabPane)
+        #expect(workspace.bonsplitController.allPaneIds.count == panesBefore)
+        #expect(mirrored.pendingCommandCount == commandsBefore)
+    }
+
+    // MARK: - Closing a viewer tab (BACKLOG 15)
+
+    // A plain workspace selects the closed tab's right-hand neighbour (or its left one at the end).
+    // In a mirror, a local tab opened from a window tab hands the selection back to that window tab.
+    @Test func closingAViewerTabReturnsToTheWindowTabItWasOpenedFrom() throws {
+        let mirrored = try mirrored(windows: [(1, 7), (2, 8)])
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let pane = try #require(workspace.bonsplitController.allPaneIds.first)
+        let firstTab = try #require(workspace.surfaceIdFromPanelId(try mirrored.windowPanelID(1)))
+        workspace.bonsplitController.selectTab(firstTab)
+        let path = try markdownFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let viewer = try #require(workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: path))
+        let viewerTab = try #require(workspace.surfaceIdFromPanelId(viewer.id))
+        try #require(workspace.bonsplitController.selectedTab(inPane: pane)?.id == viewerTab)
+
+        #expect(workspace.closePanel(viewer.id, force: true))
+
+        #expect(workspace.bonsplitController.selectedTab(inPane: pane)?.id == firstTab)
+    }
+
+    @Test func closingAViewerTabWhoseOriginIsGoneFallsBackToItsNeighbour() throws {
+        let mirrored = try mirrored(windows: [(1, 7), (2, 8)])
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let pane = try #require(workspace.bonsplitController.allPaneIds.first)
+        let path = try markdownFile()
+        let other = try markdownFile()
+        defer {
+            try? FileManager.default.removeItem(atPath: path)
+            try? FileManager.default.removeItem(atPath: other)
+        }
+        let first = try #require(workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: path))
+        let second = try #require(workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: other))
+        // The second viewer was selected after the first; closing the first leaves it no origin.
+        #expect(workspace.closePanel(first.id, force: true))
+        let tabsBefore = workspace.bonsplitController.tabs(inPane: pane).map(\.id)
+        let secondTab = try #require(workspace.surfaceIdFromPanelId(second.id))
+        let index = try #require(tabsBefore.firstIndex(of: secondTab))
+        let neighbour = index + 1 < tabsBefore.count ? tabsBefore[index + 1] : tabsBefore[index - 1]
+
+        #expect(workspace.closePanel(second.id, force: true))
+
+        #expect(workspace.bonsplitController.selectedTab(inPane: pane)?.id == neighbour)
+    }
+
     // MARK: - Reordering window tabs with a viewer tab open (review F18)
 
     @Test func reorderingWindowTabsAroundAViewerTabReachesTmux() throws {
