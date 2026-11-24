@@ -455,6 +455,22 @@ extension RemoteTmuxController {
         return sessionId.map { "$\($0)" } ?? sessionName
     }
 
+    /// The `kill-session` target for one mirror in a window whose last tab was closed while
+    /// cmux quits, or nil when nothing may be killed (BACKLOG 18, R9: every close).
+    ///
+    /// - Parameters:
+    ///   - otherMirrors: The sessions mirrored by workspaces outside the closing window on the
+    ///     same server.
+    nonisolated static func quitKillTarget(
+        connectionExited: Bool,
+        sessionId: Int?,
+        sessionName: String,
+        attachedSessionName: String?,
+        otherMirrors: [(sessionId: Int?, sessionName: String)]
+    ) -> String? {
+        sessionId.map { "$\($0)" } ?? sessionName
+    }
+
     /// What to tell an attach that names a different route than the live connection to the same
     /// endpoint uses, or nil when the routes agree.
     ///
