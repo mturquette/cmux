@@ -451,7 +451,13 @@ extension RemoteTmuxController {
         attachedSessionName: String?,
         otherMirrors: [(sessionId: Int?, sessionName: String)]
     ) -> String? {
-        sessionId.map { "$\($0)" } ?? sessionName
+        workspaceCloseKillTarget(
+            connectionExited: connectionExited,
+            sessionId: sessionId,
+            sessionName: sessionName,
+            attachedSessionName: attachedSessionName,
+            otherMirrors: otherMirrors
+        )
     }
 
     /// What to tell an attach that names a different route than the live connection to the same
