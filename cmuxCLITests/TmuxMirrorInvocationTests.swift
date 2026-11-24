@@ -64,6 +64,14 @@ import Testing
         #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new", name]) }
     }
 
+    /// Review F50: a name outside printable ASCII, or with a control character, leaves a
+    /// session the mirror cannot find (tmux prints such bytes as `_` to a client that is not
+    /// flagged UTF-8), so `new` refuses it before creating anything.
+    @Test(arguments: ["émoji🙂", "café", "日本", "tab\there", "bell\u{7}", "del\u{7f}"])
+    func newRefusesNamesOutsidePrintableASCII(_ name: String) {
+        #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new", name]) }
+    }
+
     @Test func newNeedsASessionName() {
         #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new"]) }
     }
@@ -75,7 +83,7 @@ import Testing
     }
 
     /// Names are kept exactly as typed: tmux receives them as one argument.
-    @Test(arguments: ["my session", "it's", "a$HOME", "émoji🙂", "a-b"])
+    @Test(arguments: ["my session", "it's", "a$HOME", "a-b", "x~y_z+1"])
     func newKeepsOtherNamesAsTyped(_ name: String) throws {
         #expect(try TmuxMirrorInvocation.parse(["new", name]).action == .new(session: name, cwd: nil))
     }
