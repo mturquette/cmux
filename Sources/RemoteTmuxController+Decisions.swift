@@ -412,10 +412,18 @@ extension RemoteTmuxController {
     /// nil when the control client already ended. Closing a leftover workspace
     /// after deliberate detach must not kill the remote session detach promised to
     /// keep alive (#7364).
+    ///
+    /// - Parameters:
+    ///   - sessionName: The session the workspace mirrors, which its title names.
+    ///   - attachedSessionName: The session the control client is attached to now.
+    ///     tmux can move the client to another session when this one ends.
+    ///   - otherMirrors: The sessions other workspaces on the same server mirror.
     nonisolated static func workspaceCloseKillTarget(
         connectionExited: Bool,
         sessionId: Int?,
-        sessionName: String
+        sessionName: String,
+        attachedSessionName: String? = nil,
+        otherMirrors: [(sessionId: Int?, sessionName: String)] = []
     ) -> String? {
         guard !connectionExited else { return nil }
         return sessionId.map { "$\($0)" } ?? sessionName

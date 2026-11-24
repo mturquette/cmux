@@ -1242,7 +1242,11 @@ final class RemoteTmuxController {
         let killTarget = Self.workspaceCloseKillTarget(
             connectionExited: mirror.connection.exited,
             sessionId: mirror.connection.sessionId,
-            sessionName: sessionName
+            sessionName: sessionName,
+            attachedSessionName: (mirror.connection as? RemoteTmuxControlConnection)?.sessionName,
+            otherMirrors: sessionMirrors.values
+                .filter { $0 !== mirror && $0.host.connectionHash == host.connectionHash }
+                .map { (sessionId: $0.connection.sessionId, sessionName: $0.sessionName) }
         )
         _ = removeSessionMirror(forKey: entry.key)
         mirror.detachObserver()
