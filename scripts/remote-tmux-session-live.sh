@@ -1,0 +1,315 @@
+#!/bin/bash
+# ============================================================================
+# Live checks for `cmux tmux-mirror new|start|detach` and for what a mirror does
+# when its tmux session ends (BACKLOG 17 and 18).
+#
+# Talks to a running tagged Debug app only through public surfaces: the tagged
+# CLI (`scripts/cmux-debug-cli.sh`), its `rpc` command, and tmux state on
+# private servers this script starts itself with an explicit `-S <socket>`.
+# Nothing here reads or touches a tmux server it did not start, and every
+# server it starts is killed on exit.
+#
+# Usage: CMUX_TAG=<tag> scripts/remote-tmux-session-live.sh
+# Optional: TMUX_BIN. Exit status is the number of failed checks.
+# Written for /bin/bash 3.2, which is what macOS ships.
+# ============================================================================
+set -u
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+unset TMUX TMUX_PANE TMUX_TMPDIR
+TMUX_BIN="${TMUX_BIN:-$(command -v tmux || echo /opt/homebrew/bin/tmux)}"
+TAG="${CMUX_TAG:?set CMUX_TAG=<tag> of a running tagged Debug app}"
+TAG_SLUG="$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+APP_SOCKET="/tmp/cmux-debug-${TAG_SLUG}.sock"
+APP_DERIVED="${CMUX_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/cmux-${TAG_SLUG}}"
+APP_CLI="${APP_DERIVED}/Build/Products/Debug/cmux DEV ${TAG_SLUG}.app/Contents/Resources/bin/cmux"
+
+# Socket paths must fit in 104 bytes, so private servers live under /tmp.
+ROOT="$(mktemp -d /tmp/cmuxsess.XXXXXX)"
+SERVERS="$ROOT/servers"; : > "$SERVERS"
+PASSES=0; FAILURES=0; FAILED_IDS=(); CURRENT_ID=""
+
+pass() { printf '  PASS %s: %s\n' "$CURRENT_ID" "$*"; PASSES=$((PASSES + 1)); }
+fail() { printf '  FAIL %s: %s\n' "$CURRENT_ID" "$*"; FAILURES=$((FAILURES + 1)); FAILED_IDS+=("$CURRENT_ID"); }
+info() { printf '  INFO %s: %s\n' "$CURRENT_ID" "$*"; }
+check() { CURRENT_ID="$1"; echo; echo "== $1: $2"; }
+expect() { local what="$1"; shift; if "$@"; then pass "$what"; else fail "$what"; fi; }
+
+# wait_until <seconds> <command...>: this script observes an external system,
+# so polling is the only option here; product code never does this.
+wait_until() {
+  local limit="$1"; shift
+  local i=0
+  while [ "$i" -lt $((limit * 10)) ]; do
+    "$@" >/dev/null 2>&1 && return 0
+    sleep 0.1; i=$((i + 1))
+  done
+  "$@" >/dev/null 2>&1
+}
+
+cleanup() {
+  local sock
+  while IFS= read -r sock; do
+    [ -n "$sock" ] && "$TMUX_BIN" -S "$sock" kill-server >/dev/null 2>&1
+  done < "$SERVERS"
+  rm -rf "$ROOT"
+}
+trap cleanup EXIT
+
+# new_socket <name>: a socket path for a private server, recorded for cleanup.
+new_socket() {
+  local dir="$ROOT/$1"; mkdir -p "$dir"; chmod 700 "$dir"
+  printf '%s\n' "$dir/s" >> "$SERVERS"
+  printf '%s\n' "$dir/s"
+}
+# new_server <name> <option-value> <session...>: a private server whose
+# detach-on-destroy is <option-value>, with the named sessions.
+new_server() {
+  local sock; sock="$(new_socket "$1")"; local option="$2"; shift 2
+  local first="$1"; shift
+  "$TMUX_BIN" -S "$sock" -f /dev/null new-session -d -s "$first" -x 160 -y 48 || return 1
+  "$TMUX_BIN" -S "$sock" set-option -g detach-on-destroy "$option"
+  local s; for s in "$@"; do "$TMUX_BIN" -S "$sock" new-session -d -s "$s"; done
+  printf '%s\n' "$sock"
+}
+t() { local sock="$1"; shift; "$TMUX_BIN" -S "$sock" "$@"; }
+has_session() { "$TMUX_BIN" -S "$1" has-session -t "=$2" 2>/dev/null; }
+no_session() { ! has_session "$@"; }
+session_count() { "$TMUX_BIN" -S "$1" list-sessions -F x 2>/dev/null | grep -c .; }
+
+cli() { CMUX_QUIET=1 CMUX_TAG="$TAG" "$REPO_ROOT/scripts/cmux-debug-cli.sh" "$@"; }
+mirror() { local sock="$1"; shift; cli tmux-mirror --socket-path "$sock" "$@"; }
+
+# mirror_titles: every workspace title in every window, one per line, sorted.
+mirror_titles() {
+  local windows w
+  windows="$(cli rpc window.list '{}' 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+for w in d.get("windows", []):
+    print(w.get("id") or w.get("ref") or "")
+')"
+  for w in $windows; do
+    cli rpc workspace.list "{\"window_id\":\"$w\"}" 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+for ws in d.get("workspaces", []):
+    print(ws.get("title", ""))
+'
+  done | sort
+}
+title_count() { mirror_titles | grep -cxF -- "$1"; }
+has_title() { [ "$(title_count "$1")" -ge 1 ]; }
+no_title() { [ "$(title_count "$1")" -eq 0 ]; }
+one_title() { [ "$(title_count "$1")" -eq 1 ]; }
+workspace_id_for() {
+  local windows w
+  windows="$(cli rpc window.list '{}' 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+for w in d.get("windows", []):
+    print(w.get("id") or w.get("ref") or "")
+')"
+  for w in $windows; do
+    cli rpc workspace.list "{\"window_id\":\"$w\"}" 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+for ws in d.get("workspaces", []):
+    if ws.get("title") == sys.argv[1]:
+        print(ws.get("id") or ws.get("ref"))
+' "$1"
+  done | head -1
+}
+close_titled() {
+  local id; id="$(workspace_id_for "$1")"
+  [ -n "$id" ] && cli workspace close --workspace "$id" >/dev/null 2>&1
+}
+notification_bodies() {
+  cli --json list-notifications 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    items = json.load(sys.stdin)
+except Exception:
+    items = []
+for n in items:
+    print(n.get("body", ""))
+'
+}
+has_notice() { notification_bodies | grep -qF -- "$1"; }
+clear_notices() { cli clear-notifications >/dev/null 2>&1; }
+pane_path() { t "$1" display-message -p -t "=$2:" '#{pane_current_path}'; }
+real() { (cd "$1" && pwd -P); }
+
+# No mirror workspace shows a session the server no longer has, and no title
+# shows twice (one session, one workspace).
+titles_match_sessions() {
+  local sock="$1"; shift
+  local name
+  for name in "$@"; do
+    [ "$(title_count "$name")" -le 1 ] || return 1
+    if [ "$(title_count "$name")" -eq 1 ]; then has_session "$sock" "$name" || return 1; fi
+  done
+}
+
+cli ping >/dev/null 2>&1 || { echo "the tagged app $TAG is not answering"; exit 1; }
+echo "tmux: $("$TMUX_BIN" -V)"
+
+# ---------------------------------------------------------------------------
+check T2 "new creates the session once, also on a fresh server, and mirrors it"
+sock="$(new_socket t2)"
+mirror "$sock" --no-focus new dnd >/dev/null 2>&1; status=$?
+expect "new exits 0 on a server that is not running" [ "$status" -eq 0 ]
+expect "the server holds exactly the dnd session" [ "$(session_count "$sock")" -eq 1 ]
+expect "dnd exists" has_session "$sock" dnd
+expect "one workspace is titled dnd" wait_until 10 one_title dnd
+mirror "$sock" --no-focus start dnd >/dev/null 2>&1; status=$?
+expect "start on an existing session exits 0" [ "$status" -eq 0 ]
+expect "still one dnd session" [ "$(session_count "$sock")" -eq 1 ]
+expect "still one dnd workspace" wait_until 5 one_title dnd
+
+check A9 "ten concurrent new commands create one session and one workspace"
+sock="$(new_socket a9)"
+pids=""
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  ( mirror "$sock" --no-focus new race >/dev/null 2>&1; echo $? > "$ROOT/a9.$i" ) & pids="$pids $!"
+done
+for p in $pids; do wait "$p"; done
+ok=0; for i in 1 2 3 4 5 6 7 8 9 10; do [ "$(cat "$ROOT/a9.$i")" = 0 ] && ok=$((ok + 1)); done
+expect "all ten exit 0 ($ok did)" [ "$ok" -eq 10 ]
+expect "one race session" [ "$(session_count "$sock")" -eq 1 ]
+expect "one race workspace" wait_until 10 one_title race
+
+check T3 "the new session starts in the shell's folder, or in --cwd"
+sock="$(new_socket t3)"
+mkdir -p "$ROOT/work/sub" "$ROOT/other dir"
+( cd "$ROOT/work" && mirror "$sock" --no-focus new here >/dev/null 2>&1 )
+expect "without --cwd, the shell's folder" [ "$(pane_path "$sock" here)" = "$(real "$ROOT/work")" ]
+( cd "$ROOT/work" && mirror "$sock" --no-focus new rel --cwd sub >/dev/null 2>&1 )
+expect "a relative --cwd from the shell's folder" [ "$(pane_path "$sock" rel)" = "$(real "$ROOT/work/sub")" ]
+mirror "$sock" --no-focus new spaced --cwd "$ROOT/other dir" >/dev/null 2>&1
+expect "a --cwd with a space" [ "$(pane_path "$sock" spaced)" = "$(real "$ROOT/other dir")" ]
+
+check A10 "a --cwd that cannot be used is refused before anything is created"
+sock="$(new_socket a10)"
+touch "$ROOT/a-file"
+mirror "$sock" --no-focus new missing --cwd "$ROOT/nope" >/dev/null 2>&1; s1=$?
+mirror "$sock" --no-focus new filed --cwd "$ROOT/a-file" >/dev/null 2>&1; s2=$?
+expect "a missing folder is refused" [ "$s1" -ne 0 ]
+expect "a file is refused" [ "$s2" -ne 0 ]
+expect "no server was started" [ "$(session_count "$sock")" -eq 0 ]
+
+check A7 "names are kept exactly as typed, and names tmux would change are refused"
+sock="$(new_server a7 on keep)"
+for name in "my session" "it's" '$HOME' "émoji🙂" "a-b"; do
+  mirror "$sock" --no-focus new "$name" >/dev/null 2>&1
+  expect "created exactly: $name" has_session "$sock" "$name"
+done
+for name in "dnd.x" "a:b"; do
+  mirror "$sock" --no-focus new "$name" >/dev/null 2>&1; status=$?
+  expect "refused: $name" [ "$status" -ne 0 ]
+done
+expect "no rewritten name appeared" no_session "$sock" "dnd_x"
+
+check A8 "new does not match an existing session by prefix"
+sock="$(new_server a8 on dnd)"
+mirror "$sock" --no-focus new dn >/dev/null 2>&1
+expect "dn is its own session" has_session "$sock" dn
+expect "two sessions" [ "$(session_count "$sock")" -eq 2 ]
+
+# ---------------------------------------------------------------------------
+check A1 "the owner's case: detach-on-destroy off, both sessions mirrored, dnd ends"
+clear_notices
+sock="$(new_server a1 off dnd Scout)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+mirror "$sock" --no-focus attach Scout >/dev/null 2>&1
+wait_until 10 one_title dnd; wait_until 10 one_title Scout
+t "$sock" kill-session -t =dnd
+expect "no workspace is titled dnd" wait_until 10 no_title dnd
+expect "Scout shows once" wait_until 5 one_title Scout
+expect "Scout is alive" has_session "$sock" Scout
+expect "the notification names both sessions and the option" \
+  wait_until 10 has_notice "Session dnd ended. tmux switched to Scout (detach-on-destroy is off)."
+close_titled dnd
+expect "closing whatever is titled dnd leaves Scout alive" has_session "$sock" Scout
+
+check A2 "the session tmux moves to has no workspace: the mirror follows it"
+clear_notices
+sock="$(new_server a2 off dnd Scout Other)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+wait_until 10 one_title dnd
+t "$sock" kill-session -t =dnd
+wait_until 10 no_title dnd
+target=""
+for s in Scout Other; do has_title "$s" && target="$s"; done
+expect "a workspace follows tmux to Scout or Other ($target)" [ -n "$target" ]
+expect "the notification says where tmux went" wait_until 10 has_notice "Session dnd ended. tmux switched to $target"
+other="Scout"; [ "$target" = Scout ] && other="Other"
+close_titled "$target"
+expect "closing it kills the session its title names" wait_until 10 no_session "$sock" "$target"
+expect "and nothing else" has_session "$sock" "$other"
+
+for option in previous next; do
+  check "T4-$option" "detach-on-destroy $option follows tmux without a duplicate"
+  sock="$(new_server "t4$option" "$option" a b c)"
+  mirror "$sock" --no-focus attach b >/dev/null 2>&1
+  mirror "$sock" --no-focus attach c >/dev/null 2>&1
+  wait_until 10 one_title b; wait_until 10 one_title c
+  t "$sock" kill-session -t =b
+  expect "no workspace is titled b" wait_until 10 no_title b
+  expect "titles match live sessions, each once" titles_match_sessions "$sock" a b c
+done
+
+check T4-on "detach-on-destroy on closes the workspace and says so"
+clear_notices
+sock="$(new_server t4on on dnd keep)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+wait_until 10 one_title dnd
+t "$sock" kill-session -t =dnd
+expect "the dnd workspace closes" wait_until 10 no_title dnd
+expect "a notification says the session ended" wait_until 10 has_notice "Session dnd ended."
+expect "the other session is untouched" has_session "$sock" keep
+
+check A3 "a chain of session ends with detach-on-destroy next"
+sock="$(new_server a3 next s1 s2 s3 s4 s5)"
+for s in s1 s3 s5; do mirror "$sock" --no-focus attach "$s" >/dev/null 2>&1; wait_until 10 one_title "$s"; done
+for s in s1 s3 s2; do
+  t "$sock" kill-session -t "=$s"
+  wait_until 10 no_title "$s"
+  expect "after ending $s, titles match live sessions, each once" titles_match_sessions "$sock" s1 s2 s3 s4 s5
+done
+
+check A4 "the last session ends with detach-on-destroy off"
+clear_notices
+sock="$(new_server a4 off only)"
+mirror "$sock" --no-focus attach only >/dev/null 2>&1
+wait_until 10 one_title only
+t "$sock" kill-session -t =only
+expect "the workspace closes" wait_until 10 no_title only
+
+# ---------------------------------------------------------------------------
+check T6 "detach keeps the session running"
+sock="$(new_server t6 on dnd Scout)"
+mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
+mirror "$sock" --no-focus attach Scout >/dev/null 2>&1
+wait_until 10 one_title dnd; wait_until 10 one_title Scout
+mirror "$sock" detach dnd >/dev/null 2>&1; status=$?
+expect "detach dnd exits 0" [ "$status" -eq 0 ]
+expect "the dnd workspace closes" wait_until 10 no_title dnd
+expect "dnd is still running" has_session "$sock" dnd
+expect "Scout's workspace stays" one_title Scout
+
+check T6-pane "detach typed inside a mirrored pane detaches that pane's mirror"
+t "$sock" send-keys -t =Scout: "CMUX_SOCKET_PATH='$APP_SOCKET' '$APP_CLI' tmux-mirror detach; echo detach-exit=\$?" Enter
+expect "the Scout workspace closes" wait_until 15 no_title Scout
+expect "Scout is still running" has_session "$sock" Scout
+
+check A12 "detach with no session, outside a mirror, refuses and lists sessions"
+out="$(mirror "$sock" detach 2>&1)"; status=$?
+expect "it exits non-zero" [ "$status" -ne 0 ]
+expect "it lists the sessions" bash -c "printf '%s' \"\$1\" | grep -q 'dnd'" _ "$out"
+expect "both sessions survive" bash -c "'$TMUX_BIN' -S '$sock' has-session -t =dnd && '$TMUX_BIN' -S '$sock' has-session -t =Scout"
+
+echo
+echo "passed: $PASSES  failed: $FAILURES"
+[ "$FAILURES" -gt 0 ] && echo "failed checks: ${FAILED_IDS[*]}"
+exit "$FAILURES"
