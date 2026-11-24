@@ -59,7 +59,7 @@ import Testing
 
     /// Names tmux would change (`.` and `:` become `_`) or cannot take are refused
     /// before anything is created, so the mirror never names a session that does not exist.
-    @Test(arguments: ["dnd.x", "a:b", "", "  "])
+    @Test(arguments: ["dnd.x", "a:b", "", "  ", "$HOME", "$3"])
     func newRefusesNamesTmuxWouldChange(_ name: String) {
         #expect(throws: CLIError.self) { try TmuxMirrorInvocation.parse(["new", name]) }
     }
@@ -75,7 +75,7 @@ import Testing
     }
 
     /// Names are kept exactly as typed: tmux receives them as one argument.
-    @Test(arguments: ["my session", "it's", "$HOME", "émoji🙂", "a-b"])
+    @Test(arguments: ["my session", "it's", "a$HOME", "émoji🙂", "a-b"])
     func newKeepsOtherNamesAsTyped(_ name: String) throws {
         #expect(try TmuxMirrorInvocation.parse(["new", name]).action == .new(session: name, cwd: nil))
     }

@@ -236,11 +236,13 @@ struct TmuxMirrorInvocation: Equatable {
                 defaultValue: "tmux-mirror new requires a session name"
             ))
         }
-        guard !name.contains("."), !name.contains(":") else {
+        // A leading `$` reads as a session id (`$3`) in every tmux target, so tmux could create
+        // such a session but never name it again.
+        guard !name.contains("."), !name.contains(":"), !name.hasPrefix("$") else {
             throw CLIError(message: String(
                 format: String(
                     localized: "cli.tmuxMirror.error.invalidSessionName",
-                    defaultValue: "tmux-mirror: tmux session names cannot contain '.' or ':' (got '%@')"
+                    defaultValue: "tmux-mirror: tmux session names cannot contain '.' or ':' or start with '$' (got '%@')"
                 ),
                 name
             ))

@@ -647041,15 +647041,29 @@
     "cli.tmuxMirror.error.invalidSessionName": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux session names cannot contain '.' or ':' (got '%@')" } },
-        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: لا يمكن أن تحتوي أسماء جلسات tmux على '.' أو ':' (القيمة المُدخلة '%@')" } },
-        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux-Sitzungsnamen dürfen weder '.' noch ':' enthalten (erhalten: '%@')" } },
-        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: los nombres de sesión de tmux no pueden contener '.' ni ':' (se recibió '%@')" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : les noms de session tmux ne peuvent pas contenir « . » ni « : » (reçu « %@ »)" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux のセッション名に '.' や ':' は使えません（指定値: '%@'）" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux 세션 이름에는 '.' 또는 ':'을 쓸 수 없습니다(입력값: '%@')" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 会话名称不能包含 '.' 或 ':'（收到 '%@'）" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 工作階段名稱不能包含 '.' 或 ':'（收到 '%@'）" } }
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux session names cannot contain '.' or ':' or start with '$' (got '%@')" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: لا يمكن أن تحتوي أسماء جلسات tmux على '.' أو ':' أو أن تبدأ بـ '$' (القيمة المُدخلة '%@')" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux-Sitzungsnamen dürfen weder '.' noch ':' enthalten und nicht mit '$' beginnen (erhalten: '%@')" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: los nombres de sesión de tmux no pueden contener '.' ni ':' ni empezar por '$' (se recibió '%@')" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : les noms de session tmux ne peuvent pas contenir « . » ni « : », ni commencer par « $ » (reçu « %@ »)" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux のセッション名に '.' や ':' は使えず、'$' で始めることもできません（指定値: '%@'）" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux 세션 이름에는 '.' 또는 ':'을 쓸 수 없고 '$'로 시작할 수 없습니다(입력값: '%@')" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 会话名称不能包含 '.' 或 ':'，也不能以 '$' 开头（收到 '%@'）" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 工作階段名稱不能包含 '.' 或 ':'，也不能以 '$' 開頭（收到 '%@'）" } }
+      }
+    },
+    "cli.tmuxMirror.new.renamedByTmux": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux named the new session %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: سمّى tmux الجلسة الجديدة %@" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux hat die neue Sitzung %@ genannt" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux llamó a la nueva sesión %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : tmux a nommé la nouvelle session %@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux は新しいセッションに %@ という名前を付けました" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux가 새 세션 이름을 %@(으)로 정했습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 将新会话命名为 %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 將新工作階段命名為 %@" } }
       }
     },
     "cli.tmuxMirror.cwd.controlCharacter": {
