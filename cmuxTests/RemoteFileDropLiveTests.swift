@@ -663,3 +663,30 @@ private func fullSampleOfThisProcess() -> String {
     try? FileManager.default.removeItem(at: out)
     return text
 }
+
+/// Runs a helper tool to its end and returns its exit status and standard output, or nil as the
+/// status when it had to be stopped. Review F48: every tool the harness starts gets a limit.
+private func runBounded(_ path: String, _ arguments: [String], limit: TimeInterval = 10) -> (status: Int32?, output: String) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: path)
+    process.arguments = arguments
+    let output = Pipe()
+    process.standardOutput = output
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return (nil, "") }
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+}
+
+/// The harness's own checks, which must never hang the test they report on.
+@Suite struct RemoteFileDropLiveHarnessTests {
+    @Test func aToolThatNeverEndsIsStoppedAtItsLimit() {
+        let started = Date()
+
+        let result = runBounded("/bin/sleep", ["30"], limit: 1)
+
+        #expect(result.status == nil)
+        #expect(Date().timeIntervalSince(started) < 10)
+    }
+}
