@@ -113,4 +113,23 @@ extension NSColor {
         }
         return String(format: "#%02X%02X%02X", bytes[0], bytes[1], bytes[2])
     }
+
+    /// A string that identifies the color for change detection.
+    ///
+    /// Two Display P3 colors outside sRGB can share a clipped sRGB hex, and a
+    /// P3 color can share its hex with an sRGB one, so comparing
+    /// ``hexString(includeAlpha:)`` misses those changes. This returns the
+    /// color's own components with a `p3:` prefix for a Display P3 color, and
+    /// exactly ``hexString(includeAlpha:)`` for every other color, so sRGB
+    /// comparisons behave as before.
+    ///
+    /// - Parameter includeAlpha: Whether the alpha byte is part of the identity.
+    public func colorIdentity(includeAlpha: Bool = false) -> String {
+        guard isDisplayP3 else { return hexString(includeAlpha: includeAlpha) }
+        var hex = componentHexString()
+        if includeAlpha {
+            hex += String(format: "%02X", min(255, max(0, Int((alphaComponent * 255).rounded()))))
+        }
+        return "p3:" + hex
+    }
 }
