@@ -257,7 +257,14 @@ import Testing
         let viewer = try #require(workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: path))
         let viewerTab = try #require(workspace.surfaceIdFromPanelId(viewer.id))
 
+        let secondTab = try #require(workspace.surfaceIdFromPanelId(second))
         #expect(workspace.reorderRemoteTmuxMirrorTabs(toPanelOrder: [second, first], keepingInPlace: [viewer.id]))
+        // What a mirror transaction does around such a move: select the moved tab, then put the
+        // person's selection back.
+        workspace.performRemoteTmuxMirrorMutation {
+            workspace.bonsplitController.selectTab(secondTab)
+            workspace.bonsplitController.selectTab(viewerTab)
+        }
         try #require(workspace.bonsplitController.selectedTab(inPane: pane)?.id == viewerTab)
         #expect(workspace.closePanel(viewer.id, force: true))
 
