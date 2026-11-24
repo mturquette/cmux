@@ -1,3 +1,4 @@
+import AppKit
 import Bonsplit
 import CmuxFoundation
 import CmuxRemoteSession
@@ -66,9 +67,9 @@ extension RemoteTmuxWindowMirror {
             // Hidden panes may not have a Ghostty runtime yet. Seed the current
             // app defaults now; onRuntimeReady replaces them with surface colors.
             let app = GhosttyApp.shared
-            colors = RemoteTmuxPaneColors(
-                foreground: app.defaultForegroundColor.componentHexString(),
-                background: app.defaultBackgroundColor.componentHexString()
+            colors = Self.fallbackPaneColors(
+                foreground: app.defaultForegroundColor,
+                background: app.defaultBackgroundColor
             )
         }
         guard let colors else {
@@ -76,6 +77,16 @@ extension RemoteTmuxWindowMirror {
             return
         }
         connection?.setPaneColors(colors, paneId: paneId)
+    }
+
+    /// The colors reported to tmux for a pane whose Ghostty runtime is not
+    /// ready yet: the app defaults, as the hex values the config named, so a
+    /// program asking tmux for the background gets the configured color.
+    static func fallbackPaneColors(foreground: NSColor, background: NSColor) -> RemoteTmuxPaneColors? {
+        RemoteTmuxPaneColors(
+            foreground: foreground.componentHexString(),
+            background: background.componentHexString()
+        )
     }
 
     func observeWorkspaceBonsplitConfiguration() {

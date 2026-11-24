@@ -2586,11 +2586,7 @@ class GhosttyApp {
         guard ghostty_config_get(config, &color, key, UInt(key.lengthOfBytes(using: .utf8))) else {
             return fallback
         }
-        return GhosttyWindowColorspace(ghosttyConfig: config).color(
-            red: CGFloat(color.r) / 255,
-            green: CGFloat(color.g) / 255,
-            blue: CGFloat(color.b) / 255
-        )
+        return Self.ghosttyRuntimeColor(red: color.r, green: color.g, blue: color.b, config: config)
     }
 
     private func updateDefaultBackground(
@@ -2962,7 +2958,7 @@ class GhosttyApp {
         defaultBackgroundUpdateScope = scope
         defaultBackgroundScopeSource = source
 
-        let previousHex = Self.backgroundChangeKey(defaultBackgroundColor)
+        let previousHex = defaultBackgroundColor.colorIdentity()
         let previousOpacity = defaultBackgroundOpacity
         let previousBlur = defaultBackgroundBlur
         let previousForegroundHex = defaultForegroundColor.hexString()
@@ -2993,7 +2989,7 @@ class GhosttyApp {
             defaultSelectionForeground = selectionForeground
         }
         let hasChanged = forceNotify ||
-            previousHex != Self.backgroundChangeKey(defaultBackgroundColor) ||
+            previousHex != defaultBackgroundColor.colorIdentity() ||
             abs(previousOpacity - defaultBackgroundOpacity) > 0.0001 ||
             previousBlur != defaultBackgroundBlur ||
             previousForegroundHex != defaultForegroundColor.hexString() ||
@@ -3081,21 +3077,24 @@ class GhosttyApp {
         )
     }
 
-    /// The background as change detection compares it: the hex plus the
-    /// color space, so switching `window-colorspace` repaints even when two
-    /// colors share an sRGB hex once clipped.
-    private static func backgroundChangeKey(_ color: NSColor) -> String {
-        color.isDisplayP3 ? "p3:\(color.componentHexString())" : color.hexString()
+    /// Builds a color Ghostty reported, from its config or an OSC color
+    /// change, in the space the live config's `window-colorspace` names.
+    /// Ghostty reads such colors in that space, so cmux's chrome must too.
+    static func ghosttyRuntimeColor(
+        red: UInt8,
+        green: UInt8,
+        blue: UInt8,
+        config: ghostty_config_t?
+    ) -> NSColor {
+        GhosttyWindowColorspace(ghosttyConfig: config).color(
+            red: CGFloat(red) / 255,
+            green: CGFloat(green) / 255,
+            blue: CGFloat(blue) / 255
+        )
     }
 
-    /// OSC color changes are direct colors, which Ghostty reads in the
-    /// configured `window-colorspace`, so cmux builds them in the same space.
     private func color(from change: ghostty_action_color_change_s) -> NSColor {
-        GhosttyWindowColorspace(ghosttyConfig: config).color(
-            red: CGFloat(change.r) / 255,
-            green: CGFloat(change.g) / 255,
-            blue: CGFloat(change.b) / 255
-        )
+        Self.ghosttyRuntimeColor(red: change.r, green: change.g, blue: change.b, config: config)
     }
 
     private func colorKindLabel(_ kind: ghostty_action_color_kind_e) -> String {
