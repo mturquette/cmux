@@ -1,4 +1,5 @@
 public import AppKit
+import CmuxFoundation
 public import SwiftUI
 
 /// Resolves color math used by window chrome, titlebar, and backdrop policy.
@@ -45,7 +46,15 @@ public struct WindowChromeColorResolver: Sendable {
     }
 
     /// Returns `foreground` composited over `background` in sRGB.
+    ///
+    /// A Display P3 foreground (a terminal background under
+    /// `window-colorspace = display-p3`) can lie outside sRGB, so it is
+    /// returned unchanged when opaque and blended in extended sRGB, which
+    /// keeps out-of-range components, when translucent.
     public func compositedColor(_ foreground: NSColor, over background: NSColor) -> NSColor {
+        if foreground.isDisplayP3 {
+            return compositedWideGamutColor(foreground, over: background)
+        }
         let foregroundColor = foreground.usingColorSpace(.sRGB) ?? foreground
         let backgroundColor = background.usingColorSpace(.sRGB) ?? background
         var foregroundRed: CGFloat = 0
@@ -67,6 +76,25 @@ public struct WindowChromeColorResolver: Sendable {
             blue: foregroundBlue * alpha + backgroundBlue * (1 - alpha),
             alpha: 1
         )
+    }
+
+    /// Composites a Display P3 `foreground` without clipping it to sRGB.
+    private func compositedWideGamutColor(_ foreground: NSColor, over background: NSColor) -> NSColor {
+        let alpha = max(0, min(foreground.alphaComponent, 1))
+        if alpha >= 1 {
+            return foreground
+        }
+        guard let foregroundColor = foreground.usingColorSpace(.extendedSRGB),
+              let backgroundColor = background.usingColorSpace(.extendedSRGB) else {
+            return foreground.withAlphaComponent(1)
+        }
+        let components: [CGFloat] = [
+            foregroundColor.redComponent * alpha + backgroundColor.redComponent * (1 - alpha),
+            foregroundColor.greenComponent * alpha + backgroundColor.greenComponent * (1 - alpha),
+            foregroundColor.blueComponent * alpha + backgroundColor.blueComponent * (1 - alpha),
+            1,
+        ]
+        return NSColor(colorSpace: .extendedSRGB, components: components, count: components.count)
     }
 
     /// Returns `foreground` with just enough extra opacity to reach
