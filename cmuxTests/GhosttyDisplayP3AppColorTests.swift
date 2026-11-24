@@ -61,6 +61,24 @@ import Testing
         )
     }
 
+    /// The titlebar and window-background refresh must run for a reload
+    /// between two P3 colors that clip to the same sRGB hex, and must stay
+    /// quiet when nothing changed.
+    @Test func backdropCheckSeesP3ColorsThatClipToTheSameSRGBHex() {
+        var first = GhosttyConfig()
+        first.backgroundColor = NSColor(displayP3Red: 1, green: 0, blue: 0, alpha: 1)
+        var second = first
+        second.backgroundColor = NSColor(displayP3Red: 1, green: 5 / 255.0, blue: 5 / 255.0, alpha: 1)
+        #expect(WorkspaceContentView.terminalBackdropChanged(from: first, to: second))
+        #expect(!WorkspaceContentView.terminalBackdropChanged(from: first, to: first))
+
+        var srgb = first
+        srgb.backgroundColor = NSColor(srgbRed: 0, green: 0x2B / 255.0, blue: 0x36 / 255.0, alpha: 1)
+        var p3 = first
+        p3.backgroundColor = NSColor(displayP3Red: 0, green: 0x2B / 255.0, blue: 0x36 / 255.0, alpha: 1)
+        #expect(WorkspaceContentView.terminalBackdropChanged(from: srgb, to: p3))
+    }
+
     // MARK: - Colors reported to tmux (R7)
 
     @Test func tmuxFallbackReportsTheConfiguredHex() throws {
