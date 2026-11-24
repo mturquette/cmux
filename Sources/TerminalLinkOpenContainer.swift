@@ -22,6 +22,10 @@ protocol TerminalLinkOpenContainer: AnyObject {
 
     @discardableResult
     func openTerminalBrowserLink(url: URL, sourcePanelId: UUID, focus: Bool) -> Bool
+
+    /// Opens a local HTML file named by a terminal link in a browser surface.
+    @discardableResult
+    func openTerminalHTMLFileLink(url: URL, sourcePanelId: UUID, focus: Bool) -> Bool
 }
 
 struct CloudTerminalLinkTarget: Sendable, Equatable {
@@ -30,6 +34,10 @@ struct CloudTerminalLinkTarget: Sendable, Equatable {
 
 extension TerminalLinkOpenContainer {
     func deferRemoteTerminalFileLinkOpen(sourcePanelId: UUID, rawValue: String) -> Bool { false }
+
+    func openTerminalHTMLFileLink(url: URL, sourcePanelId: UUID, focus: Bool) -> Bool {
+        openTerminalBrowserLink(url: url, sourcePanelId: sourcePanelId, focus: focus)
+    }
 
     func openTerminalBrowserLink(url: URL, sourcePanelId: UUID) -> Bool {
         openTerminalBrowserLink(url: url, sourcePanelId: sourcePanelId, focus: true)

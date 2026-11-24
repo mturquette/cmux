@@ -73,6 +73,16 @@ extension Workspace: TerminalLinkOpenContainer {
         return true
     }
 
+    /// A local HTML file from a tmux mirror pane opens as a browser tab beside the window tabs,
+    /// where file viewers open, because a split there means tmux `split-window` (BACKLOG 14).
+    /// Elsewhere it opens as any terminal browser link does.
+    func openTerminalHTMLFileLink(url: URL, sourcePanelId: UUID, focus: Bool) -> Bool {
+        if let mirrorPane = remoteTmuxMirrorViewerPane(forSourcePanelId: sourcePanelId) {
+            return newBrowserSurface(inPane: mirrorPane, url: url, focus: focus) != nil
+        }
+        return openTerminalBrowserLink(url: url, sourcePanelId: sourcePanelId, focus: focus)
+    }
+
     func openTerminalBrowserLink(url: URL, sourcePanelId: UUID, focus: Bool = true) -> Bool {
         guard let target = surfaceOwnershipTarget(for: sourcePanelId) else { return false }
         if let targetPane = preferredRightSideTargetPane(fromPanelId: target.containerPanelID) {

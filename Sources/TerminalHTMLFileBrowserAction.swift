@@ -26,9 +26,10 @@ struct TerminalHTMLFileBrowserAction {
         container: any TerminalLinkOpenContainer
     ) -> Bool {
         guard let browserURL = browserURL(for: fileURL) else { return false }
-        return container.openTerminalBrowserLink(
+        return container.openTerminalHTMLFileLink(
             url: browserURL,
-            sourcePanelId: sourcePanelId
+            sourcePanelId: sourcePanelId,
+            focus: true
         )
     }
 }
