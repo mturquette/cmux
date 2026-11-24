@@ -93,4 +93,20 @@ extension NSColor {
         }
         return String(format: "#%02X%02X%02X", redByte, greenByte, blueByte)
     }
+
+    /// Whether the color is an RGB component color in the Display P3 color space.
+    public var isDisplayP3: Bool {
+        type == .componentBased && colorSpace == .displayP3
+    }
+
+    /// The color's own components as a `#`-prefixed, uppercased `#RRGGBB` string.
+    ///
+    /// For a Display P3 color this is the P3 components, the value a
+    /// `window-colorspace = display-p3` config named, rather than the clipped
+    /// sRGB conversion ``hexString(includeAlpha:)`` returns. Every other color
+    /// returns exactly ``hexString(includeAlpha:)``. Use it where a color is
+    /// reported back to a terminal program, which expects the configured value.
+    public func componentHexString() -> String {
+        hexString()
+    }
 }
