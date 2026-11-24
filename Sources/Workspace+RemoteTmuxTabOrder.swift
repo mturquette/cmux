@@ -120,3 +120,27 @@ extension Workspace {
         return panel
     }
 }
+
+extension Workspace {
+    /// The tab to select after the selected tab `tabId`, at `index` among `tabs`, closes.
+    ///
+    /// A local tab in a mirror workspace hands selection back to the tab that was selected
+    /// before it, while that tab is still in the pane (BACKLOG 15). Everywhere else, and when
+    /// that tab is gone, the right-hand neighbour is selected, or the left one at the end.
+    func postCloseSelectionTarget(closing tabId: TabID, at index: Int, in tabs: [Bonsplit.Tab]) -> TabID? {
+        if isRemoteTmuxMirror, let sessionMirror = remoteTmuxSessionMirror,
+           panelIdFromSurfaceId(tabId).flatMap({ sessionMirror.windowId(forPanel: $0) }) == nil,
+           let origin = sessionMirror.tabSelectionOrigins.origin(of: tabId),
+           origin != tabId, tabs.contains(where: { $0.id == origin }) {
+            return origin
+        }
+        if index + 1 < tabs.count { return tabs[index + 1].id }
+        if index > 0 { return tabs[index - 1].id }
+        return nil
+    }
+
+    /// Records a tab selection in a mirror workspace, for ``postCloseSelectionTarget(closing:at:in:)``.
+    func recordRemoteTmuxTabSelection(_ tabId: TabID, inPane pane: PaneID) {
+        remoteTmuxSessionMirror?.tabSelectionOrigins.select(tabId, inPane: pane)
+    }
+}

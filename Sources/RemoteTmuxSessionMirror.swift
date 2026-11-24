@@ -17,6 +17,9 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
     /// de-dup works before the control stream reports `connection.sessionId`.
     let seededSessionId: Int?
     let connection: any RemoteTmuxSessionSource
+    /// Which tab each tab of the workspace was selected from, so a closed local tab hands
+    /// selection back (BACKLOG 15).
+    let tabSelectionOrigins = RemoteTmuxTabSelectionOrigins()
     let onControlPaneRemoved: (PaneID, UUID?) -> Void
     let onControlSurfaceRemoved: (UUID) -> Void
 
