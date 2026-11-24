@@ -646859,15 +646859,15 @@
     "cli.tmuxMirror.help": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Usage: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\nMirror an existing tmux server on this Mac without SSH (cmux local-tmux runs a private, persistent server).\nEach session becomes a workspace, each window a tab, and each multi-pane window a native split.\n\nBy default it mirrors the server `tmux ls` would show in this shell: the current pane's\nserver inside tmux, otherwise the one chosen by TMUX_TMPDIR. When no server is running, it starts one with a session in the current directory.\n\nFlags:\n  --socket-name <name>  The server tmux -L <name> would use\n  --socket-path <path>  The server tmux -S <path> would use\n  --new-window          Open the mirror in a new window\n  --name <title>        Workspace title\n  --focus, --no-focus   Override the default focus behavior" } },
-        "ar": { "stringUnit": { "state": "translated", "value": "الاستخدام: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\nيعكس خادم tmux موجودًا على جهاز Mac هذا دون SSH (يشغّل cmux local-tmux بدلًا من ذلك خادمًا خاصًا ودائمًا).\nتصبح كل جلسة مساحة عمل، وكل نافذة علامة تبويب، وكل نافذة متعددة الأجزاء تقسيمًا أصليًا.\n\nافتراضيًا يعكس الخادم الذي سيعرضه `tmux ls` في هذه الصدفة: داخل tmux خادم الجزء الحالي،\nوإلا فالخادم الذي يحدده TMUX_TMPDIR. إذا لم يكن هناك خادم قيد التشغيل، يبدأ واحدًا بجلسة في الدليل الحالي.\n\nالخيارات:\n  --socket-name <name>  الخادم الذي سيستخدمه tmux -L <name>\n  --socket-path <path>  الخادم الذي سيستخدمه tmux -S <path>\n  --new-window          فتح الانعكاس في نافذة جديدة\n  --name <title>        عنوان مساحة العمل\n  --focus, --no-focus   تجاوز سلوك التركيز الافتراضي" } },
-        "de": { "stringUnit": { "state": "translated", "value": "Verwendung: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\nSpiegelt einen vorhandenen tmux-Server auf diesem Mac ohne SSH (cmux local-tmux betreibt stattdessen einen privaten, dauerhaften Server).\nJede Sitzung wird zu einem Workspace, jedes Fenster zu einem Tab und jedes Fenster mit mehreren Bereichen zu einer nativen Teilung.\n\nStandardmäßig wird der Server gespiegelt, den `tmux ls` in dieser Shell zeigen würde: innerhalb von tmux der Server des aktuellen Bereichs,\nsonst der durch TMUX_TMPDIR gewählte. Läuft kein Server, wird einer mit einer Sitzung im aktuellen Verzeichnis gestartet.\n\nOptionen:\n  --socket-name <name>  Der Server, den tmux -L <name> verwenden würde\n  --socket-path <path>  Der Server, den tmux -S <path> verwenden würde\n  --new-window          Spiegel in einem neuen Fenster öffnen\n  --name <title>        Titel des Workspace\n  --focus, --no-focus   Standardverhalten für den Fokus überschreiben" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Uso: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\nRefleja un servidor tmux existente en este Mac sin SSH (cmux local-tmux ejecuta en su lugar un servidor privado y persistente).\nCada sesión se convierte en un espacio de trabajo, cada ventana en una pestaña y cada ventana con varios paneles en una división nativa.\n\nDe forma predeterminada refleja el servidor que `tmux ls` mostraría en esta shell: dentro de tmux, el del panel actual;\nsi no, el que elige TMUX_TMPDIR. Si no hay ningún servidor en ejecución, inicia uno con una sesión en el directorio actual.\n\nOpciones:\n  --socket-name <name>  El servidor que usaría tmux -L <name>\n  --socket-path <path>  El servidor que usaría tmux -S <path>\n  --new-window          Abrir el reflejo en una ventana nueva\n  --name <title>        Título del espacio de trabajo\n  --focus, --no-focus   Cambiar el comportamiento de foco predeterminado" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "Utilisation : cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\nReflète un serveur tmux existant sur ce Mac sans SSH (cmux local-tmux exécute plutôt un serveur privé et persistant).\nChaque session devient un espace de travail, chaque fenêtre un onglet, et chaque fenêtre à plusieurs volets une division native.\n\nPar défaut, reflète le serveur que `tmux ls` afficherait dans ce shell : celui du volet courant dans tmux,\nsinon celui choisi par TMUX_TMPDIR. Si aucun serveur ne tourne, en démarre un avec une session dans le répertoire courant.\n\nOptions :\n  --socket-name <name>  Le serveur qu’utiliserait tmux -L <name>\n  --socket-path <path>  Le serveur qu’utiliserait tmux -S <path>\n  --new-window          Ouvrir le miroir dans une nouvelle fenêtre\n  --name <title>        Titre de l’espace de travail\n  --focus, --no-focus   Remplacer le comportement de focus par défaut" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "使い方: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\nこの Mac 上の既存の tmux サーバーを SSH なしでミラーします（cmux local-tmux は代わりに専用の永続サーバーを実行します）。\n各セッションはワークスペースに、各ウィンドウはタブに、複数ペインのウィンドウはネイティブ分割になります。\n\n既定では、このシェルで `tmux ls` が表示するサーバーをミラーします。tmux 内では現在のペインのサーバー、\nそれ以外では TMUX_TMPDIR で決まるサーバーです。サーバーが動いていない場合は、現在のディレクトリでセッションを作って起動します。\n\nフラグ:\n  --socket-name <name>  tmux -L <name> が使うサーバー\n  --socket-path <path>  tmux -S <path> が使うサーバー\n  --new-window          新しいウィンドウでミラーを開く\n  --name <title>        ワークスペースのタイトル\n  --focus, --no-focus   既定のフォーカス動作を上書きする" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "사용법: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\n이 Mac의 기존 tmux 서버를 SSH 없이 미러링합니다(cmux local-tmux는 대신 전용 영구 서버를 실행합니다).\n각 세션은 워크스페이스, 각 창은 탭, 여러 패널이 있는 창은 네이티브 분할이 됩니다.\n\n기본적으로 이 셸에서 `tmux ls`가 보여 줄 서버를 미러링합니다. tmux 안에서는 현재 패널의 서버,\n그 밖에서는 TMUX_TMPDIR가 정하는 서버입니다. 실행 중인 서버가 없으면 현재 디렉터리에 세션을 만들어 서버를 시작합니다.\n\n플래그:\n  --socket-name <name>  tmux -L <name>이 사용할 서버\n  --socket-path <path>  tmux -S <path>가 사용할 서버\n  --new-window          새 창에서 미러 열기\n  --name <title>        워크스페이스 제목\n  --focus, --no-focus   기본 포커스 동작 재정의" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用法：cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\n无需 SSH 即可镜像此 Mac 上已有的 tmux 服务器（cmux local-tmux 则运行一个私有的持久服务器）。\n每个会话成为一个工作区，每个窗口成为一个标签页，每个多窗格窗口成为原生分屏。\n\n默认镜像在此 shell 中 `tmux ls` 会显示的服务器：在 tmux 内为当前窗格所属的服务器，\n否则为 TMUX_TMPDIR 选定的服务器。若没有服务器在运行，则在当前目录创建会话并启动一个。\n\n选项：\n  --socket-name <name>  tmux -L <name> 会使用的服务器\n  --socket-path <path>  tmux -S <path> 会使用的服务器\n  --new-window          在新窗口中打开镜像\n  --name <title>        工作区标题\n  --focus, --no-focus   覆盖默认的聚焦行为" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "用法：cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n\n不需 SSH 即可鏡像此 Mac 上既有的 tmux 伺服器（cmux local-tmux 則執行一個私有的持久伺服器）。\n每個工作階段成為一個工作區，每個視窗成為一個分頁，每個多窗格視窗成為原生分割。\n\n預設鏡像在此 shell 中 `tmux ls` 會顯示的伺服器：在 tmux 內為目前窗格所屬的伺服器，\n否則為 TMUX_TMPDIR 選定的伺服器。若沒有伺服器在執行，則在目前目錄建立工作階段並啟動一個。\n\n選項：\n  --socket-name <name>  tmux -L <name> 會使用的伺服器\n  --socket-path <path>  tmux -S <path> 會使用的伺服器\n  --new-window          在新視窗中開啟鏡像\n  --name <title>        工作區標題\n  --focus, --no-focus   覆寫預設的聚焦行為" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Usage: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\nMirror an existing tmux server on this Mac without SSH (cmux local-tmux runs a private, persistent server).\nEach session becomes a workspace, each window a tab, and each multi-pane window a native split.\n\nBy default it mirrors the server `tmux ls` would show in this shell: the current pane's\nserver inside tmux, otherwise the one chosen by TMUX_TMPDIR. When no server is running, it starts one with a session in the current directory.\n\nnew creates the session if it does not exist, in the current directory or --cwd, then mirrors it;\nif it exists, new mirrors it, like tmux new -A. detach closes a mirror and keeps its session running;\nwith no session it detaches the mirror workspace it is typed in.\n\nFlags:\n  --socket-name <name>  The server tmux -L <name> would use\n  --socket-path <path>  The server tmux -S <path> would use\n  --new-window          Open the mirror in a new window\n  --name <title>        Workspace title\n  --focus, --no-focus   Override the default focus behavior\n  --cwd <path>          Folder for the session new creates" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الاستخدام: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\nيعكس خادم tmux موجودًا على جهاز Mac هذا دون SSH (يشغّل cmux local-tmux بدلًا من ذلك خادمًا خاصًا ودائمًا).\nتصبح كل جلسة مساحة عمل، وكل نافذة علامة تبويب، وكل نافذة متعددة الأجزاء تقسيمًا أصليًا.\n\nافتراضيًا يعكس الخادم الذي سيعرضه `tmux ls` في هذه الصدفة: داخل tmux خادم الجزء الحالي،\nوإلا فالخادم الذي يحدده TMUX_TMPDIR. إذا لم يكن هناك خادم قيد التشغيل، يبدأ واحدًا بجلسة في الدليل الحالي.\n\nينشئ new الجلسة إذا لم تكن موجودة، في الدليل الحالي أو في --cwd، ثم يعكسها؛\nوإذا كانت موجودة، يعكسها new، مثل tmux new -A. يغلق detach انعكاسًا ويُبقي جلسته قيد التشغيل؛\nودون جلسة، يفصل مساحة عمل الانعكاس التي كُتب فيها.\n\nالخيارات:\n  --socket-name <name>  الخادم الذي سيستخدمه tmux -L <name>\n  --socket-path <path>  الخادم الذي سيستخدمه tmux -S <path>\n  --new-window          فتح الانعكاس في نافذة جديدة\n  --name <title>        عنوان مساحة العمل\n  --focus, --no-focus   تجاوز سلوك التركيز الافتراضي\n  --cwd <path>          مجلد الجلسة التي ينشئها new" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Verwendung: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\nSpiegelt einen vorhandenen tmux-Server auf diesem Mac ohne SSH (cmux local-tmux betreibt stattdessen einen privaten, dauerhaften Server).\nJede Sitzung wird zu einem Workspace, jedes Fenster zu einem Tab und jedes Fenster mit mehreren Bereichen zu einer nativen Teilung.\n\nStandardmäßig wird der Server gespiegelt, den `tmux ls` in dieser Shell zeigen würde: innerhalb von tmux der Server des aktuellen Bereichs,\nsonst der durch TMUX_TMPDIR gewählte. Läuft kein Server, wird einer mit einer Sitzung im aktuellen Verzeichnis gestartet.\n\nnew erstellt die Sitzung, falls sie nicht existiert, im aktuellen Verzeichnis oder in --cwd, und spiegelt sie dann;\nexistiert sie, spiegelt new sie, wie tmux new -A. detach schließt einen Spiegel und lässt seine Sitzung weiterlaufen;\nohne Sitzung löst es den Spiegel-Workspace, in dem es eingegeben wird.\n\nOptionen:\n  --socket-name <name>  Der Server, den tmux -L <name> verwenden würde\n  --socket-path <path>  Der Server, den tmux -S <path> verwenden würde\n  --new-window          Spiegel in einem neuen Fenster öffnen\n  --name <title>        Titel des Workspace\n  --focus, --no-focus   Standardverhalten für den Fokus überschreiben\n  --cwd <path>          Ordner für die Sitzung, die new erstellt" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Uso: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\nRefleja un servidor tmux existente en este Mac sin SSH (cmux local-tmux ejecuta en su lugar un servidor privado y persistente).\nCada sesión se convierte en un espacio de trabajo, cada ventana en una pestaña y cada ventana con varios paneles en una división nativa.\n\nDe forma predeterminada refleja el servidor que `tmux ls` mostraría en esta shell: dentro de tmux, el del panel actual;\nsi no, el que elige TMUX_TMPDIR. Si no hay ningún servidor en ejecución, inicia uno con una sesión en el directorio actual.\n\nnew crea la sesión si no existe, en el directorio actual o en --cwd, y luego la refleja;\nsi existe, new la refleja, como tmux new -A. detach cierra un reflejo y mantiene su sesión en ejecución;\nsin sesión, desconecta el espacio de trabajo reflejado en el que se escribe.\n\nOpciones:\n  --socket-name <name>  El servidor que usaría tmux -L <name>\n  --socket-path <path>  El servidor que usaría tmux -S <path>\n  --new-window          Abrir el reflejo en una ventana nueva\n  --name <title>        Título del espacio de trabajo\n  --focus, --no-focus   Cambiar el comportamiento de foco predeterminado\n  --cwd <path>          Carpeta para la sesión que crea new" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Utilisation : cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\nReflète un serveur tmux existant sur ce Mac sans SSH (cmux local-tmux exécute plutôt un serveur privé et persistant).\nChaque session devient un espace de travail, chaque fenêtre un onglet, et chaque fenêtre à plusieurs volets une division native.\n\nPar défaut, reflète le serveur que `tmux ls` afficherait dans ce shell : celui du volet courant dans tmux,\nsinon celui choisi par TMUX_TMPDIR. Si aucun serveur ne tourne, en démarre un avec une session dans le répertoire courant.\n\nnew crée la session si elle n’existe pas, dans le répertoire courant ou --cwd, puis la reflète ;\nsi elle existe, new la reflète, comme tmux new -A. detach ferme un miroir et laisse sa session tourner ;\nsans session, il détache l’espace de travail miroir dans lequel il est tapé.\n\nOptions :\n  --socket-name <name>  Le serveur qu’utiliserait tmux -L <name>\n  --socket-path <path>  Le serveur qu’utiliserait tmux -S <path>\n  --new-window          Ouvrir le miroir dans une nouvelle fenêtre\n  --name <title>        Titre de l’espace de travail\n  --focus, --no-focus   Remplacer le comportement de focus par défaut\n  --cwd <path>          Dossier de la session que crée new" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "使い方: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\nこの Mac 上の既存の tmux サーバーを SSH なしでミラーします（cmux local-tmux は代わりに専用の永続サーバーを実行します）。\n各セッションはワークスペースに、各ウィンドウはタブに、複数ペインのウィンドウはネイティブ分割になります。\n\n既定では、このシェルで `tmux ls` が表示するサーバーをミラーします。tmux 内では現在のペインのサーバー、\nそれ以外では TMUX_TMPDIR で決まるサーバーです。サーバーが動いていない場合は、現在のディレクトリでセッションを作って起動します。\n\nnew はセッションがなければ現在のディレクトリまたは --cwd に作成し、ミラーします。\nセッションがあれば、tmux new -A と同じように new はそれをミラーします。detach はミラーを閉じ、そのセッションは動かしたままにします。\nセッションを指定しないと、入力したミラーのワークスペースをデタッチします。\n\nフラグ:\n  --socket-name <name>  tmux -L <name> が使うサーバー\n  --socket-path <path>  tmux -S <path> が使うサーバー\n  --new-window          新しいウィンドウでミラーを開く\n  --name <title>        ワークスペースのタイトル\n  --focus, --no-focus   既定のフォーカス動作を上書きする\n  --cwd <path>          new が作成するセッションのフォルダー" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "사용법: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\n이 Mac의 기존 tmux 서버를 SSH 없이 미러링합니다(cmux local-tmux는 대신 전용 영구 서버를 실행합니다).\n각 세션은 워크스페이스, 각 창은 탭, 여러 패널이 있는 창은 네이티브 분할이 됩니다.\n\n기본적으로 이 셸에서 `tmux ls`가 보여 줄 서버를 미러링합니다. tmux 안에서는 현재 패널의 서버,\n그 밖에서는 TMUX_TMPDIR가 정하는 서버입니다. 실행 중인 서버가 없으면 현재 디렉터리에 세션을 만들어 서버를 시작합니다.\n\nnew는 세션이 없으면 현재 디렉터리 또는 --cwd에 만든 뒤 미러링합니다.\n세션이 있으면 tmux new -A처럼 new가 미러링합니다. detach는 미러를 닫고 세션은 계속 실행합니다.\n세션을 지정하지 않으면 입력한 미러 워크스페이스를 분리합니다.\n\n플래그:\n  --socket-name <name>  tmux -L <name>이 사용할 서버\n  --socket-path <path>  tmux -S <path>가 사용할 서버\n  --new-window          새 창에서 미러 열기\n  --name <title>        워크스페이스 제목\n  --focus, --no-focus   기본 포커스 동작 재정의\n  --cwd <path>          new가 만드는 세션의 폴더" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用法：cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\n无需 SSH 即可镜像此 Mac 上已有的 tmux 服务器（cmux local-tmux 则运行一个私有的持久服务器）。\n每个会话成为一个工作区，每个窗口成为一个标签页，每个多窗格窗口成为原生分屏。\n\n默认镜像在此 shell 中 `tmux ls` 会显示的服务器：在 tmux 内为当前窗格所属的服务器，\n否则为 TMUX_TMPDIR 选定的服务器。若没有服务器在运行，则在当前目录创建会话并启动一个。\n\n若会话不存在，new 会在当前目录或 --cwd 中创建它，然后镜像；\n若已存在，new 直接镜像它，类似 tmux new -A。detach 关闭镜像，会话保持运行；\n不指定会话时，它会分离输入命令所在的镜像工作区。\n\n选项：\n  --socket-name <name>  tmux -L <name> 会使用的服务器\n  --socket-path <path>  tmux -S <path> 会使用的服务器\n  --new-window          在新窗口中打开镜像\n  --name <title>        工作区标题\n  --focus, --no-focus   覆盖默认的聚焦行为\n  --cwd <path>          new 创建会话所用的文件夹" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "用法：cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]\n       cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]\n       cmux tmux-mirror attach <session> [options]\n       cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)\n       cmux tmux-mirror detach [<session>]\n\n不需 SSH 即可鏡像此 Mac 上既有的 tmux 伺服器（cmux local-tmux 則執行一個私有的持久伺服器）。\n每個工作階段成為一個工作區，每個視窗成為一個分頁，每個多窗格視窗成為原生分割。\n\n預設鏡像在此 shell 中 `tmux ls` 會顯示的伺服器：在 tmux 內為目前窗格所屬的伺服器，\n否則為 TMUX_TMPDIR 選定的伺服器。若沒有伺服器在執行，則在目前目錄建立工作階段並啟動一個。\n\n若工作階段不存在，new 會在目前目錄或 --cwd 中建立它，然後鏡像；\n若已存在，new 直接鏡像它，類似 tmux new -A。detach 關閉鏡像，工作階段保持執行；\n不指定工作階段時，它會分離輸入指令所在的鏡像工作區。\n\n選項：\n  --socket-name <name>  tmux -L <name> 會使用的伺服器\n  --socket-path <path>  tmux -S <path> 會使用的伺服器\n  --new-window          在新視窗中開啟鏡像\n  --name <title>        工作區標題\n  --focus, --no-focus   覆寫預設的聚焦行為\n  --cwd <path>          new 建立工作階段所用的資料夾" } }
       }
     },
     "cli.tmuxMirror.error.socketNameInvalid": {
@@ -646985,15 +646985,197 @@
     "cli.tmuxMirror.error.unknownSubcommand": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: unknown subcommand '%@'; use list or attach <session>" } },
-        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: أمر فرعي غير معروف '%@'؛ استخدم list أو attach <session>" } },
-        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: unbekannter Unterbefehl '%@'; verwende list oder attach <session>" } },
-        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: subcomando desconocido '%@'; usa list o attach <session>" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : sous-commande inconnue « %@ » ; utilisez list ou attach <session>" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: 不明なサブコマンド '%@' です。list または attach <session> を使ってください" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: 알 수 없는 하위 명령 '%@'입니다. list 또는 attach <session>을 사용하세요" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：未知子命令 '%@'；请使用 list 或 attach <session>" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：未知子指令 '%@'；請使用 list 或 attach <session>" } }
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: unknown subcommand '%@'; use list, attach <session>, new <session> or detach" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: أمر فرعي غير معروف '%@'؛ استخدم list أو attach <session> أو new <session> أو detach" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: unbekannter Unterbefehl '%@'; verwende list, attach <session>, new <session> oder detach" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: subcomando desconocido '%@'; usa list, attach <session>, new <session> o detach" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : sous-commande inconnue « %@ » ; utilisez list, attach <session>, new <session> ou detach" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: 不明なサブコマンド '%@' です。list、attach <session>、new <session> または detach を使ってください" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: 알 수 없는 하위 명령 '%@'입니다. list, attach <session>, new <session> 또는 detach를 사용하세요" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：未知子命令 '%@'；请使用 list、attach <session>、new <session> 或 detach" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：未知子指令 '%@'；請使用 list、attach <session>、new <session> 或 detach" } }
+      }
+    },
+    "cli.tmuxMirror.error.cwdNeedsNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd only applies to new <session>" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: ينطبق --cwd على new <session> فقط" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd gilt nur für new <session>" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd solo se aplica a new <session>" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : --cwd ne s’applique qu’à new <session>" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd は new <session> にのみ使えます" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd는 new <session>에만 적용됩니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 仅适用于 new <session>" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 僅適用於 new <session>" } }
+      }
+    },
+    "cli.tmuxMirror.error.detachOptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach only accepts a session and --socket-name or --socket-path" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا يقبل tmux-mirror detach إلا جلسة و--socket-name أو --socket-path" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach akzeptiert nur eine Sitzung und --socket-name oder --socket-path" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach solo acepta una sesión y --socket-name o --socket-path" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach n’accepte qu’une session et --socket-name ou --socket-path" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach に指定できるのはセッションと --socket-name または --socket-path だけです" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach에는 세션과 --socket-name 또는 --socket-path만 지정할 수 있습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach 只接受一个会话以及 --socket-name 或 --socket-path" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach 只接受一個工作階段以及 --socket-name 或 --socket-path 參數" } }
+      }
+    },
+    "cli.tmuxMirror.error.newRequiresSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror new requires a session name" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "يتطلب tmux-mirror new اسم جلسة" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror new erfordert einen Sitzungsnamen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror new requiere un nombre de sesión" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror new nécessite un nom de session" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror new にはセッション名が必要です" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror new에는 세션 이름이 필요합니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror new 需要会话名称" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror new 需要工作階段名稱" } }
+      }
+    },
+    "cli.tmuxMirror.error.invalidSessionName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux session names cannot contain '.' or ':' (got '%@')" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: لا يمكن أن تحتوي أسماء جلسات tmux على '.' أو ':' (القيمة المُدخلة '%@')" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux-Sitzungsnamen dürfen weder '.' noch ':' enthalten (erhalten: '%@')" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: los nombres de sesión de tmux no pueden contener '.' ni ':' (se recibió '%@')" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : les noms de session tmux ne peuvent pas contenir « . » ni « : » (reçu « %@ »)" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux のセッション名に '.' や ':' は使えません（指定値: '%@'）" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: tmux 세션 이름에는 '.' 또는 ':'을 쓸 수 없습니다(입력값: '%@')" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 会话名称不能包含 '.' 或 ':'（收到 '%@'）" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：tmux 工作階段名稱不能包含 '.' 或 ':'（收到 '%@'）" } }
+      }
+    },
+    "cli.tmuxMirror.cwd.controlCharacter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: the --cwd path has a control character" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: يحتوي مسار --cwd على حرف تحكم" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: Der --cwd-Pfad enthält ein Steuerzeichen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: la ruta de --cwd contiene un carácter de control" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : le chemin --cwd contient un caractère de contrôle" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd のパスに制御文字が含まれています" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd 경로에 제어 문자가 있습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 路径包含控制字符" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd 路徑包含控制字元" } }
+      }
+    },
+    "cli.tmuxMirror.cwd.notEnterable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ is not a folder you can enter" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: المسار --cwd %@ ليس مجلدًا يمكنك الدخول إليه" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ ist kein Ordner, den du betreten kannst" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ no es una carpeta en la que puedas entrar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : --cwd %@ n’est pas un dossier dans lequel vous pouvez entrer" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@ は入ることのできるフォルダーではありません" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: --cwd %@은(는) 들어갈 수 있는 폴더가 아닙니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd %@ 不是可以进入的文件夹" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：--cwd %@ 不是可以進入的資料夾" } }
+      }
+    },
+    "cli.tmuxMirror.new.existsCwdUnused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ already exists; --cwd was not used" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror: الجلسة %@ موجودة بالفعل؛ لم يُستخدم --cwd" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ existiert bereits; --cwd wurde nicht verwendet" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ ya existe; no se usó --cwd" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror : %@ existe déjà ; --cwd n’a pas été utilisé" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@ はすでに存在します。--cwd は使われませんでした" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror: %@이(가) 이미 있습니다. --cwd는 사용되지 않았습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已存在；未使用 --cwd" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已存在；未使用 --cwd" } }
+      }
+    },
+    "cli.tmuxMirror.error.detachNeedsSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: name a session to detach, or run it in a mirrored pane. Sessions: %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: سمِّ جلسة لفصلها، أو شغّله في جزء معكوس. الجلسات: %@" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: Gib eine Sitzung zum Trennen an oder führe es in einem gespiegelten Bereich aus. Sitzungen: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: indica una sesión para desconectar o ejecútalo en un panel reflejado. Sesiones: %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach : indiquez une session à détacher, ou lancez-le dans un volet miroir. Sessions : %@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: デタッチするセッションを指定するか、ミラーされたペインで実行してください。セッション: %@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: 분리할 세션을 지정하거나 미러링된 패널에서 실행하세요. 세션: %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach：请指定要分离的会话，或在镜像窗格中运行。会话：%@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach：請指定要分離的工作階段，或在鏡像窗格中執行。工作階段：%@" } }
+      }
+    },
+    "socket.remoteTmux.detach.paneNotMirrored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "this pane is not in a cmux mirror" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "هذا الجزء ليس ضمن انعكاس cmux" } },
+        "de": { "stringUnit": { "state": "translated", "value": "dieser Bereich ist nicht in einem cmux-Spiegel" } },
+        "es": { "stringUnit": { "state": "translated", "value": "este panel no está en un reflejo de cmux" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "ce volet n’est pas dans un miroir cmux" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このペインは cmux のミラー内にありません" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 패널은 cmux 미러에 있지 않습니다" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "此窗格不在 cmux 镜像中" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此窗格不在 cmux 鏡像中" } }
+      }
+    },
+    "command.tmuxMirror.detach.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Detach tmux Session" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "فصل جلسة tmux" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-Sitzung trennen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Separar sesión de tmux" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Détacher la session tmux" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションをデタッチ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 분리" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "分离 tmux 会话" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } }
+      }
+    },
+    "command.tmuxMirror.detach.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Workspace" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "مساحة العمل" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Arbeitsbereich" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Espacio de trabajo" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Espace de travail" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ワークスペース" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "작업 공간" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "工作区" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作區" } }
+      }
+    },
+    "contextMenu.detachTmuxSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Detach tmux Session" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "فصل جلسة tmux" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-Sitzung trennen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Separar sesión de tmux" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Détacher la session tmux" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションをデタッチ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 분리" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "分离 tmux 会话" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } }
+      }
+    },
+    "contextMenu.detachTmuxSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Detach tmux Sessions" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "فصل جلسات tmux" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-Sitzungen trennen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Separar sesiones de tmux" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Détacher les sessions tmux" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションをデタッチ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션 분리" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "分离 tmux 会话" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "分離 tmux 工作階段" } }
       }
     },
     "cli.tmuxMirror.error.extraArgument": {
@@ -647134,6 +647316,90 @@
         "ko": { "stringUnit": { "state": "translated", "value": "%@의 tmux 서버가 중지되어 미러 워크스페이스가 종료되었습니다." } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "%@ 处的 tmux 服务器已停止，因此其镜像工作区已结束。" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@ 的 tmux 伺服器已停止，因此其鏡像工作區已結束。" } }
+      }
+    },
+    "remoteTmux.sessionEnded.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux session ended" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "انتهت جلسة tmux" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-Sitzung beendet" } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sesión de tmux terminó" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Session tmux terminée" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションが終了しました" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션이 종료됨" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux 会话已结束" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 工作階段已結束" } }
+      }
+    },
+    "remoteTmux.sessionEnded.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Session %@ ended." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "انتهت الجلسة %@." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Sitzung %@ wurde beendet." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sesión %@ terminó." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La session %@ est terminée." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "セッション %@ が終了しました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세션 %@이(가) 종료되었습니다." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话 %@ 已结束。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。" } }
+      }
+    },
+    "remoteTmux.sessionEnded.switched": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Session %@ ended. tmux switched to %@." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "انتهت الجلسة %@. انتقل tmux إلى %@." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Sitzung %@ wurde beendet. tmux hat zu %@ gewechselt." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sesión %@ terminó. tmux cambió a %@." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La session %@ est terminée. tmux est passé à %@." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "セッション %@ が終了しました。tmux は %@ に切り替わりました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세션 %@이(가) 종료되었습니다. tmux가 %@(으)로 전환했습니다." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话 %@ 已结束。tmux 已切换到 %@。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。tmux 已切換到 %@。" } }
+      }
+    },
+    "remoteTmux.sessionEnded.switchedWithOption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Session %@ ended. tmux switched to %@ (detach-on-destroy is %@)." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "انتهت الجلسة %@. انتقل tmux إلى %@ (قيمة detach-on-destroy هي %@)." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Sitzung %@ wurde beendet. tmux hat zu %@ gewechselt (detach-on-destroy ist %@)." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sesión %@ terminó. tmux cambió a %@ (detach-on-destroy es %@)." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La session %@ est terminée. tmux est passé à %@ (detach-on-destroy vaut %@)." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "セッション %@ が終了しました。tmux は %@ に切り替わりました（detach-on-destroy は %@）。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세션 %@이(가) 종료되었습니다. tmux가 %@(으)로 전환했습니다(detach-on-destroy: %@)." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话 %@ 已结束。tmux 已切换到 %@（detach-on-destroy 为 %@）。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "工作階段 %@ 已結束。tmux 已切換到 %@（detach-on-destroy 為 %@）。" } }
+      }
+    },
+    "remoteTmux.sessionSwitched.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux session switched" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تبدّلت جلسة tmux" } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux-Sitzung gewechselt" } },
+        "es": { "stringUnit": { "state": "translated", "value": "La sesión de tmux cambió" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Session tmux changée" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux セッションが切り替わりました" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux 세션이 전환됨" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux 会话已切换" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 工作階段已切換" } }
+      }
+    },
+    "remoteTmux.sessionSwitched.moved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "tmux moved this mirror from %@ to %@." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "نقل tmux هذا الانعكاس من %@ إلى %@." } },
+        "de": { "stringUnit": { "state": "translated", "value": "tmux hat diesen Spiegel von %@ nach %@ verschoben." } },
+        "es": { "stringUnit": { "state": "translated", "value": "tmux movió este reflejo de %@ a %@." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "tmux a déplacé ce miroir de %@ vers %@." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "tmux はこのミラーを %@ から %@ に移しました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "tmux가 이 미러를 %@에서 %@(으)로 옮겼습니다." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux 已将此镜像从 %@ 移到 %@。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux 已將此鏡像從 %@ 移到 %@。" } }
       }
     },
     "remoteTmux.local.destination": {
