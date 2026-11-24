@@ -10,6 +10,12 @@ struct TmuxMirrorInvocation: Equatable {
         case mirror
         case list
         case attach(session: String)
+        /// Create `session` if it does not exist, in `cwd` or the shell's folder, then mirror it,
+        /// like `tmux new -A -s <session>`.
+        case new(session: String, cwd: String?)
+        /// Detach a mirror and keep its session running: `session`, or with nil the mirror
+        /// workspace the command was typed in.
+        case detach(session: String?)
     }
 
     let action: Action
@@ -164,6 +170,10 @@ struct TmuxMirrorInvocation: Equatable {
                 ))
             }
             resolved = .attach(session: session)
+        case let .new(session, cwd):
+            resolved = .new(session: session, cwd: cwd)
+        case let .detach(session):
+            resolved = .detach(session: session)
         }
         return TmuxMirrorInvocation(
             action: resolved,
