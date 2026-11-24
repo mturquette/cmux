@@ -709,7 +709,7 @@ struct WorkspaceContentView: View {
             config,
             usesHostLayerBackground: lastAppliedUsesHostLayerBackground
         )
-        let previousBackgroundHex = config.backgroundColor.hexString()
+        let previousBackgroundHex = config.backgroundColor.colorIdentity()
         let next = Self.resolveGhosttyAppearanceConfig(
             reason: reason,
             backgroundOverride: backgroundOverride
@@ -723,7 +723,7 @@ struct WorkspaceContentView: View {
         let sourceLabel = backgroundSource ?? "nil"
         let payloadLabel = notificationPayloadHex ?? "nil"
         let configChanged = previousSignature != nextSignature
-        let backgroundChanged = previousBackgroundHex != next.backgroundColor.hexString()
+        let backgroundChanged = previousBackgroundHex != next.backgroundColor.colorIdentity()
         let opacityChanged = abs(config.backgroundOpacity - next.backgroundOpacity) > 0.0001
         let blurChanged = config.backgroundBlur != next.backgroundBlur
         let shouldForceInitialApply = forceInitialApply || reason == "onAppear"

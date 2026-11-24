@@ -1,4 +1,5 @@
 internal import AppKit
+internal import CmuxFoundation
 
 /// Identity of Ghostty values consumed by persistent workspace and Dock chrome.
 public struct TerminalChromeConfigurationIdentity: Equatable, Sendable {
@@ -21,15 +22,15 @@ public struct TerminalChromeConfigurationIdentity: Equatable, Sendable {
         configuration: GhosttyConfig,
         usesHostLayerBackground: Bool
     ) {
-        backgroundColorHex = configuration.backgroundColor.hexString(includeAlpha: true)
-        foregroundColorHex = configuration.foregroundColor.hexString(includeAlpha: true)
+        backgroundColorHex = configuration.backgroundColor.colorIdentity(includeAlpha: true)
+        foregroundColorHex = configuration.foregroundColor.colorIdentity(includeAlpha: true)
         backgroundOpacity = configuration.backgroundOpacity
         surfaceTabBarFontSize = configuration.surfaceTabBarFontSize
         unfocusedSplitOpacity = configuration.unfocusedSplitOpacity
         unfocusedSplitFillHex = configuration.unfocusedSplitFill?
-            .hexString(includeAlpha: true)
+            .colorIdentity(includeAlpha: true)
         splitDividerColorHex = configuration.splitDividerColor?
-            .hexString(includeAlpha: true)
+            .colorIdentity(includeAlpha: true)
         self.usesHostLayerBackground = usesHostLayerBackground
     }
 }
