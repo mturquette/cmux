@@ -247,6 +247,15 @@ struct TmuxMirrorInvocation: Equatable {
                 name
             ))
         }
+        // tmux prints every byte outside printable ASCII as `_` to a client that is not
+        // flagged UTF-8, so a session named that way can be created but not found again by the
+        // mirror. Refused until the lookup handles it (review F50).
+        guard name.unicodeScalars.allSatisfy({ (0x20...0x7e).contains($0.value) }) else {
+            throw CLIError(message: String(
+                localized: "cli.tmuxMirror.error.nonASCIISessionName",
+                defaultValue: "tmux-mirror: new accepts session names in printable ASCII only, for now"
+            ))
+        }
         return name
     }
 }
