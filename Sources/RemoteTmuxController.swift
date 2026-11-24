@@ -799,7 +799,26 @@ final class RemoteTmuxController {
         fromName: String,
         toName: String
     ) {
-        guard sessionMirrors.values.contains(where: { $0 === mirror }) else { return }
+        guard sessionMirrors.values.contains(where: { $0 === mirror }),
+              !isMultiplexed(mirror),
+              let workspaceId = mirror.mirroredWorkspaceId else { return }
+        // When `toName` has no workspace yet, the name change already re-keyed and
+        // retitled this mirror, so it simply follows tmux. When another workspace
+        // already mirrors `toName`, the name change could not re-key, and this
+        // workspace would show that session a second time under its old title.
+        let host = mirror.host
+        let targetKey = Self.connectionKey(host: host, sessionName: toName)
+        guard let existing = sessionMirrors[targetKey], existing !== mirror,
+              let existingWorkspace = existing.mirroredWorkspace else { return }
+        // Close this one as a detach: it detaches only this control client, which
+        // tmux already moved to `toName`, and kills nothing.
+        tearDownMirrorAndCloseWorkspace(
+            host: host,
+            sessionName: mirror.sessionName,
+            workspaceId: workspaceId,
+            reason: .explicitDetach
+        )
+        existingWorkspace.owningTabManager?.selectWorkspace(existingWorkspace)
     }
 
     /// A split was requested from a mirrored multi-pane surface → propagate to
