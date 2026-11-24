@@ -107,11 +107,11 @@ private final class LoopbackMaster: @unchecked Sendable {
     /// connection may carry), the connection log's channel openings, refusals and exit statuses
     /// (which include the background cleanup and finalize retries), and the copy processes.
     /// The deadline only triggers this report; cancel the task when the test ends.
-    func reportIfStillRunning(after seconds: TimeInterval) -> Task<Void, Never> {
-        Task {
-            try? await Task.sleep(for: .seconds(seconds))
-            guard !Task.isCancelled else { return }
-            Issue.record("still running after \(Int(seconds)) s\n\(self.diagnostics())")
+    /// The report runs on a thread of its own and is printed, so it still appears when the
+    /// test process has stopped running Swift tasks, which is when it matters most.
+    func reportIfStillRunning(after seconds: TimeInterval) -> StillRunningReport {
+        StillRunningReport(after: seconds) { [self] in
+            "still running after \(Int(seconds)) s\n\(self.diagnostics())\nsample of this process:\n\(fullSampleOfThisProcess())"
         }
     }
 
@@ -632,4 +632,34 @@ struct RemoteFileDropLiveTests {
         process.waitUntilExit()
         try #require(process.terminationStatus == 0, "\(path) \(arguments.joined(separator: " ")) failed")
     }
+}
+
+/// Prints a report from its own thread unless cancelled first (review F46).
+final class StillRunningReport: @unchecked Sendable {
+    // Safety: `cancelled` is read and written only under `lock`.
+    private let lock = NSLock()
+    private var cancelled = false
+
+    init(after seconds: TimeInterval, report: @escaping @Sendable () -> String) {
+        let thread = Thread { [self] in
+            Thread.sleep(forTimeInterval: seconds)
+            guard !lock.withLock({ cancelled }) else { return }
+            print("=== RemoteFileDropLiveTests report ===\n\(report())\n=== end of report ===")
+        }
+        thread.start()
+    }
+
+    func cancel() {
+        lock.withLock { cancelled = true }
+    }
+}
+
+/// The whole `sample` of this process, every thread's stack.
+private func fullSampleOfThisProcess() -> String {
+    let out = FileManager.default.temporaryDirectory
+        .appendingPathComponent("cmux-drop-sample-\(UUID().uuidString.prefix(8)).txt")
+    runQuietly("/usr/bin/sample", [String(getpid()), "2", "-file", out.path])
+    let text = (try? String(contentsOf: out, encoding: .utf8)) ?? "sample produced nothing"
+    try? FileManager.default.removeItem(at: out)
+    return text
 }
