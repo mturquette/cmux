@@ -137,6 +137,45 @@ struct RemoteTmuxMirrorTargetingTests {
         ) == "dev")
     }
 
+    /// BACKLOG 18: with `detach-on-destroy off`, tmux moved the `dnd` mirror's
+    /// client to `Scout` ($2), which another workspace mirrors. Closing the
+    /// workspace still titled `dnd` must not kill `Scout`.
+    @Test func workspaceCloseKillTargetNeverKillsAnotherMirroredSession() {
+        #expect(RemoteTmuxController.workspaceCloseKillTarget(
+            connectionExited: false,
+            sessionId: 2,
+            sessionName: "dnd",
+            attachedSessionName: "Scout",
+            otherMirrors: [(sessionId: 2, sessionName: "Scout")]
+        ) == nil)
+        // Matched by name when the sibling's id is not known yet.
+        #expect(RemoteTmuxController.workspaceCloseKillTarget(
+            connectionExited: false,
+            sessionId: nil,
+            sessionName: "Scout",
+            otherMirrors: [(sessionId: nil, sessionName: "Scout")]
+        ) == nil)
+        // A sibling on another session does not block the kill.
+        #expect(RemoteTmuxController.workspaceCloseKillTarget(
+            connectionExited: false,
+            sessionId: 1,
+            sessionName: "dnd",
+            attachedSessionName: "dnd",
+            otherMirrors: [(sessionId: 2, sessionName: "Scout")]
+        ) == "$1")
+    }
+
+    /// The client is attached to a session other than the one the workspace's
+    /// title names, so its tracked id is not the titled session's: no kill.
+    @Test func workspaceCloseKillTargetRequiresTheTitledSession() {
+        #expect(RemoteTmuxController.workspaceCloseKillTarget(
+            connectionExited: false,
+            sessionId: 3,
+            sessionName: "dnd",
+            attachedSessionName: "other"
+        ) == nil)
+    }
+
     @Test func shouldRefreshTitleChromeDistinguishesDirectAndSurfaceSourcedNotifications() throws {
         let suiteName = "RemoteTmuxMirrorTargeting.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
