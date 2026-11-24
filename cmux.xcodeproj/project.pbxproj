@@ -2359,6 +2359,7 @@
 		468120000000000000000001 /* GhosttyDesktopNotificationRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 468120000000000000000002 /* GhosttyDesktopNotificationRequest.swift */; };
 		6D1A7C3E0000000000000001 /* GhosttyDialogTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1A7C3E0000000000000002 /* GhosttyDialogTheme.swift */; };
 		1D786365381D3942FFA3EA94 /* GhosttyDialogThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08202CA6A24B08873B5CC6FD /* GhosttyDialogThemeTests.swift */; };
+		005E331144E6251D61EA00EF /* GhosttyDisplayP3AppColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B95B4D0771CA3A1438476D83 /* GhosttyDisplayP3AppColorTests.swift */; };
 		604100010000000000000001 /* GhosttyDrawableSizeRetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 604100010000000000000002 /* GhosttyDrawableSizeRetryTests.swift */; };
 		F9000000A1B2C3D4E5F60718 /* GhosttyEnsureFocusWindowActivationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9000001A1B2C3D4E5F60718 /* GhosttyEnsureFocusWindowActivationTests.swift */; };
 		2E49C97B8B82C61CDB89E238 /* GhosttyExternalDisplayScalingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F486001BC03CEE3611842F /* GhosttyExternalDisplayScalingTests.swift */; };
@@ -7124,6 +7125,7 @@
 		468120000000000000000002 /* GhosttyDesktopNotificationRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyDesktopNotificationRequest.swift; sourceTree = "<group>"; };
 		6D1A7C3E0000000000000002 /* GhosttyDialogTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyDialogTheme.swift; sourceTree = "<group>"; };
 		08202CA6A24B08873B5CC6FD /* GhosttyDialogThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GhosttyDialogThemeTests.swift"; sourceTree = "<group>"; };
+		B95B4D0771CA3A1438476D83 /* GhosttyDisplayP3AppColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GhosttyDisplayP3AppColorTests.swift"; sourceTree = "<group>"; };
 		604100010000000000000002 /* GhosttyDrawableSizeRetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyDrawableSizeRetryTests.swift; sourceTree = "<group>"; };
 		F9000001A1B2C3D4E5F60718 /* GhosttyEnsureFocusWindowActivationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GhosttyEnsureFocusWindowActivationTests.swift; sourceTree = "<group>"; };
 		03F486001BC03CEE3611842F /* GhosttyExternalDisplayScalingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GhosttyExternalDisplayScalingTests.swift"; sourceTree = "<group>"; };
@@ -14516,6 +14518,7 @@
 				E8204CD96C1C16B148075F03 /* RemoteTmuxMirrorFileViewerPlacementTests.swift */,
 				38350DE1DAC8E676AF445998 /* RemoteFileDropTests.swift */,
 				2C5CE53B2FAE44DD62DF5BE0 /* RemoteFileDropLiveTests.swift */,
+				B95B4D0771CA3A1438476D83 /* GhosttyDisplayP3AppColorTests.swift */,
 			);
 			path = cmuxTests;
 			sourceTree = "<group>";
@@ -19284,6 +19287,7 @@
 				D5935001A1B2C3D4E5F60718 /* GhosttyDECCKMArrowKeyTests.swift in Sources */,
 				468130000000000000000001 /* GhosttyDesktopNotificationIngressTests.swift in Sources */,
 				1D786365381D3942FFA3EA94 /* GhosttyDialogThemeTests.swift in Sources */,
+				005E331144E6251D61EA00EF /* GhosttyDisplayP3AppColorTests.swift in Sources */,
 				604100010000000000000001 /* GhosttyDrawableSizeRetryTests.swift in Sources */,
 				F9000000A1B2C3D4E5F60718 /* GhosttyEnsureFocusWindowActivationTests.swift in Sources */,
 				2E49C97B8B82C61CDB89E238 /* GhosttyExternalDisplayScalingTests.swift in Sources */,
