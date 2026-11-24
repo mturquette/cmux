@@ -647094,20 +647094,6 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror：%@ 已存在；未使用 --cwd" } }
       }
     },
-    "cli.tmuxMirror.error.detachNeedsSession": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: name a session to detach, or run it in a mirrored pane. Sessions: %@" } },
-        "ar": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: سمِّ جلسة لفصلها، أو شغّله في جزء معكوس. الجلسات: %@" } },
-        "de": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: Gib eine Sitzung zum Trennen an oder führe es in einem gespiegelten Bereich aus. Sitzungen: %@" } },
-        "es": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: indica una sesión para desconectar o ejecútalo en un panel reflejado. Sesiones: %@" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach : indiquez une session à détacher, ou lancez-le dans un volet miroir. Sessions : %@" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: デタッチするセッションを指定するか、ミラーされたペインで実行してください。セッション: %@" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach: 분리할 세션을 지정하거나 미러링된 패널에서 실행하세요. 세션: %@" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach：请指定要分离的会话，或在镜像窗格中运行。会话：%@" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "tmux-mirror detach：請指定要分離的工作階段，或在鏡像窗格中執行。工作階段：%@" } }
-      }
-    },
     "socket.remoteTmux.detach.paneNotMirrored": {
       "extractionState": "manual",
       "localizations": {

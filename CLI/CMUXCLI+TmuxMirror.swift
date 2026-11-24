@@ -154,7 +154,8 @@ extension CMUXCLI {
     /// `tmux-mirror detach [<session>]`: closes a mirror and keeps its session running.
     ///
     /// With no session, typed in a pane of a mirror of this same server, it detaches that pane's
-    /// session. Anywhere else it names no workspace, so it refuses and lists what could be named.
+    /// session. Anywhere else it names no workspace, so the app refuses and lists the sessions a
+    /// workspace mirrors; it also refuses a named session that no workspace mirrors.
     private func runTmuxMirrorDetach(
         session: String?,
         params: [String: Any],
@@ -168,16 +169,6 @@ extension CMUXCLI {
             params["session"] = session
         } else if let pane = env["TMUX_PANE"], Self.tmuxEnvironmentNamesServer(env["TMUX"], socketPath: socketPath) {
             params["pane"] = pane
-        } else {
-            let listed = try client.sendV2(method: "remote.tmux.sessions", params: params, waitUntilCompletion: true)
-            let names = ((listed["sessions"] as? [[String: Any]]) ?? []).compactMap { $0["name"] as? String }
-            throw CLIError(message: String(
-                format: String(
-                    localized: "cli.tmuxMirror.error.detachNeedsSession",
-                    defaultValue: "tmux-mirror detach: name a session to detach, or run it in a mirrored pane. Sessions: %@"
-                ),
-                names.isEmpty ? "-" : names.joined(separator: ", ")
-            ))
         }
         let result = try client.sendV2(method: "remote.tmux.detach", params: params, waitUntilCompletion: true)
         if jsonOutput {
