@@ -1391,6 +1391,15 @@ final class RemoteTmuxController {
         return name
     }
 
+    /// The sessions on `host`'s server that a workspace mirrors, sorted, for a detach that
+    /// named none.
+    func mirroredSessionNames(host: RemoteTmuxHost) -> [String] {
+        sessionMirrors.values
+            .filter { $0.host.connectionHash == host.connectionHash && $0.mirroredWorkspaceId != nil }
+            .map(\.sessionName)
+            .sorted()
+    }
+
     /// The mirror on `host`'s server that shows tmux pane `paneId` (`%<id>`), for a
     /// `cmux tmux-mirror detach` typed in that pane.
     func sessionMirror(host: RemoteTmuxHost, paneId: Int) -> RemoteTmuxSessionMirror? {

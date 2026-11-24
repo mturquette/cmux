@@ -455,7 +455,7 @@ extension TerminalController {
         let paneId = (params["pane"] as? String).flatMap { raw in
             raw.hasPrefix("%") ? Int(raw.dropFirst()) : nil
         }
-        guard let host = Self.remoteTmuxHost(from: params), named != nil || paneId != nil else {
+        guard let host = Self.remoteTmuxHost(from: params) else {
             if let brokerFailure = Self.remoteTmuxBrokerFailureMessage(from: params) {
                 return v2Error(id: id, code: "invalid_params", message: brokerFailure)
             }
@@ -466,12 +466,36 @@ extension TerminalController {
                 guard let controller = AppDelegate.shared?.remoteTmuxController else {
                     throw RemoteTmuxError.unreachable("app not ready")
                 }
+                if named == nil, paneId == nil {
+                    // Nothing named, and not typed in a mirrored pane: list what could be named,
+                    // which is only the sessions a workspace mirrors (Q-S2 (a)).
+                    let mirrored = controller.mirroredSessionNames(host: host)
+                    throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
+                        format: String(
+                            localized: "socket.remoteTmux.detach.needsSession",
+                            defaultValue: "name a session to detach, or run this in a mirrored pane. Mirrored sessions: %@"
+                        ),
+                        mirrored.isEmpty ? "-" : mirrored.joined(separator: ", ")
+                    ))
+                }
                 guard let session = named
                     ?? paneId.flatMap({ controller.sessionMirror(host: host, paneId: $0)?.sessionName })
                 else {
                     throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
                         localized: "socket.remoteTmux.detach.paneNotMirrored",
                         defaultValue: "this pane is not in a cmux mirror"
+                    ))
+                }
+                // A session with neither a mirror nor a socket-only attach has nothing to detach.
+                guard controller.sessionMirror(host: host, sessionName: session) != nil
+                    || controller.connection(host: host, sessionName: session) != nil
+                else {
+                    throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
+                        format: String(
+                            localized: "socket.remoteTmux.detach.notMirrored",
+                            defaultValue: "no workspace mirrors the tmux session %@"
+                        ),
+                        session
                     ))
                 }
                 // The same path as the workspace context menu and the Command Palette.
