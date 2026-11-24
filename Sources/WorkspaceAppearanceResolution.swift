@@ -56,4 +56,15 @@ extension WorkspaceContentView {
             String(usesHostLayerBackground),
         ].joined(separator: "|")
     }
+
+    /// Whether the terminal backdrop changed between two resolved configs, so
+    /// the titlebar and the window background must be refreshed: the
+    /// background color (compared by ``NSColor/colorIdentity(includeAlpha:)``,
+    /// which tells apart Display P3 colors that clip to the same sRGB hex),
+    /// the opacity, or the blur.
+    static func terminalBackdropChanged(from previous: GhosttyConfig, to next: GhosttyConfig) -> Bool {
+        previous.backgroundColor.colorIdentity() != next.backgroundColor.colorIdentity()
+            || abs(previous.backgroundOpacity - next.backgroundOpacity) > 0.0001
+            || previous.backgroundBlur != next.backgroundBlur
+    }
 }
