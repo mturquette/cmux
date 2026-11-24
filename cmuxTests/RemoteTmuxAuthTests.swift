@@ -372,6 +372,32 @@ import Testing
         #expect(connection.pastePane(paneId: 1, text: "") == false)
     }
 
+    /// BACKLOG 18: only a `%session-changed` that names a new session id is a switch.
+    /// The first one after attach, a repeat of the same id, and a rename are not.
+    @Test @MainActor func sessionChangedToANewIdFiresSessionSwitchedOnce() {
+        let connection = RemoteTmuxControlConnection(
+            host: RemoteTmuxHost(destination: "user@host"), sessionName: "dnd"
+        )
+        var switches: [(from: String, to: String)] = []
+        let token = connection.addObserver(onSessionSwitched: { from, to in
+            switches.append((from, to))
+        })
+        defer { connection.removeObserver(token) }
+
+        connection.handleMessageForTesting(.sessionChanged(sessionId: 1, name: "dnd"))
+        connection.handleMessageForTesting(.sessionChanged(sessionId: 1, name: "dnd"))
+        connection.handleMessageForTesting(.sessionRenamed(sessionId: 1, name: "$1 dnd2", idBearingName: "dnd2"))
+        #expect(switches.isEmpty)
+
+        connection.handleMessageForTesting(.sessionChanged(sessionId: 2, name: "Scout"))
+
+        #expect(switches.count == 1)
+        #expect(switches.first?.from == "dnd2")
+        #expect(switches.first?.to == "Scout")
+        #expect(connection.sessionId == 2)
+        #expect(connection.sessionName == "Scout")
+    }
+
     @Test @MainActor func sessionRenamedUpdatesTrackedNameAndEmitsObserverWithoutSessionId() {
         // A documented `%session-renamed <name>` must still track the new name
         // (reused for reconnect) and fire the observer the mirror listens on.
