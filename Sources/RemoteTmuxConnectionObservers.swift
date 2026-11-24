@@ -21,6 +21,7 @@ final class RemoteTmuxConnectionObservers {
     private var paneTitleObservers: [Token: (_ paneId: Int) -> Void] = [:]
     private var activePaneObservers: [Token: (_ windowId: Int, _ paneId: Int) -> Void] = [:]
     private var sessionChangedObservers: [Token: (_ oldName: String, _ newName: String) -> Void] = [:]
+    private var sessionSwitchedObservers: [Token: (_ fromName: String, _ toName: String) -> Void] = [:]
     private var paneAgentObservers: [Token: (_ paneId: Int, _ rawValue: String) -> Void] = [:]
     private var topologyObservers: [Token: () -> Void] = [:]
     private var reconnectReadyObservers: [Token: () -> Void] = [:]
@@ -51,6 +52,10 @@ final class RemoteTmuxConnectionObservers {
     ///   - onSessionChanged: fires when tmux confirms a session name change via
     ///     `%session-changed` or `%session-renamed`; consumers must treat this as
     ///     the authoritative point for re-keying session-owned state.
+    ///   - onSessionSwitched: fires after `onSessionChanged` when `%session-changed`
+    ///     names a different session id than the tracked one: tmux moved this client
+    ///     to another session, for example because its own session ended with
+    ///     `detach-on-destroy` off. A rename never fires it.
     ///   - onTopologyChanged: fires when the window/pane topology changes.
     ///   - onReconnectReady: fires after reconnect attach drainage and reseeding.
     ///   - onExit: fires once when the connection PERMANENTLY ends (a genuine tmux
@@ -82,7 +87,8 @@ final class RemoteTmuxConnectionObservers {
         onReconnectReady: (() -> Void)?,
         onExit: (() -> Void)?,
         onConnectionStateChanged: ((RemoteTmuxControlConnection.ConnectionState) -> Void)?,
-        onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil
+        onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil,
+        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil
     ) -> Token {
         let token = Token()
         if let onPaneOutput { paneOutputObservers[token] = onPaneOutput }
@@ -92,6 +98,7 @@ final class RemoteTmuxConnectionObservers {
         if let onPaneTitleChanged { paneTitleObservers[token] = onPaneTitleChanged }
         if let onActivePaneChanged { activePaneObservers[token] = onActivePaneChanged }
         if let onSessionChanged { sessionChangedObservers[token] = onSessionChanged }
+        if let onSessionSwitched { sessionSwitchedObservers[token] = onSessionSwitched }
         if let onPaneAgent { paneAgentObservers[token] = onPaneAgent }
         if let onTopologyChanged { topologyObservers[token] = onTopologyChanged }
         if let onReconnectReady { reconnectReadyObservers[token] = onReconnectReady }
@@ -110,6 +117,7 @@ final class RemoteTmuxConnectionObservers {
         paneTitleObservers[token] = nil
         activePaneObservers[token] = nil
         sessionChangedObservers[token] = nil
+        sessionSwitchedObservers[token] = nil
         paneAgentObservers[token] = nil
         topologyObservers[token] = nil
         reconnectReadyObservers[token] = nil
@@ -161,6 +169,11 @@ final class RemoteTmuxConnectionObservers {
     /// Notifies every observer that the remote session name changed.
     func emitSessionChanged(oldName: String, newName: String) {
         for callback in Array(sessionChangedObservers.values) { callback(oldName, newName) }
+    }
+
+    /// Notifies every observer that tmux moved this client to another session.
+    func emitSessionSwitched(fromName: String, toName: String) {
+        for callback in Array(sessionSwitchedObservers.values) { callback(fromName, toName) }
     }
 
     /// Fans a pane's raw `@cmux_agent` value out to every agent-status observer.

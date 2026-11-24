@@ -26,7 +26,7 @@ import Testing
         var readyCount = 0
         _ = channel.addObserver(RemoteTmuxSessionObservers(
             onPaneOutput: nil, onPaneSeed: nil, onPaneCwd: nil, onPaneReflow: nil, onPaneTitleChanged: nil,
-            onActivePaneChanged: nil, onSessionChanged: nil, onPaneAgent: nil, onTopologyChanged: nil,
+            onActivePaneChanged: nil, onSessionChanged: nil, onSessionSwitched: nil, onPaneAgent: nil, onTopologyChanged: nil,
             onReconnectReady: { readyCount += 1 }, onExit: nil,
             onConnectionStateChanged: nil, onAuthRequired: nil
         ))
@@ -88,7 +88,7 @@ import Testing
         var received: [(Int, String)] = []
         _ = channel.addObserver(RemoteTmuxSessionObservers(
             onPaneOutput: nil, onPaneSeed: nil, onPaneCwd: nil, onPaneReflow: nil,
-            onPaneTitleChanged: nil, onActivePaneChanged: nil, onSessionChanged: nil,
+            onPaneTitleChanged: nil, onActivePaneChanged: nil, onSessionChanged: nil, onSessionSwitched: nil,
             onPaneAgent: { received.append(($0, $1)) }, onTopologyChanged: nil,
             onReconnectReady: nil, onExit: nil, onConnectionStateChanged: nil,
             onAuthRequired: nil

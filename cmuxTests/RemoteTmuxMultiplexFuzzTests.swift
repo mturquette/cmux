@@ -82,6 +82,9 @@ struct RemoteTmuxMultiplexFuzzTests {
             "onSessionChanged": .ownedElsewhere(
                 "the shared stream's %session-changed describes the hidden view session; per-session "
                     + "rename is driven by the coordinator"),
+            "onSessionSwitched": .ownedElsewhere(
+                "the shared stream switches only its hidden view session; a real session ending "
+                    + "reaches the coordinator through the reconcile, never as a switch"),
             "onPaneAgent": .scopedByPane,
             "onExit": .ownedElsewhere(
                 "%exit is host-stream death; the coordinator tears down every session, and fanning it "
@@ -99,6 +102,7 @@ struct RemoteTmuxMultiplexFuzzTests {
             onPaneTitleChanged: nil,
             onActivePaneChanged: nil,
             onSessionChanged: nil,
+            onSessionSwitched: nil,
             onPaneAgent: nil,
             onTopologyChanged: nil,
             onReconnectReady: nil,
@@ -590,6 +594,7 @@ private final class MultiplexFuzzHarness {
                 onPaneTitleChanged: nil,
                 onActivePaneChanged: nil,
                 onSessionChanged: nil,
+                onSessionSwitched: nil,
                 onPaneAgent: nil,
                 onTopologyChanged: nil,
                 onReconnectReady: { readyPerChannel[id, default: 0] += 1 },
@@ -638,6 +643,7 @@ private final class MultiplexFuzzHarness {
                 onPaneTitleChanged: nil,
                 onActivePaneChanged: nil,
                 onSessionChanged: nil,
+                onSessionSwitched: nil,
                 onPaneAgent: nil,
                 onTopologyChanged: nil,
                 onReconnectReady: nil,

@@ -48,6 +48,8 @@ extension RemoteTmuxControlConnection {
     ///     (e.g. the active pane's directory) onto the window's tab.
     ///   - onSessionChanged: fires when tmux confirms a session name change via
     ///     `%session-changed` or `%session-renamed`.
+    ///   - onSessionSwitched: fires after `onSessionChanged` when tmux moved this
+    ///     client to a session with a different id (never for a rename).
     ///   - onTopologyChanged: fires when the window/pane topology changes.
     ///   - onReconnectReady: fires after reconnect attach drainage and reseeding,
     ///     when observers may safely schedule commands against fresh topology.
@@ -75,7 +77,8 @@ extension RemoteTmuxControlConnection {
         onReconnectReady: (() -> Void)? = nil,
         onExit: (() -> Void)? = nil,
         onConnectionStateChanged: ((ConnectionState) -> Void)? = nil,
-        onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil
+        onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil,
+        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil
     ) -> ObserverToken {
         observers.add(
             onPaneOutput: onPaneOutput,
@@ -90,7 +93,8 @@ extension RemoteTmuxControlConnection {
             onReconnectReady: onReconnectReady,
             onExit: onExit,
             onConnectionStateChanged: onConnectionStateChanged,
-            onAuthRequired: onAuthRequired
+            onAuthRequired: onAuthRequired,
+            onSessionSwitched: onSessionSwitched
         )
     }
 

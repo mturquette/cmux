@@ -21,6 +21,9 @@ struct RemoteTmuxSessionObservers {
     var onPaneTitleChanged: ((_ paneId: Int) -> Void)?
     var onActivePaneChanged: ((_ windowId: Int, _ paneId: Int) -> Void)?
     var onSessionChanged: ((_ oldName: String, _ newName: String) -> Void)?
+    /// tmux moved this client to another session (a `%session-changed` with a new id).
+    /// A multiplexed channel never sees one: its stream belongs to a hidden view session.
+    var onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)?
     var onPaneAgent: ((_ paneId: Int, _ rawValue: String) -> Void)?
     var onTopologyChanged: (() -> Void)?
     /// Fires after reconnect attach drainage and reseeding, when observers may
@@ -51,6 +54,7 @@ struct RemoteTmuxSessionObservers {
         onPaneTitleChanged: ((_ paneId: Int) -> Void)?,
         onActivePaneChanged: ((_ windowId: Int, _ paneId: Int) -> Void)?,
         onSessionChanged: ((_ oldName: String, _ newName: String) -> Void)?,
+        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)?,
         onPaneAgent: ((_ paneId: Int, _ rawValue: String) -> Void)?,
         onTopologyChanged: (() -> Void)?,
         onReconnectReady: (() -> Void)?,
@@ -65,6 +69,7 @@ struct RemoteTmuxSessionObservers {
         self.onPaneTitleChanged = onPaneTitleChanged
         self.onActivePaneChanged = onActivePaneChanged
         self.onSessionChanged = onSessionChanged
+        self.onSessionSwitched = onSessionSwitched
         self.onPaneAgent = onPaneAgent
         self.onTopologyChanged = onTopologyChanged
         self.onReconnectReady = onReconnectReady
@@ -252,7 +257,8 @@ extension RemoteTmuxControlConnection: RemoteTmuxSessionSource {
             onReconnectReady: observers.onReconnectReady,
             onExit: observers.onExit,
             onConnectionStateChanged: observers.onConnectionStateChanged,
-            onAuthRequired: observers.onAuthRequired
+            onAuthRequired: observers.onAuthRequired,
+            onSessionSwitched: observers.onSessionSwitched
         )
     }
 }
