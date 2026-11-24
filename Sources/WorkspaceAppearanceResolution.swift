@@ -41,18 +41,18 @@ extension WorkspaceContentView {
 
     static func ghosttyAppearanceSignature(_ config: GhosttyConfig, usesHostLayerBackground: Bool) -> String {
         [
-            config.backgroundColor.hexString(includeAlpha: true),
-            config.foregroundColor.hexString(includeAlpha: true),
-            config.cursorColor.hexString(includeAlpha: true),
-            config.cursorTextColor.hexString(includeAlpha: true),
-            config.selectionBackground.hexString(includeAlpha: true),
-            config.selectionForeground.hexString(includeAlpha: true),
+            config.backgroundColor.colorIdentity(includeAlpha: true),
+            config.foregroundColor.colorIdentity(includeAlpha: true),
+            config.cursorColor.colorIdentity(includeAlpha: true),
+            config.cursorTextColor.colorIdentity(includeAlpha: true),
+            config.selectionBackground.colorIdentity(includeAlpha: true),
+            config.selectionForeground.colorIdentity(includeAlpha: true),
             String(format: "%.4f", config.backgroundOpacity),
             String(describing: config.backgroundBlur),
             String(format: "%.4f", config.surfaceTabBarFontSize),
             String(format: "%.4f", config.unfocusedSplitOpacity),
-            config.unfocusedSplitFill?.hexString(includeAlpha: true) ?? "nil",
-            config.splitDividerColor?.hexString(includeAlpha: true) ?? "nil",
+            config.unfocusedSplitFill?.colorIdentity(includeAlpha: true) ?? "nil",
+            config.splitDividerColor?.colorIdentity(includeAlpha: true) ?? "nil",
             String(usesHostLayerBackground),
         ].joined(separator: "|")
     }
