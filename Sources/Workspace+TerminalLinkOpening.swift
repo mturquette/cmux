@@ -40,6 +40,19 @@ extension Workspace: TerminalLinkOpenContainer {
     }
 
     func deferRemoteTerminalFileLinkOpen(sourcePanelId: UUID, rawValue: String) -> Bool {
+        let surfaceID = surfaceOwnershipTarget(for: sourcePanelId)?.surfaceID ?? sourcePanelId
+        if remoteTmuxMirrorFileSource(surfaceID: surfaceID) != nil {
+            // The link names a file on the mirror's host: fetch it over the mirror's
+            // connection, never a file of that name on this Mac (BACKLOG 8). Deferred,
+            // because Ghostty holds its surface lock while it asks to open a URL (#3370).
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                AppDelegate.shared?.remoteTmuxController.mirrorFileOpener.open(
+                    workspace: self, surfaceID: surfaceID, tokens: [rawValue]
+                )
+            }
+            return true
+        }
         guard remoteConfiguration?.transport == .ssh,
               let target = surfaceOwnershipTarget(for: sourcePanelId),
               terminalLinkIsRemoteTerminal(target.surfaceID),

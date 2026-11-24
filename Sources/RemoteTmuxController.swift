@@ -352,6 +352,10 @@ final class RemoteTmuxController {
     /// (see ``connectionKey(host:sessionName:)``).
     var sessionMirrors: [String: RemoteTmuxSessionMirror] = [:]
 
+    /// Opens a file link clicked in an ssh or et mirror pane by fetching it over the
+    /// mirror's connection (BACKLOG 8). Built on first use.
+    lazy var mirrorFileOpener: RemoteTmuxMirrorFileOpener = .live()
+
     let mirrorMembership = RemoteTmuxMirrorMembership()
 
     @discardableResult

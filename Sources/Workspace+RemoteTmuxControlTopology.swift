@@ -164,7 +164,7 @@ extension Workspace {
 
     /// The tmux host behind a mirrored pane: the session mirror's host, or the window
     /// mirror's own control stream (unwrapping a per-session channel over a shared stream).
-    private func remoteTmuxHost(of location: RemoteTmuxControlPaneLocation) -> RemoteTmuxHost? {
+    func remoteTmuxHost(of location: RemoteTmuxControlPaneLocation) -> RemoteTmuxHost? {
         if let host = remoteTmuxSessionMirror?.host { return host }
         var source = location.windowMirror?.connection
         while let channel = source as? RemoteTmuxSessionChannel { source = channel.underlying }

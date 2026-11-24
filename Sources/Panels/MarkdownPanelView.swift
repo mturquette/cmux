@@ -51,6 +51,15 @@ struct MarkdownPanelView: View {
 
             Divider()
 
+            if let remoteCopy = panel.remoteCopy {
+                RemoteFileCopyBanner(
+                    origin: remoteCopy,
+                    showsEditNotice: panel.showsRemoteCopyEditNotice,
+                    foregroundColor: themeForegroundColor
+                )
+                Divider()
+            }
+
             if panel.isFileUnavailable {
                 fileUnavailableView
             } else {
@@ -149,6 +158,9 @@ struct MarkdownPanelView: View {
             }
             if panel.displayMode == .preview {
                 MarkdownTypographyControl(panel: panel)
+            }
+            // A remote copy refreshes from its host, through the banner's button.
+            if panel.displayMode == .preview, panel.remoteCopy == nil {
                 PanelHeaderIconButton(
                     systemName: "arrow.clockwise",
                     label: String(localized: "filePreview.refresh", defaultValue: "Refresh"),

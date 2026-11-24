@@ -9232,6 +9232,20 @@ class GhosttyNSView: NSView, NSUserInterfaceValidations {
             return nil
         }
 
+        // A word in an ssh or et tmux mirror pane names a file on the mirror's host.
+        if runtimeOutcome != .openURL,
+           let resolvedPoint, let terminalSurface,
+           let workspace = terminalSurface.owningWorkspace(),
+           workspace.remoteTmuxMirrorFileSource(surfaceID: terminalSurface.id) != nil,
+           let panel = workspace.remoteTmuxControlPane(surfaceID: terminalSurface.id)?.pane.panel,
+           let snapshot = visibleWordPathSnapshot(at: resolvedPoint, panel: panel) {
+            let tokens = RemoteTerminalPathResolver().tokens(in: snapshot.line, column: snapshot.column)
+            AppDelegate.shared?.remoteTmuxController.mirrorFileOpener.open(
+                workspace: workspace, surfaceID: terminalSurface.id, tokens: tokens
+            )
+            return nil
+        }
+
         var resolvedPath: WordPathResolution?
         let route = commandClickReleaseRouter.route(
             commandHeld: cmdHeld,
