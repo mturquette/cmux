@@ -3,8 +3,8 @@ import Foundation
 /// Parsed arguments for `cmux tmux-mirror`.
 ///
 /// `cmux tmux-mirror [--socket-name <n> | --socket-path <p>] [--new-window] [--name <title>]
-/// [--focus | --no-focus]`, with `list` and `attach <session>` subcommands, following
-/// `cmux ssh-tmux`.
+/// [--focus | --no-focus]`, with `list`, `attach <session>`, `new <session> [--cwd <path>]`
+/// (also `start`) and `detach [<session>]` subcommands, following `cmux ssh-tmux`.
 struct TmuxMirrorInvocation: Equatable {
     enum Action: Equatable {
         case mirror
@@ -27,7 +27,7 @@ struct TmuxMirrorInvocation: Equatable {
     /// Subcommands that belong to `cmux local-tmux`, which runs a private, persistent server.
     /// Typing one here is a likely mix-up between the two commands, so it gets a pointer.
     static let localTmuxSubcommands: Set<String> = [
-        "start", "create", "open", "status", "info", "detach", "close", "kill", "delete", "cleanup", "prune",
+        "create", "open", "status", "info", "close", "kill", "delete", "cleanup", "prune",
     ]
 
     /// The help text. Its first line names `cmux local-tmux`, as `local-tmux`'s names this command.
@@ -36,6 +36,8 @@ struct TmuxMirrorInvocation: Equatable {
             Usage: cmux tmux-mirror [--socket-name <name> | --socket-path <path>] [--new-window] [--name <title>] [--focus | --no-focus]
                    cmux tmux-mirror list [--socket-name <name> | --socket-path <path>]
                    cmux tmux-mirror attach <session> [options]
+                   cmux tmux-mirror new <session> [--cwd <path>] [options]   (also: start)
+                   cmux tmux-mirror detach [<session>]
 
             Mirror an existing tmux server on this Mac without SSH (cmux local-tmux runs a private, persistent server).
             Each session becomes a workspace, each window a tab, and each multi-pane window a native split.
@@ -43,12 +45,17 @@ struct TmuxMirrorInvocation: Equatable {
             By default it mirrors the server `tmux ls` would show in this shell: the current pane's
             server inside tmux, otherwise the one chosen by TMUX_TMPDIR. When no server is running, it starts one with a session in the current directory.
 
+            new creates the session if it does not exist, in the current directory or --cwd, then mirrors it;
+            if it exists, new mirrors it, like tmux new -A. detach closes a mirror and keeps its session running;
+            with no session it detaches the mirror workspace it is typed in.
+
             Flags:
               --socket-name <name>  The server tmux -L <name> would use
               --socket-path <path>  The server tmux -S <path> would use
               --new-window          Open the mirror in a new window
               --name <title>        Workspace title
               --focus, --no-focus   Override the default focus behavior
+              --cwd <path>          Folder for the session new creates
             """)
     }
 
@@ -59,6 +66,7 @@ struct TmuxMirrorInvocation: Equatable {
         var workspaceName: String?
         var focus: Bool?
         var newWindow = false
+        var cwd: String?
 
         func value(after index: Int, for flag: String) throws -> String {
             guard index + 1 < commandArgs.count, !commandArgs[index + 1].hasPrefix("-") else {
@@ -99,6 +107,9 @@ struct TmuxMirrorInvocation: Equatable {
             case "--new-window":
                 newWindow = true
                 index += 1
+            case "--cwd":
+                cwd = try value(after: index, for: arg)
+                index += 2
             case "-h", "--help", "help":
                 throw CLIError(message: usage)
             default:
@@ -117,6 +128,10 @@ struct TmuxMirrorInvocation: Equatable {
                         action = .list
                     case "attach":
                         action = .attach(session: "")
+                    case "new", "start":
+                        action = .new(session: "", cwd: nil)
+                    case "detach":
+                        action = .detach(session: nil)
                     case let name where localTmuxSubcommands.contains(name):
                         throw CLIError(message: String(
                             format: String(
@@ -129,12 +144,12 @@ struct TmuxMirrorInvocation: Equatable {
                         throw CLIError(message: String(
                             format: String(
                                 localized: "cli.tmuxMirror.error.unknownSubcommand",
-                                defaultValue: "tmux-mirror: unknown subcommand '%@'; use list or attach <session>"
+                                defaultValue: "tmux-mirror: unknown subcommand '%@'; use list, attach <session>, new <session> or detach"
                             ),
                             arg
                         ))
                     }
-                } else if case .attach = action, sessionArgument == nil {
+                } else if sessionArgument == nil, action.map(Self.takesSessionArgument) == true {
                     sessionArgument = arg
                 } else {
                     throw CLIError(message: String(
@@ -147,6 +162,13 @@ struct TmuxMirrorInvocation: Equatable {
                 }
                 index += 1
             }
+        }
+
+        if cwd != nil, !Self.isNew(action) {
+            throw CLIError(message: String(
+                localized: "cli.tmuxMirror.error.cwdNeedsNew",
+                defaultValue: "tmux-mirror: --cwd only applies to new <session>"
+            ))
         }
 
         let resolved: Action
@@ -170,10 +192,18 @@ struct TmuxMirrorInvocation: Equatable {
                 ))
             }
             resolved = .attach(session: session)
-        case let .new(session, cwd):
+        case .new:
+            let session = try Self.newSessionName(sessionArgument)
             resolved = .new(session: session, cwd: cwd)
-        case let .detach(session):
-            resolved = .detach(session: session)
+        case .detach:
+            guard workspaceName == nil, !newWindow, focus == nil else {
+                throw CLIError(message: String(
+                    localized: "cli.tmuxMirror.error.detachOptions",
+                    defaultValue: "tmux-mirror detach only accepts a session and --socket-name or --socket-path"
+                ))
+            }
+            let session = sessionArgument?.trimmingCharacters(in: .whitespacesAndNewlines)
+            resolved = .detach(session: session?.isEmpty == false ? session : nil)
         }
         return TmuxMirrorInvocation(
             action: resolved,
@@ -182,5 +212,39 @@ struct TmuxMirrorInvocation: Equatable {
             focus: focus,
             newWindow: newWindow
         )
+    }
+
+    /// Whether `action` takes a session name as its next word.
+    private static func takesSessionArgument(_ action: Action) -> Bool {
+        switch action {
+        case .attach, .new, .detach: return true
+        case .mirror, .list: return false
+        }
+    }
+
+    private static func isNew(_ action: Action?) -> Bool {
+        if case .new = action { return true }
+        return false
+    }
+
+    /// The name `new` creates, refused when tmux would store a different one: tmux turns `.` and
+    /// `:` into `_`, so the mirror would then name a session that does not exist.
+    private static func newSessionName(_ raw: String?) throws -> String {
+        guard let name = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else {
+            throw CLIError(message: String(
+                localized: "cli.tmuxMirror.error.newRequiresSession",
+                defaultValue: "tmux-mirror new requires a session name"
+            ))
+        }
+        guard !name.contains("."), !name.contains(":") else {
+            throw CLIError(message: String(
+                format: String(
+                    localized: "cli.tmuxMirror.error.invalidSessionName",
+                    defaultValue: "tmux-mirror: tmux session names cannot contain '.' or ':' (got '%@')"
+                ),
+                name
+            ))
+        }
+        return name
     }
 }
