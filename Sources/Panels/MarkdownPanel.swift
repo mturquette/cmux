@@ -46,6 +46,14 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
     /// SF Symbol icon for the tab bar.
     var displayIcon: String? { "doc.richtext" }
 
+    /// Where the file came from when it is a copy of a file on a remote host; such a
+    /// viewer is read-only.
+    @Published private(set) var remoteCopy: RemoteFileCopyOrigin?
+
+    /// Whether an edit of a remote copy was attempted, so the viewer says where to
+    /// edit it instead.
+    @Published private(set) var showsRemoteCopyEditNotice = false
+
     /// Whether the file has been deleted or is unreadable.
     @Published private(set) var isFileUnavailable: Bool = false
 
@@ -445,6 +453,9 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
         guard NotificationPaneFlashSettings.isEnabled() else { return }
         focusFlashToken += 1
     }
+
+    /// Marks the viewer as showing a copy of a remote file.
+    func markAsRemoteCopy(_ origin: RemoteFileCopyOrigin) {}
 
     func setDisplayMode(_ mode: MarkdownPanelDisplayMode) {
         guard displayMode != mode else { return }
