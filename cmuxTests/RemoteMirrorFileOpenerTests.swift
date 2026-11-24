@@ -321,7 +321,7 @@ import Testing
     }
 
     // R6: a new click on the same pane cancels the fetch in progress.
-    @Test func aSecondClickCancelsTheFirstFetch() async throws {
+    @Test(.timeLimit(.minutes(1))) func aSecondClickCancelsTheFirstFetch() async throws {
         let h = try harness()
         defer { try? FileManager.default.removeItem(at: h.cache) }
         h.fetcher.holdUntilCancelled = true
