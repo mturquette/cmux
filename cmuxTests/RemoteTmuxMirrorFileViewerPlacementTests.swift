@@ -241,6 +241,29 @@ import Testing
         #expect(workspace.bonsplitController.selectedTab(inPane: pane)?.id == firstTab)
     }
 
+    // Review F47: the mirror's own reorder selects tabs and then restores the person's
+    // selection. Those selections are bookkeeping and must not change where the viewer came from.
+    @Test func aMirrorReorderDoesNotChangeWhereAViewerTabCameFrom() throws {
+        let mirrored = try mirrored(windows: [(1, 7), (2, 8)])
+        defer { mirrored.tearDown() }
+        let workspace = mirrored.workspace
+        let pane = try #require(workspace.bonsplitController.allPaneIds.first)
+        let first = try mirrored.windowPanelID(1)
+        let second = try mirrored.windowPanelID(2)
+        let firstTab = try #require(workspace.surfaceIdFromPanelId(first))
+        workspace.bonsplitController.selectTab(firstTab)
+        let path = try markdownFile()
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let viewer = try #require(workspace.openOrFocusMarkdownSplit(from: try mirrored.paneSurfaceID(7), filePath: path))
+        let viewerTab = try #require(workspace.surfaceIdFromPanelId(viewer.id))
+
+        #expect(workspace.reorderRemoteTmuxMirrorTabs(toPanelOrder: [second, first], keepingInPlace: [viewer.id]))
+        try #require(workspace.bonsplitController.selectedTab(inPane: pane)?.id == viewerTab)
+        #expect(workspace.closePanel(viewer.id, force: true))
+
+        #expect(workspace.bonsplitController.selectedTab(inPane: pane)?.id == firstTab)
+    }
+
     @Test func closingAViewerTabWhoseOriginIsGoneFallsBackToItsNeighbour() throws {
         let mirrored = try mirrored(windows: [(1, 7), (2, 8)])
         defer { mirrored.tearDown() }
