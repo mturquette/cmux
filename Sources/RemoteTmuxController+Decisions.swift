@@ -458,6 +458,62 @@ extension RemoteTmuxController {
             defaultValue: "This host is already connected through a different route; detach it before changing the route."
         )
     }
+
+    /// The notification shown when tmux moves a mirror's client from `fromName` to `toName`
+    /// (BACKLOG 18).
+    ///
+    /// - Parameters:
+    ///   - fromSessionStillRunning: Whether `fromName` still exists. tmux moves the client when
+    ///     its session ends with `detach-on-destroy` off, `previous` or `next`, and also when
+    ///     someone runs `switch-client` on it from another terminal.
+    ///   - detachOnDestroy: The server's `detach-on-destroy` value, or nil when unknown.
+    nonisolated static func sessionSwitchNotice(
+        fromName: String,
+        toName: String,
+        fromSessionStillRunning: Bool,
+        detachOnDestroy: String?
+    ) -> (title: String, body: String) {
+        if fromSessionStillRunning {
+            return (
+                String(localized: "remoteTmux.sessionSwitched.title", defaultValue: "tmux session switched"),
+                String(
+                    format: String(
+                        localized: "remoteTmux.sessionSwitched.moved",
+                        defaultValue: "tmux moved this mirror from %@ to %@."
+                    ),
+                    fromName, toName
+                )
+            )
+        }
+        let title = String(localized: "remoteTmux.sessionEnded.title", defaultValue: "tmux session ended")
+        guard let detachOnDestroy, !detachOnDestroy.isEmpty else {
+            return (title, String(
+                format: String(
+                    localized: "remoteTmux.sessionEnded.switched",
+                    defaultValue: "Session %@ ended. tmux switched to %@."
+                ),
+                fromName, toName
+            ))
+        }
+        return (title, String(
+            format: String(
+                localized: "remoteTmux.sessionEnded.switchedWithOption",
+                defaultValue: "Session %@ ended. tmux switched to %@ (detach-on-destroy is %@)."
+            ),
+            fromName, toName, detachOnDestroy
+        ))
+    }
+
+    /// The notification shown when a mirrored session ends and its workspace closes (R7).
+    nonisolated static func sessionEndedNotice(sessionName: String) -> (title: String, body: String) {
+        (
+            String(localized: "remoteTmux.sessionEnded.title", defaultValue: "tmux session ended"),
+            String(
+                format: String(localized: "remoteTmux.sessionEnded.body", defaultValue: "Session %@ ended."),
+                sessionName
+            )
+        )
+    }
 }
 
 @MainActor

@@ -243,6 +243,23 @@ struct RemoteTmuxMirrorTargetingTests {
         #expect(controller.sessionMirror(host: otherHost, paneId: 7) == nil)
     }
 
+    /// BACKLOG 18, the owner's wording: the ended session, where tmux went, and why.
+    @Test func sessionSwitchNoticeNamesBothSessionsAndTheOption() {
+        let ended = RemoteTmuxController.sessionSwitchNotice(
+            fromName: "dnd", toName: "Scout", fromSessionStillRunning: false, detachOnDestroy: "off"
+        )
+        #expect(ended.body == "Session dnd ended. tmux switched to Scout (detach-on-destroy is off).")
+        let unknownOption = RemoteTmuxController.sessionSwitchNotice(
+            fromName: "dnd", toName: "Scout", fromSessionStillRunning: false, detachOnDestroy: nil
+        )
+        #expect(unknownOption.body == "Session dnd ended. tmux switched to Scout.")
+        let moved = RemoteTmuxController.sessionSwitchNotice(
+            fromName: "dnd", toName: "Scout", fromSessionStillRunning: true, detachOnDestroy: "off"
+        )
+        #expect(moved.body == "tmux moved this mirror from dnd to Scout.")
+        #expect(RemoteTmuxController.sessionEndedNotice(sessionName: "dnd").body == "Session dnd ended.")
+    }
+
     /// The client is attached to a session other than the one the workspace's
     /// title names, so its tracked id is not the titled session's: no kill.
     @Test func workspaceCloseKillTargetRequiresTheTitledSession() {
