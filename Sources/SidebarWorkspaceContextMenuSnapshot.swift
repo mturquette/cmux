@@ -11,6 +11,8 @@ struct SidebarWorkspaceContextMenuSnapshot: Equatable {
     let remoteTargetWorkspaceIds: [UUID]
     let allRemoteTargetsConnecting: Bool
     let allRemoteTargetsDisconnected: Bool
+    /// Targets that mirror a tmux session, for the Detach item.
+    let mirrorTargetWorkspaceIds: [UUID]
     let pinState: WorkspaceActionDispatcher.PinState?
     let groupMenuSnapshot: WorkspaceGroupMenuSnapshot
     let canCreateEmptyGroup: Bool

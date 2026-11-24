@@ -153,6 +153,21 @@ extension TabItemView {
             .disabled(context.allRemoteTargetsDisconnected)
         }
 
+        if !context.mirrorTargetWorkspaceIds.isEmpty {
+            Divider()
+
+            // The same controller path as the Command Palette and `cmux tmux-mirror detach`.
+            Button(contextMenuLabel(
+                multi: String(localized: "contextMenu.detachTmuxSessions", defaultValue: "Detach tmux Sessions"),
+                single: String(localized: "contextMenu.detachTmuxSession", defaultValue: "Detach tmux Session"),
+                isMulti: isMulti
+            )) {
+                for workspaceId in context.mirrorTargetWorkspaceIds {
+                    AppDelegate.shared?.remoteTmuxController.detachMirror(workspaceId: workspaceId)
+                }
+            }
+        }
+
         Menu(String(localized: "contextMenu.workspaceColor", defaultValue: "Workspace Color")) {
             let tabColorPalette = WorkspaceTabColorSettings.palette()
             // The menu edits persisted manual colors. An origin tint is only a

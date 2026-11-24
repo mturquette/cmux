@@ -154,6 +154,7 @@ struct SidebarAppKitRowCellTests {
                 remoteTargetWorkspaceIds: [],
                 allRemoteTargetsConnecting: false,
                 allRemoteTargetsDisconnected: false,
+                mirrorTargetWorkspaceIds: [],
                 pinState: nil,
                 groupMenuSnapshot: WorkspaceGroupMenuSnapshot(items: []),
                 canCreateEmptyGroup: true,

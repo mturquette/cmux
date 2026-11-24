@@ -242,6 +242,7 @@ struct SidebarWorkspaceContextMenuTargetAggregateTests {
             checklistAddFieldActivationToken: 0,
             isChecklistPopoverPresented: false,
             isRemoteContextMenuEligible: isRemote,
+            isTmuxMirror: false,
             remoteConnectionState: remoteState,
             contextMenuPinState: nil,
             inferredTaskStatus: .todo,
