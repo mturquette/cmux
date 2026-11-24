@@ -165,6 +165,30 @@ struct RemoteTmuxMirrorTargetingTests {
         ) == "$1")
     }
 
+    /// Review F49: quitting cmux with a window marked to kill its sessions follows the
+    /// same rule as any close (R9).
+    @Test func quitKillTargetFollowsTheCloseGuard() {
+        // tmux moved dnd's client to Scout ($2), which a workspace outside the window shows.
+        #expect(RemoteTmuxController.quitKillTarget(
+            connectionExited: false, sessionId: 2, sessionName: "dnd",
+            attachedSessionName: "Scout", otherMirrors: [(sessionId: 2, sessionName: "Scout")]
+        ) == nil)
+        // A sibling outside the window shows the same session.
+        #expect(RemoteTmuxController.quitKillTarget(
+            connectionExited: false, sessionId: 4, sessionName: "work",
+            attachedSessionName: "work", otherMirrors: [(sessionId: 4, sessionName: "work")]
+        ) == nil)
+        // The control client already ended (a deliberate detach): nothing to kill.
+        #expect(RemoteTmuxController.quitKillTarget(
+            connectionExited: true, sessionId: 5, sessionName: "dev",
+            attachedSessionName: "dev", otherMirrors: []
+        ) == nil)
+        #expect(RemoteTmuxController.quitKillTarget(
+            connectionExited: false, sessionId: 1, sessionName: "dnd",
+            attachedSessionName: "dnd", otherMirrors: [(sessionId: 2, sessionName: "Scout")]
+        ) == "$1")
+    }
+
     /// BACKLOG 18, the owner's case: `dnd` and `Scout` are both mirrored, `dnd`
     /// ends with `detach-on-destroy off`, and tmux moves `dnd`'s client to
     /// `Scout`. One session must never show in two workspaces: the `dnd`

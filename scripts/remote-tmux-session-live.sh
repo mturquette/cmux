@@ -182,16 +182,12 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   ( mirror "$sock" --no-focus new race >"$ROOT/a9.out.$i" 2>&1; echo $? > "$ROOT/a9.$i" ) & pids="$pids $!"
 done
 for p in $pids; do wait "$p"; done
-# The app attaches one mirror per server at a time, so a command that arrives during
-# another's attach is told so instead of attaching twice. That is the outcome R5 asks for.
-ok=0; busy=0; for i in 1 2 3 4 5 6 7 8 9 10; do
-  if [ "$(cat "$ROOT/a9.$i")" = 0 ]; then ok=$((ok + 1))
-  elif grep -q 'already attaching' "$ROOT/a9.out.$i"; then busy=$((busy + 1))
-  else info "run $i: $(head -c 300 "$ROOT/a9.out.$i")"; fi
+# The app attaches one mirror per server at a time. A new that arrives during another's
+# attach of the same session ends in the state it asked for, so it succeeds (review F51).
+ok=0; for i in 1 2 3 4 5 6 7 8 9 10; do
+  if [ "$(cat "$ROOT/a9.$i")" = 0 ]; then ok=$((ok + 1)); else info "run $i: $(head -c 300 "$ROOT/a9.out.$i")"; fi
 done
-info "$ok attached, $busy were told another attach was in progress"
-expect "every command either attached or was told another attach was running" [ $((ok + busy)) -eq 10 ]
-expect "at least one attached" [ "$ok" -ge 1 ]
+expect "all ten exit 0 ($ok did)" [ "$ok" -eq 10 ]
 expect "one race session" [ "$(session_count "$sock")" -eq 1 ]
 expect "one race workspace" wait_until 10 one_title race
 end_server "$sock" race
@@ -226,21 +222,16 @@ for name in "my session" "it's" 'a$HOME' "a-b"; do
     info "sessions: $(t "$sock" list-sessions -F '#{session_name}' 2>&1 | tr '\n' '|')"
   fi
 done
-# A name outside ASCII, from a UTF-8 shell as a user would type it. tmux prints such names
-# as `_` to a client without a UTF-8 locale, which the app's own tmux calls may be, so this
-# is recorded rather than judged: it is the same for `attach` and outside this change.
-out="$(LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 mirror "$sock" --no-focus new "émoji🙂" 2>&1)"; status=$?
-utf8_has() { LC_ALL=en_US.UTF-8 "$TMUX_BIN" -u -S "$1" has-session -t "=$2" 2>/dev/null; }
-if utf8_has "$sock" "émoji🙂"; then info "émoji🙂 was created with its exact name"; else info "émoji🙂 was not found by its exact name"; fi
-info "new exited $status: $(printf '%s' "$out" | head -c 200)"
-stored="émoji🙂"
-for name in "dnd.x" "a:b" '$HOME'; do
-  mirror "$sock" --no-focus new "$name" >/dev/null 2>&1; status=$?
-  expect "refused: $name" [ "$status" -ne 0 ]
+before="$(session_count "$sock")"
+# Names outside printable ASCII are refused for now (review F50): tmux prints their bytes as
+# `_` to a client that is not flagged UTF-8, and the mirror then cannot find the session.
+for name in "dnd.x" "a:b" '$HOME' "émoji🙂" "café" "$(printf 'bell\a')"; do
+  LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 mirror "$sock" --no-focus new "$name" >/dev/null 2>&1; status=$?
+  expect "refused: $(printf '%s' "$name" | tr -d '\a')" [ "$status" -ne 0 ]
 done
+expect "no session was created for a refused name" [ "$(session_count "$sock")" -eq "$before" ]
 expect "no rewritten name appeared" no_session "$sock" "dnd_x"
-expect "no \$HOME session appeared" [ "$(t "$sock" list-sessions -F '#{session_name}' | grep -c '^\$HOME$')" -eq 0 ]
-end_server "$sock" keep "my session" "it's" 'a$HOME' "a-b" "$stored"
+end_server "$sock" keep "my session" "it's" 'a$HOME' "a-b"
 
 check A8 "new does not match an existing session by prefix"
 sock="$(new_server a8 on dnd)"
@@ -330,7 +321,7 @@ expect "the workspace closes" wait_until 10 no_title only
 
 # ---------------------------------------------------------------------------
 check T6 "detach keeps the session running"
-sock="$(new_server t6 on dnd Scout)"
+sock="$(new_server t6 on dnd Scout Idle)"
 mirror "$sock" --no-focus attach dnd >/dev/null 2>&1
 mirror "$sock" --no-focus attach Scout >/dev/null 2>&1
 wait_until 10 one_title dnd; wait_until 10 one_title Scout
@@ -340,6 +331,20 @@ expect "the dnd workspace closes" wait_until 10 no_title dnd
 expect "dnd is still running" has_session "$sock" dnd
 expect "Scout's workspace stays" one_title Scout
 
+check F52 "detach refuses a session no workspace mirrors"
+out="$(mirror "$sock" detach Idle 2>&1)"; status=$?
+expect "detach Idle exits non-zero" [ "$status" -ne 0 ]
+info "it said: $(printf '%s' "$out" | head -c 200)"
+expect "Idle is still running" has_session "$sock" Idle
+
+check A12 "detach with no session, outside a mirror, refuses and lists only mirrored sessions"
+out="$(mirror "$sock" detach 2>&1)"; status=$?
+info "it said: $(printf '%s' "$out" | head -c 200)"
+expect "it exits non-zero" [ "$status" -ne 0 ]
+expect "it lists the mirrored session" bash -c "printf '%s' \"\$1\" | grep -q 'Scout'" _ "$out"
+expect "it leaves out sessions no workspace mirrors" bash -c "! printf '%s' \"\$1\" | grep -qE 'Idle|dnd'" _ "$out"
+expect "every session survives" bash -c "'$TMUX_BIN' -S '$sock' has-session -t =dnd && '$TMUX_BIN' -S '$sock' has-session -t =Scout && '$TMUX_BIN' -S '$sock' has-session -t =Idle"
+
 check T6-pane "detach typed inside a mirrored pane detaches that pane's mirror"
 t "$sock" send-keys -t =Scout: "CMUX_SOCKET_PATH='$APP_SOCKET' '$APP_CLI' tmux-mirror detach; echo detach-exit=\$?" Enter
 if wait_until 15 no_title Scout; then pass "the Scout workspace closes"; else
@@ -347,13 +352,7 @@ if wait_until 15 no_title Scout; then pass "the Scout workspace closes"; else
   info "pane says: $(t "$sock" capture-pane -p -t =Scout: 2>&1 | grep -v '^$' | tail -4 | tr '\n' '|')"
 fi
 expect "Scout is still running" has_session "$sock" Scout
-
-check A12 "detach with no session, outside a mirror, refuses and lists sessions"
-out="$(mirror "$sock" detach 2>&1)"; status=$?
-expect "it exits non-zero" [ "$status" -ne 0 ]
-expect "it lists the sessions" bash -c "printf '%s' \"\$1\" | grep -q 'dnd'" _ "$out"
-expect "both sessions survive" bash -c "'$TMUX_BIN' -S '$sock' has-session -t =dnd && '$TMUX_BIN' -S '$sock' has-session -t =Scout"
-end_server "$sock" dnd Scout
+end_server "$sock" dnd Scout Idle
 
 echo
 echo "passed: $PASSES  failed: $FAILURES"
