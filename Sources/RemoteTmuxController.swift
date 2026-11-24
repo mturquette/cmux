@@ -568,6 +568,7 @@ final class RemoteTmuxController {
                 propagateToRemoteTmux: false
             )
         }
+        mirror.owningController = self
         insertSessionMirror(mirror, forKey: key)
         return mirror
     }
@@ -802,6 +803,16 @@ final class RemoteTmuxController {
             }
 
         }
+    }
+
+    /// tmux moved a mirror's control client from `fromName` to `toName`, typically because
+    /// `fromName` ended with `detach-on-destroy` off. Runs after the name change was applied.
+    func handleMirrorSessionSwitched(
+        mirror: RemoteTmuxSessionMirror,
+        fromName: String,
+        toName: String
+    ) {
+        guard sessionMirrors.values.contains(where: { $0 === mirror }) else { return }
     }
 
     /// A split was requested from a mirrored multi-pane surface → propagate to

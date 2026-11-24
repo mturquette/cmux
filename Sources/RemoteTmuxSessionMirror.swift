@@ -23,6 +23,10 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
     let onControlPaneRemoved: (PaneID, UUID?) -> Void
     let onControlSurfaceRemoved: (UUID) -> Void
 
+    /// The controller that created this mirror and owns its session-keyed state. Session
+    /// events go to it, so a controller other than the app's (a test's) sees its own mirrors.
+    weak var owningController: RemoteTmuxController?
+
     /// Updates the tracked session name after a `rename-session`.
     func setSessionName(_ name: String) { sessionName = name }
 
@@ -239,6 +243,12 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
             onSessionChanged: { [weak self] oldName, newName in
                 self?.handleSessionNameChanged(oldName: oldName, newName: newName)
             },
+            onSessionSwitched: { [weak self] fromName, toName in
+                guard let self else { return }
+                (owningController ?? AppDelegate.shared?.remoteTmuxController)?.handleMirrorSessionSwitched(
+                    mirror: self, fromName: fromName, toName: toName
+                )
+            },
             onPaneAgent: { [weak self] paneId, _ in
                 self?.refreshAgentStatus()
                 self?.observeAgentTurn(paneId: paneId)
@@ -315,7 +325,7 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
     /// Tmux confirmed a session rename. The controller owns the session-keyed
     /// dictionaries, so it performs the re-key and then updates this mirror.
     private func handleSessionNameChanged(oldName: String, newName: String) {
-        AppDelegate.shared?.remoteTmuxController.handleMirrorSessionNameChanged(
+        (owningController ?? AppDelegate.shared?.remoteTmuxController)?.handleMirrorSessionNameChanged(
             mirror: self,
             oldName: oldName,
             newName: newName

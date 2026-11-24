@@ -443,6 +443,10 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
                 // The shared stream's %session-changed describes the hidden view session,
                 // not this real session; per-session rename is driven by the coordinator.
             },
+            onSessionSwitched: { _, _ in
+                // Only the hidden view session can switch on the shared stream. A real
+                // session ending reaches the coordinator through the reconcile instead.
+            },
             onPaneAgent: { [weak self] paneId, rawValue in
                 guard let self, self.ownsPane(paneId) else { return }
                 for o in self.observers.values { o.onPaneAgent?(paneId, rawValue) }

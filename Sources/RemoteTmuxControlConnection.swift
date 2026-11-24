@@ -2103,12 +2103,21 @@ final class RemoteTmuxControlConnection {
             return
         }
         let oldName = sessionName
+        let oldSessionId = sessionId
         if let newSessionId { sessionId = newSessionId }
         sessionName = safeName
         let idSuffix = newSessionId.map { " $\($0)" } ?? ""
         record("\(event)\(idSuffix)")
         observers.emitSessionChanged(oldName: oldName, newName: safeName)
         if refetchWindows { requestWindows() }
+        // A switch, not a rename: tmux moved this client to a different session,
+        // typically because its own session ended with detach-on-destroy off. The
+        // first `%session-changed` after attach only reports the attached id. Last,
+        // because an observer may tear this connection down in response.
+        if refetchWindows, let oldSessionId, let newSessionId, oldSessionId != newSessionId {
+            record("session-switched $\(oldSessionId) -> $\(newSessionId)")
+            observers.emitSessionSwitched(fromName: oldName, toName: safeName)
+        }
     }
 
     private func sessionRenamedName(sessionId renamedSessionId: Int?, documentedName: String, idBearingName: String?) -> String? {
