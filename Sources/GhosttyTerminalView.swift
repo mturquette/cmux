@@ -2962,7 +2962,7 @@ class GhosttyApp {
         defaultBackgroundUpdateScope = scope
         defaultBackgroundScopeSource = source
 
-        let previousHex = defaultBackgroundColor.hexString()
+        let previousHex = Self.backgroundChangeKey(defaultBackgroundColor)
         let previousOpacity = defaultBackgroundOpacity
         let previousBlur = defaultBackgroundBlur
         let previousForegroundHex = defaultForegroundColor.hexString()
@@ -2993,7 +2993,7 @@ class GhosttyApp {
             defaultSelectionForeground = selectionForeground
         }
         let hasChanged = forceNotify ||
-            previousHex != defaultBackgroundColor.hexString() ||
+            previousHex != Self.backgroundChangeKey(defaultBackgroundColor) ||
             abs(previousOpacity - defaultBackgroundOpacity) > 0.0001 ||
             previousBlur != defaultBackgroundBlur ||
             previousForegroundHex != defaultForegroundColor.hexString() ||
@@ -3079,6 +3079,13 @@ class GhosttyApp {
         logBackground(
             "action event target=\(targetLabel) action=\(actionLabel(for: action)) tab=\(tabId?.uuidString ?? "nil") surface=\(surfaceId?.uuidString ?? "nil")"
         )
+    }
+
+    /// The background as change detection compares it: the hex plus the
+    /// color space, so switching `window-colorspace` repaints even when two
+    /// colors share an sRGB hex once clipped.
+    private static func backgroundChangeKey(_ color: NSColor) -> String {
+        color.isDisplayP3 ? "p3:\(color.componentHexString())" : color.hexString()
     }
 
     /// OSC color changes are direct colors, which Ghostty reads in the
