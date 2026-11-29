@@ -10,7 +10,8 @@ import Foundation
 final class RemoteTmuxWindowRegistry {
     /// Endpoint ``RemoteTmuxHost/connectionHash`` values with an in-flight
     /// attach, so a re-entrant call across the `await` gap can't duplicate work.
-    private var pendingAttaches: Set<String> = []
+    /// The value is the session that attach asked for, or `nil` for every session.
+    private var pendingAttaches: [String: String?] = [:]
     /// Window ids whose pending close was initiated by an explicit close of the
     /// window's LAST remote workspace (a tab/session close), so the close-commit
     /// handler kills the remote session(s) instead of merely detaching. A plain
@@ -22,15 +23,23 @@ final class RemoteTmuxWindowRegistry {
     /// Atomically records an in-flight attach for `hostHash`; returns `false` if one
     /// is already in flight (the re-entrant-attach guard). Synchronous and
     /// non-suspending so it can guard an `await` gap.
-    func beginAttach(hostHash: String) -> Bool {
-        guard !pendingAttaches.contains(hostHash) else { return false }
-        pendingAttaches.insert(hostHash)
+    func beginAttach(hostHash: String, sessionName: String? = nil) -> Bool {
+        guard pendingAttaches[hostHash] == nil else { return false }
+        pendingAttaches[hostHash] = .some(sessionName)
         return true
     }
 
     /// Clears the in-flight-attach marker for `hostHash` (the `defer`).
     func endAttach(hostHash: String) {
-        pendingAttaches.remove(hostHash)
+        pendingAttaches.removeValue(forKey: hostHash)
+    }
+
+    /// Whether the attach in flight for `hostHash` asked for exactly `sessionName`.
+    /// A refused second attach for the same session will be served by the first one;
+    /// a refused attach for any other session will not.
+    func isAttachInFlight(hostHash: String, forSession sessionName: String) -> Bool {
+        guard let inFlight = pendingAttaches[hostHash] else { return false }
+        return inFlight == sessionName
     }
 
     /// Whether an attach for `hostHash` is currently in flight. The login-offer path
@@ -38,7 +47,7 @@ final class RemoteTmuxWindowRegistry {
     /// interactive login, and opening the in-app sign-in tab as well makes two ssh
     /// processes race for one security key.
     func isAttachInFlight(hostHash: String) -> Bool {
-        pendingAttaches.contains(hostHash)
+        pendingAttaches[hostHash] != nil
     }
 
     /// Marks `windowId`'s impending close as a tab/session close that should kill
@@ -61,4 +70,14 @@ final class RemoteTmuxWindowRegistry {
     func windowsMarkedForKillOnClose() -> [UUID] {
         Array(killSessionsOnClose)
     }
+}
+
+/// An attach refused because another attach for the same host is in flight and asked for
+/// the very session this one asks for. The first attach will mirror that session, so a caller
+/// that only wants the session mirrored may treat this as done. A refusal while another
+/// session's attach is in flight stays ``RemoteTmuxError/unreachable(_:)``.
+struct RemoteTmuxSameSessionAttachInFlight: Error, Sendable, CustomStringConvertible {
+    let destination: String
+    let sessionName: String
+    var description: String { RemoteTmuxError.unreachable("already attaching \(destination)").message }
 }

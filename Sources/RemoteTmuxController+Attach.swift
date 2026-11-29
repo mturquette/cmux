@@ -3,6 +3,17 @@ import Foundation
 
 @MainActor
 extension RemoteTmuxController {
+    /// The error for an attach the in-flight guard refused. Only a refusal for the same session
+    /// the in-flight attach asked for is ``RemoteTmuxSameSessionAttachInFlight``, because only
+    /// then does the first attach mirror what this caller asked for.
+    func concurrentAttachRefusal(host: RemoteTmuxHost, sessionName: String?) -> Error {
+        if let sessionName,
+           windowRegistry.isAttachInFlight(hostHash: host.connectionHash, forSession: sessionName) {
+            return RemoteTmuxSameSessionAttachInFlight(destination: host.destination, sessionName: sessionName)
+        }
+        return RemoteTmuxError.unreachable("already attaching \(host.destination)")
+    }
+
     /// How long a fresh mirror gets to publish its first topology before the attach gives up on it
     /// (seconds). Used by the readiness barrier the caller waits on,
     /// ``mirrorsWithPublishedTopology(host:workspaceIds:in:timeoutSeconds:)``.
@@ -55,8 +66,8 @@ extension RemoteTmuxController {
                 throw RemoteTmuxError.unreachable("app not ready")
             }
         }
-        guard windowRegistry.beginAttach(hostHash: host.connectionHash) else {
-            throw RemoteTmuxError.unreachable("already attaching \(host.destination)")
+        guard windowRegistry.beginAttach(hostHash: host.connectionHash, sessionName: sessionName) else {
+            throw concurrentAttachRefusal(host: host, sessionName: sessionName)
         }
         defer { windowRegistry.endAttach(hostHash: host.connectionHash) }
 
