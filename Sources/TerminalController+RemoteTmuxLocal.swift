@@ -40,13 +40,16 @@ extension TerminalController {
     /// Runs a remote-tmux RPC for `host`, rewording any ``RemoteTmuxError`` through the host's
     /// transport profile, so a local mirror's failures talk about this Mac rather than about a
     /// remote host reached over ssh. ssh and et errors pass through unchanged.
+    ///
+    /// - Parameter mapError: The caller's own error replies, checked first (see `v2VmCall`).
     nonisolated func remoteTmuxCall(
         id: Any?,
         host: RemoteTmuxHost,
         timeoutSeconds: TimeInterval?,
+        mapError: (Error) -> String? = { _ in nil },
         _ work: @escaping () async throws -> [String: Any]
     ) -> String {
-        v2VmCall(id: id, timeoutSeconds: timeoutSeconds) {
+        v2VmCall(id: id, timeoutSeconds: timeoutSeconds, mapError: mapError) {
             do {
                 return try await work()
             } catch let error as RemoteTmuxError {
