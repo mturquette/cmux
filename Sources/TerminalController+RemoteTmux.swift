@@ -461,7 +461,12 @@ extension TerminalController {
             }
             return v2Error(id: id, code: "invalid_params", message: String(localized: "socket.remoteTmux.hostAndSessionRequired", defaultValue: "host and session are required"))
         }
-        return remoteTmuxCall(id: id, host: host, timeoutSeconds: 10) {
+        // A refusal is cmux's own answer, so it goes back as its message, not as a tmux failure.
+        let mapRefusal: (Error) -> String? = { error in
+            guard let refusal = error as? RemoteTmuxDetachRefusal else { return nil }
+            return self.v2Error(id: id, code: "not_mirrored", message: refusal.message)
+        }
+        return remoteTmuxCall(id: id, host: host, timeoutSeconds: 10, mapError: mapRefusal) {
             let session: String = try await MainActor.run {
                 guard let controller = AppDelegate.shared?.remoteTmuxController else {
                     throw RemoteTmuxError.unreachable("app not ready")
@@ -470,7 +475,7 @@ extension TerminalController {
                     // Nothing named, and not typed in a mirrored pane: list what could be named,
                     // which is only the sessions a workspace mirrors (Q-S2 (a)).
                     let mirrored = controller.mirroredSessionNames(host: host)
-                    throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
+                    throw RemoteTmuxDetachRefusal(message: String(
                         format: String(
                             localized: "socket.remoteTmux.detach.needsSession",
                             defaultValue: "name a session to detach, or run this in a mirrored pane. Mirrored sessions: %@"
@@ -481,7 +486,7 @@ extension TerminalController {
                 guard let session = named
                     ?? paneId.flatMap({ controller.sessionMirror(host: host, paneId: $0)?.sessionName })
                 else {
-                    throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
+                    throw RemoteTmuxDetachRefusal(message: String(
                         localized: "socket.remoteTmux.detach.paneNotMirrored",
                         defaultValue: "this pane is not in a cmux mirror"
                     ))
@@ -490,7 +495,7 @@ extension TerminalController {
                 guard controller.sessionMirror(host: host, sessionName: session) != nil
                     || controller.connection(host: host, sessionName: session) != nil
                 else {
-                    throw RemoteTmuxError.commandFailed(exitCode: 1, stderr: String(
+                    throw RemoteTmuxDetachRefusal(message: String(
                         format: String(
                             localized: "socket.remoteTmux.detach.notMirrored",
                             defaultValue: "no workspace mirrors the tmux session %@"
@@ -789,5 +794,14 @@ extension TerminalController {
             dict["created"] = created
         }
         return dict
+    }
+}
+
+extension TerminalController {
+    /// `remote.tmux.detach` declined to detach anything: no session was named outside a mirrored
+    /// pane, the pane is not in a mirror, or no workspace mirrors the named session. It is cmux's
+    /// own answer, so the reply carries `message` as it is, with the `not_mirrored` code.
+    struct RemoteTmuxDetachRefusal: Error, Sendable {
+        let message: String
     }
 }
