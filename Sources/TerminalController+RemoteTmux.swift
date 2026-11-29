@@ -324,13 +324,18 @@ extension TerminalController {
             let windowTarget = await MainActor.run {
                 self.remoteTmuxAttachWindowTarget(routing: routing)
             }
-            let outcome = try await controller.attachHost(
-                host: host,
-                windowTarget: windowTarget,
-                activate: activate,
-                workspaceName: workspaceName,
-                sessionName: sessionName
-            )
+            let outcome: RemoteTmuxAttachOutcome
+            do {
+                outcome = try await controller.attachHost(
+                    host: host,
+                    windowTarget: windowTarget,
+                    activate: activate,
+                    workspaceName: workspaceName,
+                    sessionName: sessionName
+                )
+            } catch let inFlight as RemoteTmuxSameSessionAttachInFlight {
+                return Self.remoteTmuxAlreadyAttachingResult(inFlight)
+            }
             switch outcome {
             case .mirrored(let windowId, let workspaceIds):
                 return [
@@ -376,13 +381,18 @@ extension TerminalController {
             else {
                 throw RemoteTmuxError.unreachable("app not ready")
             }
-            let outcome = try await controller.attachHost(
-                host: host,
-                windowTarget: .dedicatedNewWindow,
-                activate: activate,
-                workspaceName: workspaceName,
-                sessionName: sessionName
-            )
+            let outcome: RemoteTmuxAttachOutcome
+            do {
+                outcome = try await controller.attachHost(
+                    host: host,
+                    windowTarget: .dedicatedNewWindow,
+                    activate: activate,
+                    workspaceName: workspaceName,
+                    sessionName: sessionName
+                )
+            } catch let inFlight as RemoteTmuxSameSessionAttachInFlight {
+                return Self.remoteTmuxAlreadyAttachingResult(inFlight)
+            }
             switch outcome {
             case .mirrored(let windowId, let workspaceIds):
                 return [
@@ -803,5 +813,19 @@ extension TerminalController {
     /// own answer, so the reply carries `message` as it is, with the `not_mirrored` code.
     struct RemoteTmuxDetachRefusal: Error, Sendable {
         let message: String
+    }
+
+    /// The reply to an attach that arrived while another attach for the same session was under
+    /// way: that attach mirrors the session, so this one reports it as mirrored with
+    /// `already_attaching`, and carries no window or workspace ids because it created none.
+    nonisolated static func remoteTmuxAlreadyAttachingResult(
+        _ inFlight: RemoteTmuxSameSessionAttachInFlight
+    ) -> [String: Any] {
+        [
+            "host": inFlight.destination,
+            "mirrored": true,
+            "already_attaching": true,
+            "session": inFlight.sessionName,
+        ]
     }
 }

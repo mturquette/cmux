@@ -139,10 +139,10 @@ extension RemoteTmuxController {
         }
         try refuseARouteTheLiveConnectionDoesNotUse(host)
 
-        let beganAttach = windowRegistry.beginAttach(hostHash: host.connectionHash)
+        let beganAttach = windowRegistry.beginAttach(hostHash: host.connectionHash, sessionName: sessionName)
         if !beganAttach {
             guard let view = multiplexedViewsByHost[host.connectionHash] else {
-                throw RemoteTmuxError.unreachable("already attaching \(host.destination)")
+                throw concurrentAttachRefusal(host: host, sessionName: sessionName)
             }
             _ = await view.awaitFirstWorkspaces()
             let existingMirrorWindowID = existingMirrorManager(for: host)
