@@ -418,6 +418,8 @@ check F52 "detach refuses a session no workspace mirrors"
 out="$(mirror "$sock" detach Idle 2>&1)"; status=$?
 expect "detach Idle exits non-zero" [ "$status" -ne 0 ]
 info "it said: $(printf '%s' "$out" | head -c 200)"
+expect "it names the session and the reason" bash -c "printf '%s' \"\$1\" | grep -q 'no workspace mirrors the tmux session Idle'" _ "$out"
+expect "it reads as cmux's refusal, not a tmux failure" bash -c "! printf '%s' \"\$1\" | grep -qi 'tmux failed'" _ "$out"
 expect "Idle is still running" has_session "$sock" Idle
 
 check A12 "detach with no session, outside a mirror, refuses and lists only mirrored sessions"
@@ -426,6 +428,7 @@ info "it said: $(printf '%s' "$out" | head -c 200)"
 expect "it exits non-zero" [ "$status" -ne 0 ]
 expect "it lists the mirrored session" bash -c "printf '%s' \"\$1\" | grep -q 'Scout'" _ "$out"
 expect "it leaves out sessions no workspace mirrors" bash -c "! printf '%s' \"\$1\" | grep -qE 'Idle|dnd'" _ "$out"
+expect "it reads as cmux's refusal, not a tmux failure" bash -c "! printf '%s' \"\$1\" | grep -qi 'tmux failed'" _ "$out"
 expect "every session survives" bash -c "'$TMUX_BIN' -S '$sock' has-session -t =dnd && '$TMUX_BIN' -S '$sock' has-session -t =Scout && '$TMUX_BIN' -S '$sock' has-session -t =Idle"
 
 check T6-pane "detach typed inside a mirrored pane detaches that pane's mirror"
