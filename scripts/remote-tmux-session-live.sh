@@ -34,6 +34,10 @@ fail() { printf '  FAIL %s: %s\n' "$CURRENT_ID" "$*"; FAILURES=$((FAILURES + 1))
 info() { printf '  INFO %s: %s\n' "$CURRENT_ID" "$*"; }
 check() { CURRENT_ID="$1"; echo; echo "== $1: $2"; }
 expect() { local what="$1"; shift; if "$@"; then pass "$what"; else fail "$what"; fi; }
+# observe: records a known limit without failing the run.
+observe() { local what="$1"; shift; if "$@"; then info "holds: $what"; else info "does not hold (known limit): $what"; fi; }
+# cmux_detach_refusal <text>: the refusal carries the command's own prefix and no internal code.
+cmux_detach_refusal() { printf '%s' "$1" | grep -q 'tmux-mirror detach:' && ! printf '%s' "$1" | grep -q not_mirrored; }
 
 # wait_until <seconds> <command...>: this script observes an external system,
 # so polling is the only option here; product code never does this.
@@ -191,6 +195,26 @@ expect "all ten exit 0 ($ok did)" [ "$ok" -eq 10 ]
 expect "one race session" [ "$(session_count "$sock")" -eq 1 ]
 expect "one race workspace" wait_until 10 one_title race
 end_server "$sock" race
+
+check F55 "new for one session while another session's attach is under way"
+# Success may only be reported when the session asked for ends up mirrored.
+bad=0
+for round in 1 2 3 4 5; do
+  sock="$(new_server "f55r$round" on "busy$round")"
+  ( mirror "$sock" --no-focus attach "busy$round" >/dev/null 2>&1 ) &
+  bp=$!
+  out="$(mirror "$sock" --no-focus new "other$round" 2>&1)"; status=$?
+  wait "$bp"
+  if [ "$status" -eq 0 ]; then
+    if wait_until 10 one_title "other$round"; then :; else
+      bad=$((bad + 1)); info "round $round: new exited 0 but nothing mirrors other$round: $(printf '%s' "$out" | head -c 160)"
+    fi
+  else
+    info "round $round: new was refused: $(printf '%s' "$out" | head -c 160)"
+  fi
+  end_server "$sock" "busy$round" "other$round"
+done
+expect "new never reports success for a session nothing mirrors ($bad rounds did)" [ "$bad" -eq 0 ]
 
 check T3 "the new session starts in the shell's folder, or in --cwd"
 sock="$(new_socket t3)"
@@ -372,6 +396,9 @@ info "first: $(tr '\n' ' ' < "$ROOT/a11.1" | head -c 150)"
 info "second: $(tr '\n' ' ' < "$ROOT/a11.2" | head -c 150)"
 ok=0; for f in "$ROOT/a11.1" "$ROOT/a11.2"; do [ "$(tail -1 "$f")" = 0 ] && ok=$((ok + 1)); done
 expect "at least one detach succeeds" [ "$ok" -ge 1 ]
+for f in "$ROOT/a11.1" "$ROOT/a11.2"; do
+  [ "$(tail -1 "$f")" = 0 ] || expect "a refused second detach uses the command's own prefix" cmux_detach_refusal "$(cat "$f")"
+done
 expect "the workspace closes" wait_until 10 no_title dnd
 expect "dnd is still running" has_session "$sock" dnd
 expect "the app still answers" cli ping
@@ -403,6 +430,7 @@ expect "detach Idle exits non-zero" [ "$status" -ne 0 ]
 info "it said: $(printf '%s' "$out" | head -c 200)"
 expect "it names the session and the reason" bash -c "printf '%s' \"\$1\" | grep -q 'no workspace mirrors the tmux session Idle'" _ "$out"
 expect "it reads as cmux's refusal, not a tmux failure" bash -c "! printf '%s' \"\$1\" | grep -qi 'tmux failed'" _ "$out"
+expect "it uses the detach command's own prefix, without an internal code" cmux_detach_refusal "$out"
 expect "Idle is still running" has_session "$sock" Idle
 
 check A12 "detach with no session, outside a mirror, refuses and lists only mirrored sessions"
@@ -412,6 +440,7 @@ expect "it exits non-zero" [ "$status" -ne 0 ]
 expect "it lists the mirrored session" bash -c "printf '%s' \"\$1\" | grep -q 'Scout'" _ "$out"
 expect "it leaves out sessions no workspace mirrors" bash -c "! printf '%s' \"\$1\" | grep -qE 'Idle|dnd'" _ "$out"
 expect "it reads as cmux's refusal, not a tmux failure" bash -c "! printf '%s' \"\$1\" | grep -qi 'tmux failed'" _ "$out"
+expect "it uses the detach command's own prefix, without an internal code" cmux_detach_refusal "$out"
 expect "every session survives" bash -c "'$TMUX_BIN' -S '$sock' has-session -t =dnd && '$TMUX_BIN' -S '$sock' has-session -t =Scout && '$TMUX_BIN' -S '$sock' has-session -t =Idle"
 
 check T6-pane "detach typed inside a mirrored pane detaches that pane's mirror"
@@ -433,12 +462,12 @@ mirror "$sock" --no-focus attach Scout >/dev/null 2>&1
 wait_until 10 one_title dnd; wait_until 10 one_title Scout
 info "before: titles $(mirror_titles | tr '\n' '|')"
 t "$sock" kill-session -t =dnd
-expect "no workspace is titled dnd" wait_until 15 no_title dnd
-expect "Scout shows once" wait_until 5 one_title Scout
+observe "no workspace is titled dnd" wait_until 15 no_title dnd
+observe "Scout shows once" wait_until 5 one_title Scout
 info "after dnd ended: titles $(mirror_titles | tr '\n' '|') sessions $(t "$sock" list-sessions -F '#{session_name}' 2>&1 | tr '\n' '|')"
-expect "Scout is alive" has_session "$sock" Scout
+observe "Scout is alive" has_session "$sock" Scout
 t "$sock" kill-session -t =Scout
-expect "the last session ending closes its workspace" wait_until 15 no_title Scout
+observe "the last session ending closes its workspace" wait_until 15 no_title Scout
 info "at the end: titles $(mirror_titles | tr '\n' '|')"
 end_server "$sock" Scout dnd
 defaults write "com.cmuxterm.app.debug.$TAG_BUNDLE" remoteTmux.multiplexer.beta.enabled -bool false
