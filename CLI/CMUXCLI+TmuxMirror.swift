@@ -58,14 +58,11 @@ extension CMUXCLI {
             try applyWindowOrCallerContext(to: &params, client: client, windowRaw: nil)
         }
         let method = invocation.newWindow ? "remote.tmux.window" : "remote.tmux.mirror"
-        let result: [String: Any]
-        do {
-            result = try client.sendV2(method: method, params: params, waitUntilCompletion: true)
-        } catch let error as CLIError where Self.isConcurrentAttach(error) {
-            // The app attaches one mirror per server at a time. A concurrent `new` for the same
-            // session finds it created and another attach under way, which ends in the state
-            // asked for (review F51). Other commands report the refusal as before.
-            guard case let .new(session, _) = invocation.action else { throw error }
+        let result = try client.sendV2(method: method, params: params, waitUntilCompletion: true)
+        // The app attaches one mirror per server at a time. It answers `already_attaching` only
+        // when the attach under way is for this same session, which ends in the state asked for
+        // (review F51). An attach under way for another session stays a refusal (review F55).
+        if (result["already_attaching"] as? Bool) == true, let session = result["session"] as? String {
             let notice = String(
                 format: String(
                     localized: "cli.tmuxMirror.new.alreadyBeingMirrored",
@@ -187,7 +184,14 @@ extension CMUXCLI {
         } else if let pane = env["TMUX_PANE"], Self.tmuxEnvironmentNamesServer(env["TMUX"], socketPath: socketPath) {
             params["pane"] = pane
         }
-        let result = try client.sendV2(method: "remote.tmux.detach", params: params, waitUntilCompletion: true)
+        let result: [String: Any]
+        do {
+            result = try client.sendV2(method: "remote.tmux.detach", params: params, waitUntilCompletion: true)
+        } catch let error as CLIError where error.v2Code == "not_mirrored" {
+            // The refusal is cmux's own answer, so it reads as this command's message, under the
+            // command's prefix, without the protocol code (review F57).
+            throw CLIError(message: "tmux-mirror detach: " + Self.messageWithoutV2Code(error))
+        }
         if jsonOutput {
             print(jsonString(result))
         } else {
@@ -195,9 +199,14 @@ extension CMUXCLI {
         }
     }
 
-    /// Whether the app refused an attach because another attach to the same server is running.
-    static func isConcurrentAttach(_ error: CLIError) -> Bool {
-        error.message.contains("already attaching")
+    /// The refusal's message without the `<code>: ` (or, for a message of several lines,
+    /// `<code>:` and a line break) header the v2 error formatting adds.
+    static func messageWithoutV2Code(_ error: CLIError) -> String {
+        guard let code = error.v2Code else { return error.message }
+        for header in [code + ": ", code + ":\n"] where error.message.hasPrefix(header) {
+            return String(error.message.dropFirst(header.count))
+        }
+        return error.message
     }
 
     /// Whether `$TMUX` (`<socket path>,<pid>,<session index>`) names the server at `socketPath`.
