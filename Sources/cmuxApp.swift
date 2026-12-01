@@ -5013,6 +5013,11 @@ enum AppIconSettings {
         /// Sets the app icon; nil puts the bundle icon back.
         let setApplicationIconImage: (NSImage?) -> Void
         let notifyDockTilePlugin: () -> Void
+        /// Whether macOS draws the bundle icon's own dark and tinted appearances (macOS 26 and
+        /// later). Before that, Automatic swaps the light and dark images at runtime.
+        var bundleIconHasAppearances: () -> Bool = { true }
+        var startAppearanceObservation: () -> Void = {}
+        var stopAppearanceObservation: () -> Void = {}
 
         static func live() -> Self {
             Self(
@@ -5046,6 +5051,9 @@ enum AppIconSettings {
             )
         }
     }
+
+    /// Whether this macOS draws an app icon's dark and tinted appearances itself.
+    static func bundleIconHasAppearances() -> Bool { true }
 
     static func resolvedMode(defaults: UserDefaults = .standard) -> AppIconMode {
         guard let raw = defaults.string(forKey: modeKey),
