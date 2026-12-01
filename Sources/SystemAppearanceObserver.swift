@@ -25,13 +25,6 @@ extension NSAppearance {
 /// (see `AppearanceColorSchemeModifier`) can re-resolve their color scheme
 /// directly from `NSApp.effectiveAppearance` and force a body recomputation.
 ///
-/// It is intentionally separate from `AppIconAppearanceObserver`, which observes
-/// the same key path but is torn down whenever the app icon isn't in automatic
-/// mode, so it cannot be relied upon to refresh app chrome. The two observers
-/// own different lifecycles on purpose: the icon observer's teardown is keyed
-/// to icon mode, while chrome refresh must stay armed for the whole app
-/// lifetime — a single shared observer would couple those lifecycles.
-///
 /// The AppleInterfaceStyle default is NOT a reliable fresh source here: on
 /// scripted appearance changes (Shortcuts "Set Appearance"), this process's
 /// CFPreferences view of the global domain can remain stale long after AppKit

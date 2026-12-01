@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="0" y="880" width="1024" height="144" fill="#FF6B00"/>
+  <g fill="#FFFFFF" fill-rule="evenodd" transform="translate(-12 0)">
+    <path d="M415 905 H445 C476 905 494 921 494 942 C494 963 476 979 445 979 H415 Z M438 922 H444 C462 922 470 930 470 942 C470 954 462 962 444 962 H438 Z"/>
+    <path d="M507 905 H556 V922 H530 V934 H552 V950 H530 V962 H557 V979 H507 Z"/>
+    <path d="M565 905 H590 L600 952 L610 905 H635 L612 979 H588 Z"/>
+  </g>
+</svg>
