@@ -15,7 +15,11 @@ enum AppBundleIconPersistencePolicy {
 
     /// The image the Dock tile plug-in shows for the App Icon setting `modeValue`, or nil for the
     /// bundle icon itself.
-    static func dockTileImageName(modeValue: String?) -> String? {
+    static func dockTileImageName(
+        modeValue: String?,
+        isDarkAppearance: Bool = false,
+        bundleIconHasAppearances: Bool = true
+    ) -> String? {
         switch modeValue {
         case "light": return "AppIconLight"
         case "dark": return "AppIconDark"
