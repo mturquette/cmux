@@ -364,6 +364,8 @@
 		C8046FF15781CC7E4F8EAEA6 /* AppHostWindowReleaseGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3FAA194471B7BA157FB4660 /* AppHostWindowReleaseGuardTests.swift */; };
 		IC000005 /* AppIcon-Debug.icon in Resources */ = {isa = PBXBuildFile; fileRef = IC000003 /* AppIcon-Debug.icon */; };
 		IC000004 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = IC000002 /* AppIcon.icon */; };
+		3FA4DA613F42A1C783F48031 /* AppIconAppearanceObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 669AC5FDC96806B62FD40995 /* AppIconAppearanceObserver.swift */; };
+		9BB4A74AC76D08D85C0F5878 /* AppIconAppearanceObserverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E466019AB0C9D1F24813AB /* AppIconAppearanceObserverTests.swift */; };
 		0CF8530ABD503A24871DF564 /* AppIconBundleAppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05D62A1C72F9EF06097E2AF /* AppIconBundleAppearanceTests.swift */; };
 		D1320AA0D1320AA0D1320AA1 /* AppIconDockTilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1320AA0D1320AA0D1320AA4 /* AppIconDockTilePlugin.swift */; };
 		20A198CEB8E68DEA496FAC01 /* AppIconLiveRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D6465F99A91448AEB63EF1 /* AppIconLiveRestoreTests.swift */; };
@@ -5252,6 +5254,8 @@
 		B3FAA194471B7BA157FB4660 /* AppHostWindowReleaseGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppHostWindowReleaseGuardTests.swift; sourceTree = "<group>"; };
 		IC000003 /* AppIcon-Debug.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-Debug.icon"; sourceTree = "<group>"; };
 		IC000002 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		669AC5FDC96806B62FD40995 /* AppIconAppearanceObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconAppearanceObserver.swift; sourceTree = "<group>"; };
+		64E466019AB0C9D1F24813AB /* AppIconAppearanceObserverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppIconAppearanceObserverTests.swift"; sourceTree = "<group>"; };
 		D05D62A1C72F9EF06097E2AF /* AppIconBundleAppearanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppIconBundleAppearanceTests.swift"; sourceTree = "<group>"; };
 		D1320AA0D1320AA0D1320AA4 /* AppIconDockTilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconDockTilePlugin.swift; sourceTree = "<group>"; };
 		E6D6465F99A91448AEB63EF1 /* AppIconLiveRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppIconLiveRestoreTests.swift"; sourceTree = "<group>"; };
@@ -12708,6 +12712,7 @@
 				D4D9700C7689786CCDB82CAE /* TerminalController+AgentMessageClaim.swift */,
 				17A22999A4C0E113B255C2E7 /* NotificationsPopoverView.swift */,
 				067ED4C318664E11B67921F3 /* AppDelegate+NotificationsPopoverDigits.swift */,
+				669AC5FDC96806B62FD40995 /* AppIconAppearanceObserver.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -14363,6 +14368,7 @@
 				9A7B328A8031722C38545CA7 /* SafariCookieImportTests.swift */,
 				D05D62A1C72F9EF06097E2AF /* AppIconBundleAppearanceTests.swift */,
 				E6D6465F99A91448AEB63EF1 /* AppIconLiveRestoreTests.swift */,
+				64E466019AB0C9D1F24813AB /* AppIconAppearanceObserverTests.swift */,
 			);
 			path = cmuxTests;
 			sourceTree = "<group>";
@@ -15463,6 +15469,7 @@
 				D37777040000000000000001 /* AppDelegateSettingsPresentation.swift in Sources */,
 				A11EAB000000000000000000 /* AppearanceSettings.swift in Sources */,
 				C97160000000000000000001 /* AppHostProcessReceipt.swift in Sources */,
+				3FA4DA613F42A1C783F48031 /* AppIconAppearanceObserver.swift in Sources */,
 				A5001621 /* AppleScriptSupport.swift in Sources */,
 				A5001A02A1B2C3D4E5F60718 /* AppWindowBackdropControllerDependencies.swift in Sources */,
 				A5001A00A1B2C3D4E5F60718 /* AppWindowChromeComposition.swift in Sources */,
@@ -18490,6 +18497,7 @@
 				F47126CFDAE244988A92E2D0 /* AppDelegateWindowFrameReconcileTests.swift in Sources */,
 				A11EAA000000000000000000 /* AppearanceSettingsTests.swift in Sources */,
 				C8046FF15781CC7E4F8EAEA6 /* AppHostWindowReleaseGuardTests.swift in Sources */,
+				9BB4A74AC76D08D85C0F5878 /* AppIconAppearanceObserverTests.swift in Sources */,
 				0CF8530ABD503A24871DF564 /* AppIconBundleAppearanceTests.swift in Sources */,
 				20A198CEB8E68DEA496FAC01 /* AppIconLiveRestoreTests.swift in Sources */,
 				C2824F0C0000000000000001 /* AppKitTestEventPump.swift in Sources */,
