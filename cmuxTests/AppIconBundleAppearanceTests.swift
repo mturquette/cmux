@@ -17,18 +17,20 @@ import Testing
 struct AppIconBundleAppearanceTests {
     private final class Harness {
         var applied: [String?] = []
+        // Image names by identity: `NSImage.setName` refuses a name the app already registers.
+        var namesByImage: [ObjectIdentifier: String] = [:]
         var dockTileNotifications = 0
 
         lazy var environment = AppIconSettings.Environment(
             isApplicationFinishedLaunching: { true },
-            imageForMode: { mode in
+            imageForMode: { [unowned self] mode in
                 guard let name = mode.imageName else { return nil }
                 let image = NSImage(size: NSSize(width: 1, height: 1))
-                _ = image.setName(name)
+                self.namesByImage[ObjectIdentifier(image)] = name
                 return image
             },
             setApplicationIconImage: { [unowned self] image in
-                self.applied.append(image?.name())
+                self.applied.append(image.flatMap { self.namesByImage[ObjectIdentifier($0)] })
             },
             notifyDockTilePlugin: { [unowned self] in self.dockTileNotifications += 1 }
         )
