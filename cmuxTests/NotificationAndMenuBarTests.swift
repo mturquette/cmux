@@ -781,8 +781,6 @@ final class AppIconSettingsTests: XCTestCase {
         let expectedIcon = NSImage(size: NSSize(width: 16, height: 16))
         var receivedRuntimeIcon: NSImage?
         var dockTileNotificationCount = 0
-        var startObservationCallCount = 0
-        var stopObservationCallCount = 0
 
         let environment = AppIconSettings.Environment(
             isApplicationFinishedLaunching: { true },
@@ -793,12 +791,6 @@ final class AppIconSettingsTests: XCTestCase {
             setApplicationIconImage: { icon in
                 receivedRuntimeIcon = icon
             },
-            startAppearanceObservation: {
-                startObservationCallCount += 1
-            },
-            stopAppearanceObservation: {
-                stopObservationCallCount += 1
-            },
             notifyDockTilePlugin: {
                 dockTileNotificationCount += 1
             }
@@ -808,14 +800,13 @@ final class AppIconSettingsTests: XCTestCase {
 
         XCTAssertTrue(receivedRuntimeIcon === expectedIcon)
         XCTAssertEqual(dockTileNotificationCount, 1)
-        XCTAssertEqual(startObservationCallCount, 0)
-        XCTAssertEqual(stopObservationCallCount, 1)
     }
 
-    func testApplyAutomaticStartsObservationAndNotifiesDockTilePlugin() {
+    // BACKLOG 11: the bundle icon carries its own dark and tinted appearances, so Automatic
+    // puts it back rather than swapping images at runtime.
+    func testApplyAutomaticRestoresBundleIconAndNotifiesDockTilePlugin() {
         var dockTileNotificationCount = 0
-        var startObservationCallCount = 0
-        var stopObservationCallCount = 0
+        var runtimeIcons: [NSImage?] = []
 
         let environment = AppIconSettings.Environment(
             isApplicationFinishedLaunching: { true },
@@ -823,14 +814,8 @@ final class AppIconSettingsTests: XCTestCase {
                 XCTFail("Automatic mode should not request a manual icon image: \(mode.rawValue)")
                 return nil
             },
-            setApplicationIconImage: { _ in
-                XCTFail("Automatic mode should delegate live updates to the appearance observer")
-            },
-            startAppearanceObservation: {
-                startObservationCallCount += 1
-            },
-            stopAppearanceObservation: {
-                stopObservationCallCount += 1
+            setApplicationIconImage: { icon in
+                runtimeIcons.append(icon)
             },
             notifyDockTilePlugin: {
                 dockTileNotificationCount += 1
@@ -840,16 +825,14 @@ final class AppIconSettingsTests: XCTestCase {
         AppIconSettings.applyIcon(.automatic, environment: environment)
 
         XCTAssertEqual(dockTileNotificationCount, 1)
-        XCTAssertEqual(startObservationCallCount, 1)
-        XCTAssertEqual(stopObservationCallCount, 0)
+        XCTAssertEqual(runtimeIcons.count, 1)
+        XCTAssertNil(runtimeIcons.first ?? NSImage())
     }
 
     func testApplyDarkBeforeLaunchDoesNotTouchRuntimeIconState() {
         var imageRequestCount = 0
         var runtimeIconSetCount = 0
         var dockTileNotificationCount = 0
-        var startObservationCallCount = 0
-        var stopObservationCallCount = 0
 
         let environment = AppIconSettings.Environment(
             isApplicationFinishedLaunching: { false },
@@ -859,12 +842,6 @@ final class AppIconSettingsTests: XCTestCase {
             },
             setApplicationIconImage: { _ in
                 runtimeIconSetCount += 1
-            },
-            startAppearanceObservation: {
-                startObservationCallCount += 1
-            },
-            stopAppearanceObservation: {
-                stopObservationCallCount += 1
             },
             notifyDockTilePlugin: {
                 dockTileNotificationCount += 1
@@ -876,8 +853,6 @@ final class AppIconSettingsTests: XCTestCase {
         XCTAssertEqual(imageRequestCount, 0)
         XCTAssertEqual(runtimeIconSetCount, 0)
         XCTAssertEqual(dockTileNotificationCount, 0)
-        XCTAssertEqual(startObservationCallCount, 0)
-        XCTAssertEqual(stopObservationCallCount, 0)
     }
 }
 

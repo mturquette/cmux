@@ -229,8 +229,6 @@ final class KeyboardShortcutSettingsFileStoreStartupTests: XCTestCase {
             to: managedIconURL
         )
 
-        var startObservationCallCount = 0
-        var stopObservationCallCount = 0
         var imageRequestCount = 0
         var runtimeIconSetCount = 0
         var dockTileNotificationCount = 0
@@ -243,12 +241,6 @@ final class KeyboardShortcutSettingsFileStoreStartupTests: XCTestCase {
                 },
                 setApplicationIconImage: { _ in
                     runtimeIconSetCount += 1
-                },
-                startAppearanceObservation: {
-                    startObservationCallCount += 1
-                },
-                stopAppearanceObservation: {
-                    stopObservationCallCount += 1
                 },
                 notifyDockTilePlugin: {
                     dockTileNotificationCount += 1
@@ -284,8 +276,6 @@ final class KeyboardShortcutSettingsFileStoreStartupTests: XCTestCase {
 
         XCTAssertNil(defaults.object(forKey: AppIconSettings.modeKey))
         XCTAssertEqual(defaults.string(forKey: AppearanceSettings.appearanceModeKey), AppearanceMode.system.rawValue)
-        XCTAssertEqual(startObservationCallCount, 0)
-        XCTAssertEqual(stopObservationCallCount, 0)
         XCTAssertEqual(imageRequestCount, 0)
         XCTAssertEqual(runtimeIconSetCount, 0)
         XCTAssertEqual(dockTileNotificationCount, 0)
