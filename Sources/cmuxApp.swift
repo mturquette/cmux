@@ -5024,7 +5024,15 @@ enum AppIconSettings {
                     return NSImage(named: imageName)
                 },
                 setApplicationIconImage: { icon in
-                    NSApplication.shared.applicationIconImage = icon
+                    if let icon {
+                        NSApplication.shared.applicationIconImage = icon
+                    } else if let current = NSApplication.shared.applicationIconImage?.name(),
+                              current == "AppIconLight" || current == "AppIconDark" {
+                        // Put the bundle icon back only when a forced image replaced it: each
+                        // assignment is a round trip to the Dock, and settings reloads apply the
+                        // icon often.
+                        NSApplication.shared.applicationIconImage = nil
+                    }
                 },
                 notifyDockTilePlugin: {
                     guard !AppIconSettings.isRunningUnderXCTest() else { return }
