@@ -30,14 +30,15 @@ struct AppIconLiveRestoreTests {
     func switchingFromAForcedImageToAutomaticPutsTheBundleIconBack(forced: AppIconMode) throws {
         let environment = liveEnvironment()
         defer { AppIconSettings.applyIcon(.automatic, environment: environment) }
-        let forcedImage = try #require(environment.imageForMode(forced))
-
-        let forcedData = try #require(forcedImage.tiffRepresentation)
+        // AppKit converts an image it is given, so the checks compare with the bundle icon rather
+        // than with the forced image's own data.
+        AppIconSettings.applyIcon(.automatic, environment: environment)
+        let bundleIcon = try #require(NSApplication.shared.applicationIconImage?.tiffRepresentation)
 
         AppIconSettings.applyIcon(forced, environment: environment)
-        #expect(NSApplication.shared.applicationIconImage?.tiffRepresentation == forcedData)
+        #expect(NSApplication.shared.applicationIconImage?.tiffRepresentation != bundleIcon)
 
         AppIconSettings.applyIcon(.automatic, environment: environment)
-        #expect(NSApplication.shared.applicationIconImage?.tiffRepresentation != forcedData)
+        #expect(NSApplication.shared.applicationIconImage?.tiffRepresentation == bundleIcon)
     }
 }
