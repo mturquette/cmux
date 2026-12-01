@@ -2420,6 +2420,13 @@
           "default": 980,
           "description": "Default maximum reading column width, in CSS pixels, for newly opened markdown viewers.",
           "descriptionKey": "schemaDescriptions.markdown.maxWidth"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["app", "light", "dark", "solarized-light", "solarized-dark"],
+          "default": "app",
+          "description": "Colors of markdown viewer pages. \"app\" follows the terminal theme; the other values draw the page in that palette whatever the terminal uses, for example Solarized Light beside Solarized Dark terminals.",
+          "descriptionKey": "schemaDescriptions.markdown.theme"
         }
       }
     },

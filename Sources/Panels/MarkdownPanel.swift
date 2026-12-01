@@ -73,6 +73,10 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
     /// `MarkdownFontFamily`.
     @Published private(set) var fontFamily: String
 
+    /// The page theme (`markdown.theme`). Every viewer follows the setting, including
+    /// viewers already open.
+    @Published private(set) var viewerTheme: MarkdownViewerTheme = MarkdownViewerTheme.resolvedDefault()
+
     /// Maximum width for the rendered markdown content column, in CSS pixels.
     /// Per-panel and transient; the persistent default lives in
     /// `MarkdownMaxWidthSettings`.
@@ -278,8 +282,15 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
         typographyDefaultsObserver = NotificationCenter.default.addUserDefaultsObserver(object: UserDefaults.standard) { [weak self] in
             Task { @MainActor in
                 self?.adoptTypographyDefaultsIfFollowing()
+                self?.adoptViewerThemeDefault()
             }
         }
+    }
+
+    private func adoptViewerThemeDefault() {
+        guard !isClosed else { return }
+        let theme = MarkdownViewerTheme.resolvedDefault()
+        if theme != viewerTheme { viewerTheme = theme }
     }
 
     private func adoptTypographyDefaultsIfFollowing() {

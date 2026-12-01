@@ -5301,5 +5301,13 @@
     "identityLocales": {
       "fr": "Suggestions is the standard French noun for this label and shares the English spelling."
     }
+  },
+  "markdown.theme.solarizedLight": {
+    "class": "brand",
+    "source": "Solarized Light"
+  },
+  "markdown.theme.solarizedDark": {
+    "class": "brand",
+    "source": "Solarized Dark"
   }
 }

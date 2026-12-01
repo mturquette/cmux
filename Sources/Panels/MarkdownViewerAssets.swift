@@ -12,6 +12,8 @@ final class MarkdownViewerAssets {
     private let highlightJS: String
     private let highlightLightCSS: String
     private let highlightDarkCSS: String
+    private let highlightSolarizedLightCSS: String
+    private let highlightSolarizedDarkCSS: String
     private let githubMarkdownCSS: String
     private let viewerNavigationJS: String
     private let markdownSanitizerJS: String
@@ -25,6 +27,8 @@ final class MarkdownViewerAssets {
         highlightJS = MarkdownViewerAssets.loadAsset(name: "highlight.min", ext: "js")
         highlightLightCSS = MarkdownViewerAssets.loadAsset(name: "highlight-github", ext: "css")
         highlightDarkCSS = MarkdownViewerAssets.loadAsset(name: "highlight-github-dark", ext: "css")
+        highlightSolarizedLightCSS = MarkdownViewerAssets.loadAsset(name: "highlight-solarized-light", ext: "css")
+        highlightSolarizedDarkCSS = MarkdownViewerAssets.loadAsset(name: "highlight-solarized-dark", ext: "css")
         githubMarkdownCSS = MarkdownViewerAssets.loadAsset(name: "github-markdown", ext: "css")
         viewerNavigationJS = MarkdownViewerAssets.loadAsset(name: "viewer-navigation", ext: "js")
         markdownSanitizerJS = MarkdownViewerAssets.loadAsset(name: "markdown-sanitizer", ext: "js")
@@ -38,6 +42,8 @@ final class MarkdownViewerAssets {
             .replacingOccurrences(of: "{{githubMarkdownCSS}}", with: githubMarkdownCSS)
             .replacingOccurrences(of: "{{highlightLightCSS}}", with: highlightLightCSS)
             .replacingOccurrences(of: "{{highlightDarkCSS}}", with: highlightDarkCSS)
+            .replacingOccurrences(of: "{{highlightSolarizedLightCSS}}", with: highlightSolarizedLightCSS)
+            .replacingOccurrences(of: "{{highlightSolarizedDarkCSS}}", with: highlightSolarizedDarkCSS)
             .replacingOccurrences(of: "{{markedJS}}", with: markedJS)
             .replacingOccurrences(of: "{{highlightJS}}", with: highlightJS)
             .replacingOccurrences(of: "{{viewerNavigationJS}}", with: viewerNavigationJS)

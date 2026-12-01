@@ -275,6 +275,7 @@ extension CmuxSettingsFileStore {
                     "fontSize": Int(MarkdownFontSizeSettings.defaultPointSize),
                     "fontFamily": "",
                     "maxWidth": Int(MarkdownMaxWidthSettings.defaultCSSPixels),
+                    "theme": MarkdownViewerTheme.defaultTheme.rawValue,
                 ],
             ],
             [

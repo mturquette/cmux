@@ -84,7 +84,7 @@ struct MarkdownPanelView: View {
         ZStack {
             MarkdownWebRenderer(
                 markdown: panel.content,
-                theme: MarkdownWebTheme.resolve(backgroundColor: themeBackgroundColor),
+                theme: MarkdownWebTheme.resolve(theme: panel.viewerTheme, backgroundColor: themeBackgroundColor),
                 backgroundColor: appearance.contentBackgroundColor,
                 isVisibleInUI: isVisibleInUI && panel.displayMode == .preview,
                 panelId: panel.id,

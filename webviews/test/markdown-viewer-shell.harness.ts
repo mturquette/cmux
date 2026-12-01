@@ -13,6 +13,8 @@ export function shellHTML(): string {
     "{{githubMarkdownCSS}}": asset("github-markdown.css"),
     "{{highlightLightCSS}}": asset("highlight-github.css"),
     "{{highlightDarkCSS}}": asset("highlight-github-dark.css"),
+    "{{highlightSolarizedLightCSS}}": asset("highlight-solarized-light.css"),
+    "{{highlightSolarizedDarkCSS}}": asset("highlight-solarized-dark.css"),
     "{{markedJS}}": asset("marked.min.js"),
     "{{highlightJS}}": asset("highlight.min.js"),
     "{{viewerNavigationJS}}": asset("viewer-navigation.js"),

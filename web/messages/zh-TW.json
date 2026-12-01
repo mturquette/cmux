@@ -2284,7 +2284,8 @@
         "markdown": {
           "fontSize": "Default body font size, in points, for newly opened markdown viewers. Zoom a viewer live with Cmd-+ / Cmd-- / Cmd-0.",
           "fontFamily": "Default body font family for newly opened markdown viewers. Leave empty for the system markdown font stack.",
-          "maxWidth": "Default maximum reading column width, in CSS pixels, for newly opened markdown viewers."
+          "maxWidth": "Default maximum reading column width, in CSS pixels, for newly opened markdown viewers.",
+          "theme": "Colors of markdown viewer pages. \"app\" follows the terminal theme; the other values draw the page in that palette whatever the terminal uses, for example Solarized Light beside Solarized Dark terminals."
         },
         "sidebar": {
           "compactAgentStatus": "每個工作區只顯示一行：標題前的單一彩色圖示表示代理、未讀與拉取請求狀態，取代代理狀態列（例如「執行中」或「需要輸入」）、分支與目錄列以及拉取請求列，這些詳細資訊移到圖示的提示中。其他狀態項目保留各自的列。",

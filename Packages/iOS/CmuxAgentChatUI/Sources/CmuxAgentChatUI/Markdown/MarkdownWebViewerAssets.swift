@@ -69,6 +69,9 @@ final class MarkdownWebViewerAssets {
             .replacingOccurrences(of: "{{githubMarkdownCSS}}", with: githubCSS)
             .replacingOccurrences(of: "{{highlightLightCSS}}", with: highlightLight)
             .replacingOccurrences(of: "{{highlightDarkCSS}}", with: highlightDark)
+            // The Solarized sheets serve macOS's markdown.theme, which iOS does not offer.
+            .replacingOccurrences(of: "{{highlightSolarizedLightCSS}}", with: "")
+            .replacingOccurrences(of: "{{highlightSolarizedDarkCSS}}", with: "")
             .replacingOccurrences(of: "{{markedJS}}", with: marked)
             .replacingOccurrences(of: "{{highlightJS}}", with: highlight)
             .replacingOccurrences(of: "{{viewerNavigationJS}}", with: viewerNavigation)

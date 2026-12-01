@@ -400,6 +400,9 @@ struct MarkdownWebTheme: Equatable {
     var foreground: String? = nil
     var mutedForeground: String? = nil
     var accent: String? = nil
+    /// The highlight.js sheet to enable (`MarkdownViewerTheme.highlightStyleID`); `nil`
+    /// follows the page's light or dark side.
+    var highlightStyleID: String? = nil
 
     static func resolve(backgroundColor: NSColor) -> MarkdownWebTheme {
         let base = backgroundColor.markdownOpaqueSRGB
