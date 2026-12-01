@@ -9,6 +9,12 @@
 <style id="hljs-light">
 {{highlightLightCSS}}
 </style>
+<style id="hljs-solarized-light" disabled>
+{{highlightSolarizedLightCSS}}
+</style>
+<style id="hljs-solarized-dark" disabled>
+{{highlightSolarizedDarkCSS}}
+</style>
 <style id="hljs-dark" disabled>
 {{highlightDarkCSS}}
 </style>
@@ -254,8 +260,6 @@ html { scroll-behavior: smooth; }
 <script>
 (function() {
   var contentEl = document.getElementById('content');
-  var lightSheet = document.getElementById('hljs-light');
-  var darkSheet  = document.getElementById('hljs-dark');
   function showBootError(message) {
     if (!contentEl) { return; }
     contentEl.textContent = '';
@@ -1952,10 +1956,13 @@ html { scroll-behavior: smooth; }
   var darkMql = window.matchMedia('(prefers-color-scheme: dark)');
   window.__cmuxApplyTheme = function() {
     var isDark = darkMql.matches;
-    if (lightSheet && darkSheet) {
-      lightSheet.disabled = !!isDark;
-      darkSheet.disabled  = !isDark;
-    }
+    // A named markdown.theme picks its highlight.js sheet; otherwise the GitHub
+    // sheet for the page's light or dark side applies.
+    var chosen = window.__cmuxHighlightStyle || (isDark ? 'hljs-dark' : 'hljs-light');
+    ['hljs-light', 'hljs-dark', 'hljs-solarized-light', 'hljs-solarized-dark'].forEach(function(id) {
+      var sheet = document.getElementById(id);
+      if (sheet) { sheet.disabled = id !== chosen; }
+    });
     // Mermaid caches its theme; force re-init on next render so
     // freshly added diagrams pick up the new palette.
     mermaidInitialized = false;

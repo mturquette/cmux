@@ -394,7 +394,7 @@ struct MarkdownWebRenderer: NSViewRepresentable {
 
         private func applyTheme(_ theme: MarkdownWebTheme) {
             guard let webView else { return }
-            let payload = [
+            var vars: [String: String] = [
                 "--bgColor-default": theme.background,
                 "--bgColor-muted": theme.mutedBackground,
                 "--bgColor-neutral-muted": theme.neutralMutedBackground,
@@ -402,16 +402,39 @@ struct MarkdownWebRenderer: NSViewRepresentable {
                 "--borderColor-muted": theme.mutedBorder,
                 "--borderColor-neutral-muted": theme.mutedBorder
             ]
+            // Text and link colours are set only by a named theme (`markdown.theme`); `app`
+            // removes them so GitHub's stylesheet colours apply, as before.
+            let textVars: [(String, String?)] = [
+                ("--fgColor-default", theme.foreground),
+                ("--fgColor-muted", theme.mutedForeground),
+                ("--fgColor-accent", theme.accent),
+            ]
+            var removed: [String] = []
+            for (name, value) in textVars {
+                if let value { vars[name] = value } else { removed.append(name) }
+            }
+            // A named theme paints the whole page; `app` keeps it transparent over the terminal.
+            let pageBackground = theme.background == "transparent" ? "" : theme.background
+            let payload: [String: Any] = [
+                "vars": vars,
+                "remove": removed,
+                "page": pageBackground,
+                "highlight": theme.highlightStyleID ?? "",
+            ]
             guard let data = try? JSONSerialization.data(withJSONObject: payload),
                   let json = String(data: data, encoding: .utf8) else { return }
             let js = """
-            (function(vars) {
+            (function(theme) {
               var content = document.getElementById('content');
               if (!content) { return; }
-              Object.keys(vars).forEach(function(name) {
-                content.style.setProperty(name, vars[name]);
+              Object.keys(theme.vars).forEach(function(name) {
+                content.style.setProperty(name, theme.vars[name]);
               });
+              theme.remove.forEach(function(name) { content.style.removeProperty(name); });
               content.style.background = 'transparent';
+              document.documentElement.style.backgroundColor = theme.page;
+              document.body.style.backgroundColor = theme.page;
+              window.__cmuxHighlightStyle = theme.highlight || null;
               if (window.__cmuxApplyTheme) { window.__cmuxApplyTheme(); }
             })(\(json));
             """

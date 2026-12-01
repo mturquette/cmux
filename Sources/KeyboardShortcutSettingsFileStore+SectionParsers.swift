@@ -526,6 +526,14 @@ extension CmuxSettingsFileStore {
         } else if section.keys.contains("maxWidth") {
             logInvalid("markdown.maxWidth", sourcePath: sourcePath)
         }
+
+        if section.keys.contains("theme") {
+            if let theme = MarkdownViewerTheme.parse(section["theme"]) {
+                snapshot.managedUserDefaults[MarkdownViewerTheme.key] = .string(theme.rawValue)
+            } else {
+                logInvalid("markdown.theme", sourcePath: sourcePath)
+            }
+        }
     }
 
     func parseMobileSection(

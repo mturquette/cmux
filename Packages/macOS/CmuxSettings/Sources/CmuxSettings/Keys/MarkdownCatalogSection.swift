@@ -38,6 +38,14 @@ public struct MarkdownCatalogSection: SettingCatalogSection {
         userDefaultsKey: "markdown.maxWidth"
     )
 
+    /// Page colours of markdown viewers: `app` follows the terminal theme; `light`, `dark`,
+    /// `solarized-light` and `solarized-dark` keep their own palette whatever the terminal uses.
+    public let theme = DefaultsKey<String>(
+        id: "markdown.theme",
+        defaultValue: "app",
+        userDefaultsKey: "markdown.theme"
+    )
+
     /// Creates the markdown settings section with its default keys.
     public init() {}
 }
