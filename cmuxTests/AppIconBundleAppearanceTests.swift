@@ -17,8 +17,6 @@ import Testing
 struct AppIconBundleAppearanceTests {
     private final class Harness {
         var applied: [String?] = []
-        var startObservationCount = 0
-        var stopObservationCount = 0
         var dockTileNotifications = 0
 
         lazy var environment = AppIconSettings.Environment(
@@ -32,8 +30,6 @@ struct AppIconBundleAppearanceTests {
             setApplicationIconImage: { [unowned self] image in
                 self.applied.append(image?.name())
             },
-            startAppearanceObservation: { [unowned self] in self.startObservationCount += 1 },
-            stopAppearanceObservation: { [unowned self] in self.stopObservationCount += 1 },
             notifyDockTilePlugin: { [unowned self] in self.dockTileNotifications += 1 }
         )
     }
@@ -45,7 +41,6 @@ struct AppIconBundleAppearanceTests {
         AppIconSettings.applyIcon(.automatic, environment: harness.environment)
 
         #expect(harness.applied == [nil])
-        #expect(harness.startObservationCount == 0)
         #expect(harness.dockTileNotifications == 1)
     }
 
@@ -57,7 +52,6 @@ struct AppIconBundleAppearanceTests {
         AppIconSettings.applyIcon(mode, environment: harness.environment)
 
         #expect(harness.applied == [image])
-        #expect(harness.startObservationCount == 0)
     }
 
     // A2: going back from a forced image to Automatic restores the bundle icon.
@@ -68,20 +62,17 @@ struct AppIconBundleAppearanceTests {
         AppIconSettings.applyIcon(.automatic, environment: harness.environment)
 
         #expect(harness.applied == ["AppIconDark", nil])
-        #expect(harness.startObservationCount == 0)
     }
 
     // R6, R8: the Dock tile plug-in shows the bundle icon in Automatic mode, and so leaves no
     // custom icon on the bundle; Light and Dark keep their image.
     @Test(arguments: [nil, "automatic", "unknown"] as [String?])
     func theDockTileShowsTheBundleIconInAutomaticMode(modeValue: String?) {
-        #expect(AppBundleIconPersistencePolicy.dockTileImageName(modeValue: modeValue, isDarkAppearance: true) == nil)
-        #expect(AppBundleIconPersistencePolicy.dockTileImageName(modeValue: modeValue, isDarkAppearance: false) == nil)
+        #expect(AppBundleIconPersistencePolicy.dockTileImageName(modeValue: modeValue) == nil)
     }
 
     @Test(arguments: [("light", "AppIconLight"), ("dark", "AppIconDark")])
     func theDockTileKeepsAForcedImage(modeValue: String, image: String) {
-        #expect(AppBundleIconPersistencePolicy.dockTileImageName(modeValue: modeValue, isDarkAppearance: true) == image)
-        #expect(AppBundleIconPersistencePolicy.dockTileImageName(modeValue: modeValue, isDarkAppearance: false) == image)
+        #expect(AppBundleIconPersistencePolicy.dockTileImageName(modeValue: modeValue) == image)
     }
 }

@@ -4,39 +4,16 @@ import CoreServices
 private let cmuxAppIconDidChangeNotification = Notification.Name("com.cmuxterm.appIconDidChange")
 private let cmuxAppIconModeKey = "appIconMode"
 
-private enum DockTileAppIconMode: String {
-    case automatic
-    case light
-    case dark
-
-    init(defaultsValue: String?) {
-        self = Self(rawValue: defaultsValue ?? "") ?? .automatic
-    }
-
-    func imageName(isDarkAppearance: Bool) -> NSImage.Name? {
-        switch self {
-        case .automatic:
-            return isDarkAppearance ? NSImage.Name("AppIconDark") : NSImage.Name("AppIconLight")
-        case .light:
-            return NSImage.Name("AppIconLight")
-        case .dark:
-            return NSImage.Name("AppIconDark")
-        }
-    }
-}
-
 final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
     // The plugin can stay alive while the app remains in the Dock, even after quit.
     // Keep the state minimal and derive everything from the enclosing app bundle.
     private let pluginBundle = Bundle(for: CmuxDockTilePlugin.self)
     private var iconChangeObserver: NSObjectProtocol?
-    private var appearanceObservation: NSKeyValueObservation?
 
     deinit {
         if let iconChangeObserver {
             DistributedNotificationCenter.default().removeObserver(iconChangeObserver)
         }
-        appearanceObservation?.invalidate()
     }
 
     func setDockTile(_ dockTile: NSDockTile?) {
@@ -52,9 +29,6 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
             DistributedNotificationCenter.default().removeObserver(iconChangeObserver)
             self.iconChangeObserver = nil
         }
-        appearanceObservation?.invalidate()
-        appearanceObservation = nil
-
         guard let dockTile else { return }
         updateDockTile(dockTile)
 
@@ -67,14 +41,6 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
             self.updateDockTile(dockTile)
         }
 
-        if let app = NSApp {
-            appearanceObservation = app.observe(\.effectiveAppearance, options: []) { [weak self] _, _ in
-                DispatchQueue.main.async {
-                    guard let self, self.appearanceObservation != nil else { return }
-                    self.updateDockTile(dockTile)
-                }
-            }
-        }
     }
 
     private var appBundleURL: URL? {
@@ -105,14 +71,14 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
     private func updateDockTile(_ dockTile: NSDockTile) {
         Self.assertMainQueue()
 
-        let mode = DockTileAppIconMode(defaultsValue: appDefaults?.string(forKey: cmuxAppIconModeKey))
-        let isDarkAppearance = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         guard let appBundleURL else {
             dockTile.showDefaultAppIcon()
             return
         }
 
-        guard let imageName = mode.imageName(isDarkAppearance: isDarkAppearance),
+        guard let imageName = AppBundleIconPersistencePolicy.dockTileImageName(
+                modeValue: appDefaults?.string(forKey: cmuxAppIconModeKey)
+              ),
               let icon = appBundle?.image(forResource: imageName) else {
             if shouldPersistBundleIcon {
                 NSWorkspace.shared.setIcon(nil, forFile: appBundleURL.path, options: [])
