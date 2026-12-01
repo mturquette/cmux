@@ -9,11 +9,14 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
     // Keep the state minimal and derive everything from the enclosing app bundle.
     private let pluginBundle = Bundle(for: CmuxDockTilePlugin.self)
     private var iconChangeObserver: NSObjectProtocol?
+    // Before macOS 26 Automatic follows the appearance, so the tile redraws when it changes.
+    private var appearanceObservation: NSKeyValueObservation?
 
     deinit {
         if let iconChangeObserver {
             DistributedNotificationCenter.default().removeObserver(iconChangeObserver)
         }
+        appearanceObservation?.invalidate()
     }
 
     func setDockTile(_ dockTile: NSDockTile?) {
@@ -29,6 +32,8 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
             DistributedNotificationCenter.default().removeObserver(iconChangeObserver)
             self.iconChangeObserver = nil
         }
+        appearanceObservation?.invalidate()
+        appearanceObservation = nil
         guard let dockTile else { return }
         updateDockTile(dockTile)
 
@@ -39,6 +44,15 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
         ) { [weak self] _ in
             guard let self else { return }
             self.updateDockTile(dockTile)
+        }
+
+        if let app = NSApp {
+            appearanceObservation = app.observe(\.effectiveAppearance, options: []) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    guard let self, self.appearanceObservation != nil else { return }
+                    self.updateDockTile(dockTile)
+                }
+            }
         }
 
     }
@@ -76,8 +90,13 @@ final class CmuxDockTilePlugin: NSObject, NSDockTilePlugIn {
             return
         }
 
+        let isDarkAppearance = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let bundleIconHasAppearances: Bool
+        if #available(macOS 26, *) { bundleIconHasAppearances = true } else { bundleIconHasAppearances = false }
         guard let imageName = AppBundleIconPersistencePolicy.dockTileImageName(
-                modeValue: appDefaults?.string(forKey: cmuxAppIconModeKey)
+                modeValue: appDefaults?.string(forKey: cmuxAppIconModeKey),
+                isDarkAppearance: isDarkAppearance,
+                bundleIconHasAppearances: bundleIconHasAppearances
               ),
               let icon = appBundle?.image(forResource: imageName) else {
             if shouldPersistBundleIcon {

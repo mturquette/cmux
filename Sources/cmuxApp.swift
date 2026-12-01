@@ -5031,12 +5031,13 @@ enum AppIconSettings {
                 setApplicationIconImage: { icon in
                     if let icon {
                         NSApplication.shared.applicationIconImage = icon
-                    } else if let current = NSApplication.shared.applicationIconImage?.name(),
-                              current == "AppIconLight" || current == "AppIconDark" {
+                        AppIconSettings.forcedImageIsSet = true
+                    } else if AppIconSettings.forcedImageIsSet {
                         // Put the bundle icon back only when a forced image replaced it: each
                         // assignment is a round trip to the Dock, and settings reloads apply the
                         // icon often.
                         NSApplication.shared.applicationIconImage = nil
+                        AppIconSettings.forcedImageIsSet = false
                     }
                 },
                 notifyDockTilePlugin: {
@@ -5047,13 +5048,29 @@ enum AppIconSettings {
                         userInfo: nil,
                         deliverImmediately: true
                     )
+                },
+                bundleIconHasAppearances: {
+                    AppIconSettings.bundleIconHasAppearances()
+                },
+                startAppearanceObservation: {
+                    AppIconAppearanceObserver.shared.startObserving()
+                },
+                stopAppearanceObservation: {
+                    AppIconAppearanceObserver.shared.stopObserving()
                 }
             )
         }
     }
 
     /// Whether this macOS draws an app icon's dark and tinted appearances itself.
-    static func bundleIconHasAppearances() -> Bool { true }
+    static func bundleIconHasAppearances() -> Bool {
+        if #available(macOS 26, *) { return true }
+        return false
+    }
+
+    /// Whether a forced image (Light or Dark) replaced the bundle icon, so Automatic knows to put
+    /// it back. nonisolated(unsafe): applyIcon and the live environment run only on the main thread.
+    nonisolated(unsafe) static var forcedImageIsSet = false
 
     static func resolvedMode(defaults: UserDefaults = .standard) -> AppIconMode {
         guard let raw = defaults.string(forKey: modeKey),
@@ -5072,10 +5089,17 @@ enum AppIconSettings {
 
         switch mode {
         case .automatic:
-            // The bundle icon carries light, dark and tinted appearances (AppIcon.icon), and
-            // macOS picks among them everywhere, so the Dock shows the same artwork as Cmd-Tab.
-            environment.setApplicationIconImage(nil)
+            if environment.bundleIconHasAppearances() {
+                // macOS 26 and later draw the bundle icon's light, dark and tinted appearances
+                // (AppIcon.icon) everywhere, so the Dock shows the same artwork as Cmd-Tab.
+                environment.stopAppearanceObservation()
+                environment.setApplicationIconImage(nil)
+            } else {
+                // Before macOS 26 the bundle icon is light only; swap images as dark mode changes.
+                environment.startAppearanceObservation()
+            }
         case .light, .dark:
+            environment.stopAppearanceObservation()
             guard let icon = environment.imageForMode(mode) else { return }
             environment.setApplicationIconImage(icon)
         }
