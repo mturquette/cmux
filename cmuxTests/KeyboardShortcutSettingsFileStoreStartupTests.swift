@@ -562,6 +562,45 @@ final class KeyboardShortcutSettingsFileStoreStartupTests: XCTestCase {
         }
     }
 
+    /// BACKLOG 19 (THEME-PLAN.md T4, T9): `markdown.theme` reaches the viewer's default, and an
+    /// invalid value leaves it unset so viewers stay on `app`.
+    func testSettingsFileParsesMarkdownTheme() throws {
+        let defaults = UserDefaults.standard
+
+        try preservingDefaults(keys: [
+            MarkdownViewerTheme.key,
+            settingsFileBackupsDefaultsKey,
+            importedManagedDefaultsKey
+        ]) {
+            for (raw, want) in [("\"solarized-light\"", "solarized-light"), ("\"dark\"", "dark"),
+                                ("\"solarised\"", nil), ("3", nil)] as [(String, String?)] {
+                defaults.removeObject(forKey: MarkdownViewerTheme.key)
+                defaults.removeObject(forKey: settingsFileBackupsDefaultsKey)
+                defaults.removeObject(forKey: importedManagedDefaultsKey)
+
+                let directoryURL = try makeTemporaryDirectory()
+                defer { try? FileManager.default.removeItem(at: directoryURL) }
+                let settingsFileURL = directoryURL.appendingPathComponent("cmux.json", isDirectory: false)
+                try writeSettingsFile("{ \"markdown\": { \"theme\": \(raw) } }", to: settingsFileURL)
+
+                let store = KeyboardShortcutSettingsFileStore(
+                    primaryPath: settingsFileURL.path,
+                    fallbackPath: nil,
+                    additionalFallbackPaths: [],
+                    startWatching: false
+                )
+                withExtendedLifetime(store) {
+                    XCTAssertEqual(defaults.string(forKey: MarkdownViewerTheme.key), want, "markdown.theme \(raw)")
+                    XCTAssertEqual(
+                        MarkdownViewerTheme.resolvedDefault(defaults: defaults),
+                        want.flatMap { MarkdownViewerTheme(rawValue: $0) } ?? .app,
+                        "markdown.theme \(raw)"
+                    )
+                }
+            }
+        }
+    }
+
     /// Verifies that cmux.json updates the same preference read by the editor.
     func testSettingsFileParsesFileEditorWordWrap() throws {
         let defaults = UserDefaults.standard

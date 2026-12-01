@@ -395,6 +395,11 @@ struct MarkdownWebTheme: Equatable {
     let neutralMutedBackground: String
     let border: String
     let mutedBorder: String
+    /// Text, muted text and link colours. `nil` keeps GitHub's stylesheet colours, which is
+    /// what the `app` theme uses.
+    var foreground: String? = nil
+    var mutedForeground: String? = nil
+    var accent: String? = nil
 
     static func resolve(backgroundColor: NSColor) -> MarkdownWebTheme {
         let base = backgroundColor.markdownOpaqueSRGB

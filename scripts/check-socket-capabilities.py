@@ -43,6 +43,7 @@ debug.flash.count
 debug.flash.reset
 debug.global_search.query
 debug.layout
+debug.markdown.style
 debug.mobile.transport.disconnect
 debug.mobile.transport.reconnect_loop
 debug.notification.emit
