@@ -1543,11 +1543,17 @@ html { scroll-behavior: smooth; }
       }
     } catch (e) { /* ignore reinit failure */ }
 
+    var theme = darkMql.matches ? 'dark' : 'default';
     var blocks = contentEl.querySelectorAll('.cmux-mermaid:not([data-rendered])');
     Array.prototype.forEach.call(blocks, function(el, i) {
       el.setAttribute('data-rendered', '1');
+      // Keep the source and the theme it was drawn with, so a later switch between the
+      // light and dark side can draw it again (markdown.theme, review F62).
       var srcEl = el.querySelector('.cmux-source');
-      var src = srcEl ? srcEl.textContent : el.textContent;
+      var src = el.getAttribute('data-source');
+      if (src === null) { src = srcEl ? srcEl.textContent : el.textContent; }
+      el.setAttribute('data-source', src);
+      el.setAttribute('data-theme', theme);
       var id = 'cmux-mermaid-' + Date.now() + '-' + i + '-' + Math.floor(Math.random() * 1e6);
       try {
         mermaid.render(id, src).then(function(res) {
@@ -1966,6 +1972,18 @@ html { scroll-behavior: smooth; }
     // Mermaid caches its theme; force re-init on next render so
     // freshly added diagrams pick up the new palette.
     mermaidInitialized = false;
+    // Diagrams already drawn for the other side are drawn again from their kept source.
+    // This runs on the colour-scheme change itself, so it never races the appearance.
+    var wantTheme = isDark ? 'dark' : 'default';
+    var stale = contentEl ? contentEl.querySelectorAll('.cmux-mermaid[data-rendered][data-source]') : [];
+    var redraw = false;
+    Array.prototype.forEach.call(stale, function(el) {
+      if (el.getAttribute('data-theme') !== wantTheme) {
+        el.removeAttribute('data-rendered');
+        redraw = true;
+      }
+    });
+    if (redraw && typeof mermaid !== 'undefined') { renderMermaidBlocks(); }
   };
   if (darkMql.addEventListener) {
     darkMql.addEventListener('change', window.__cmuxApplyTheme);
