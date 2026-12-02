@@ -61,9 +61,17 @@ enum RemoteTmuxMultiplexReconciler {
             pendingKills.isEmpty && detached.isEmpty && pendingSelect == nil
         }
 
-        /// RED STUB (upstream #54281): keeps every detach, so the test compiles and fails.
+        /// The intents an explicit `cmux ssh-tmux` attach starts from: closing a mirror keeps its
+        /// session out of the stream's own reconciles, but asking for the host again (or for that
+        /// session) is asking for it back (#53678). Kills in flight stay.
         func liftingDetach(forAttachOf sessionName: String?) -> Intents {
-            self
+            var lifted = self
+            if let sessionName {
+                lifted.detached.removeAll { $0.name == sessionName }
+            } else {
+                lifted.detached = []
+            }
+            return lifted
         }
     }
 
