@@ -60,6 +60,11 @@ enum RemoteTmuxMultiplexReconciler {
         var isEmpty: Bool {
             pendingKills.isEmpty && detached.isEmpty && pendingSelect == nil
         }
+
+        /// RED STUB (upstream #54281): keeps every detach, so the test compiles and fails.
+        func liftingDetach(forAttachOf sessionName: String?) -> Intents {
+            self
+        }
     }
 
     /// A live mirror whose session was renamed remotely: same stable id, new name.
