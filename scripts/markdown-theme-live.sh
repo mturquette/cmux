@@ -40,8 +40,14 @@ wait_until() {
 
 # The theme is set the way a user sets it, in cmux.json, which the app watches. Every cmux
 # build on a machine reads the same ~/.config/cmux/cmux.json, so this script runs only in the
-# test VM, where vm-check keeps its checkouts under ~/vmc/ (review F63). Nothing above this
-# line touches a file outside $ROOT.
+# test VM, where vm-check keeps its checkouts under ~/vmc/ (review F63). The machine itself
+# must also report that it is a virtual machine (review F83): a path can be recreated on any
+# Mac, but kern.hv_vmm_present is 1 only inside a guest such as the Tart VM. Nothing above
+# this line touches a file outside $ROOT.
+if [ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" != 1 ]; then
+  echo "markdown-theme-live.sh: refusing to run: this Mac is not a virtual machine (kern.hv_vmm_present is not 1); it rewrites ~/.config/cmux/cmux.json" >&2
+  rm -rf "$ROOT"; exit 2
+fi
 case "$REPO_ROOT/" in
   "$HOME/vmc/"*) ;;
   *) echo "markdown-theme-live.sh: refusing to run outside the test VM (checkout not under \$HOME/vmc/); it rewrites ~/.config/cmux/cmux.json" >&2
