@@ -128,7 +128,7 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
     private let selectionReader = NativeTextSurfaceSelectionReader()
     var isClosed: Bool = false
     // NotificationCenter token; removal is thread-safe so deinit can drop it.
-    private nonisolated(unsafe) var typographyDefaultsObserver: NSObjectProtocol?
+    private nonisolated(unsafe) var viewerDefaultsObserver: NSObjectProtocol?
     // The typography default this viewer is currently tracking. While the panel
     // still matches it, a default change (Set as Default / cmux.json reload) is
     // adopted; once the user customizes the panel it diverges and is left alone.
@@ -271,7 +271,7 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
     /// or a `cmux.json` reload), but only while this viewer still matches the
     /// default it was tracking — i.e. the user has not customized it.
     private func observeTypographyDefaults() {
-        typographyDefaultsObserver = NotificationCenter.default.addUserDefaultsObserver(object: UserDefaults.standard) { [weak self] in
+        viewerDefaultsObserver = NotificationCenter.default.addUserDefaultsObserver(object: UserDefaults.standard) { [weak self] in
             Task { @MainActor in
                 self?.adoptTypographyDefaultsIfFollowing()
                 self?.adoptViewerThemeDefault()
@@ -426,9 +426,9 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
         GlobalSearchCoordinator.shared.purgePanel(id: id)
         textView = nil
         stopWatchingForFileChanges()
-        if let typographyDefaultsObserver {
-            NotificationCenter.default.removeObserver(typographyDefaultsObserver)
-            self.typographyDefaultsObserver = nil
+        if let viewerDefaultsObserver {
+            NotificationCenter.default.removeObserver(viewerDefaultsObserver)
+            self.viewerDefaultsObserver = nil
         }
     }
 
@@ -708,8 +708,8 @@ final class MarkdownPanel: Panel, ObservableObject, FilePreviewTextEditingPanel 
     }
 
     deinit {
-        if let typographyDefaultsObserver {
-            NotificationCenter.default.removeObserver(typographyDefaultsObserver)
+        if let viewerDefaultsObserver {
+            NotificationCenter.default.removeObserver(viewerDefaultsObserver)
         }
     }
 }

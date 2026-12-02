@@ -249,6 +249,7 @@ viewer has no runtime CDN dependency.
 - **License:** BSD 3-Clause License
 - **Copyright:** Copyright (c) 2006-2024 Josh Goebel and other contributors
 - **Source:** https://github.com/highlightjs/highlight.js/releases/tag/11.10.0
+- **Also:** `Resources/markdown-viewer/highlight-solarized-light.css` and `highlight-solarized-dark.css` follow highlight.js 10.x's `styles/solarized-light.css` and `styles/solarized-dark.css` (original style by Jeremy Hull, from ethanschoonover.com/solarized), under the same licence.
 
 ### github-markdown-css
 

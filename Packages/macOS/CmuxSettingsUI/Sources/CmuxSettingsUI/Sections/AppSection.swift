@@ -163,6 +163,18 @@ public struct AppSection: View {
 
     private static let columnWidth: CGFloat = 196
 
+    /// The Settings label for a `markdown.theme` value; an unknown value shows as itself.
+    static func markdownThemeLabel(_ value: String) -> String {
+        switch value {
+        case "app": return String(localized: "markdown.theme.app", defaultValue: "Follow Terminal")
+        case "light": return String(localized: "markdown.theme.light", defaultValue: "Light")
+        case "dark": return String(localized: "markdown.theme.dark", defaultValue: "Dark")
+        case "solarized-light": return String(localized: "markdown.theme.solarizedLight", defaultValue: "Solarized Light")
+        case "solarized-dark": return String(localized: "markdown.theme.solarizedDark", defaultValue: "Solarized Dark")
+        default: return value
+        }
+    }
+
     /// Languages legacy `AppLanguage` exposes (cmuxApp.swift line
     /// 4338). The shared `CmuxSettings.AppLanguage` adds `.vi` for a
     /// future Vietnamese localization that the legacy in-app picker
@@ -484,12 +496,12 @@ public struct AppSection: View {
                 subtitle: String(localized: "settings.app.markdownTheme.subtitle", defaultValue: "Colors of markdown viewer pages. Follow Terminal uses the terminal theme; the other choices keep their own palette."),
                 controlWidth: Self.columnWidth
             ) {
+                // One row per value of the catalog's list, so a new theme appears here too
+                // (review F70).
                 Picker("", selection: Binding(get: { markdownTheme.current }, set: { markdownTheme.set($0) })) {
-                    Text(String(localized: "markdown.theme.app", defaultValue: "Follow Terminal")).tag("app")
-                    Text(String(localized: "markdown.theme.light", defaultValue: "Light")).tag("light")
-                    Text(String(localized: "markdown.theme.dark", defaultValue: "Dark")).tag("dark")
-                    Text(String(localized: "markdown.theme.solarizedLight", defaultValue: "Solarized Light")).tag("solarized-light")
-                    Text(String(localized: "markdown.theme.solarizedDark", defaultValue: "Solarized Dark")).tag("solarized-dark")
+                    ForEach(MarkdownCatalogSection.themeValues, id: \.self) { value in
+                        Text(Self.markdownThemeLabel(value)).tag(value)
+                    }
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)

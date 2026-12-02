@@ -1,5 +1,6 @@
-/* Solarized Dark for highlight.js, written for cmux from Ethan Schoonover's
-   Solarized palette (https://ethanschoonover.com/solarized/). */
+/* Solarized Dark for highlight.js. Selector groups and colours follow highlight.js 10.x
+   styles/solarized-dark.css ("Original Style from ethanschoonover.com/solarized
+   (c) Jeremy Hull"), BSD 3-Clause License, see THIRD_PARTY_LICENSES.md (highlight.js). */
 pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5px}
 .hljs{color:#839496;background:#002b36}
 .hljs-comment,.hljs-quote{color:#586e75;font-style:italic}
