@@ -44,11 +44,33 @@ extension TerminalController {
                           (markdown.filePath as NSString).resolvingSymlinksInPath == path,
                           let webView = markdown.rendererSession.webView
                     else { continue }
-                    return try await webView.evaluateJavaScript(markdownStyleProbeJS) as? String
+                    guard let json = try await webView.evaluateJavaScript(markdownStyleProbeJS) as? String,
+                          var object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
+                    else { return nil }
+                    // What WebKit paints past the page edges (overscroll) and before the shell
+                    // loads (review F60).
+                    object["under_page_background"] = hexColor(webView.underPageBackgroundColor)
+                    object["layer_background"] = webView.layer?.backgroundColor
+                        .flatMap { NSColor(cgColor: $0) }
+                        .map(hexColor) ?? "none"
+                    let data = try JSONSerialization.data(withJSONObject: object)
+                    return String(data: data, encoding: .utf8)
                 }
             }
         }
         return nil
+    }
+
+    /// `#rrggbb` for an opaque colour, `transparent` for a clear one, `#rrggbbaa` otherwise.
+    @MainActor
+    private static func hexColor(_ color: NSColor) -> String {
+        guard let c = color.usingColorSpace(.sRGB) else { return "unknown" }
+        if c.alphaComponent < 0.001 { return "transparent" }
+        let rgb = String(format: "#%02x%02x%02x",
+                         Int((c.redComponent * 255).rounded()),
+                         Int((c.greenComponent * 255).rounded()),
+                         Int((c.blueComponent * 255).rounded()))
+        return c.alphaComponent > 0.999 ? rgb : rgb + String(format: "%02x", Int((c.alphaComponent * 255).rounded()))
     }
 
     private nonisolated static let markdownStyleProbeJS = """
@@ -69,7 +91,16 @@ extension TerminalController {
         var s = document.getElementById(id);
         return !!s && !s.disabled;
       });
+      // The first Mermaid node's fill, and its brightness (0 to 255), so a check can tell
+      // Mermaid's light theme from its dark one (review F62).
+      var node = document.querySelector('.cmux-mermaid svg .node rect, .cmux-mermaid svg .node polygon, .cmux-mermaid svg .node path');
+      var fill = node ? getComputedStyle(node).fill : null;
+      var brightness = null;
+      var m = fill && fill.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+      if (m) { brightness = Math.round((+m[1] + +m[2] + +m[3]) / 3); }
       return JSON.stringify({
+        mermaid_fill: fill,
+        mermaid_brightness: brightness,
         page_background: effectiveBackground(body),
         text: body ? getComputedStyle(body).color : null,
         link: link ? getComputedStyle(link).color : null,

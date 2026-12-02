@@ -46,6 +46,9 @@ public struct MarkdownCatalogSection: SettingCatalogSection {
         userDefaultsKey: "markdown.theme"
     )
 
+    /// RED STUB (review F70): the theme values the Settings picker offers.
+    public static let themeValues: [String] = []
+
     /// Creates the markdown settings section with its default keys.
     public init() {}
 }

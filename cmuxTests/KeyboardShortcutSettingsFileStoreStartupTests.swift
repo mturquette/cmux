@@ -573,7 +573,7 @@ final class KeyboardShortcutSettingsFileStoreStartupTests: XCTestCase {
             importedManagedDefaultsKey
         ]) {
             for (raw, want) in [("\"solarized-light\"", "solarized-light"), ("\"dark\"", "dark"),
-                                ("\"solarised\"", nil), ("3", nil)] as [(String, String?)] {
+                                ("\"solarised\"", nil), ("3", nil), ("\"Solarized-Light\"", nil)] as [(String, String?)] {
                 defaults.removeObject(forKey: MarkdownViewerTheme.key)
                 defaults.removeObject(forKey: settingsFileBackupsDefaultsKey)
                 defaults.removeObject(forKey: importedManagedDefaultsKey)
@@ -591,6 +591,9 @@ final class KeyboardShortcutSettingsFileStoreStartupTests: XCTestCase {
                 )
                 withExtendedLifetime(store) {
                     XCTAssertEqual(defaults.string(forKey: MarkdownViewerTheme.key), want, "markdown.theme \(raw)")
+                    // Review F65: an invalid value is reported, a valid one is not.
+                    let reported = store.configurationIssues.contains { $0.contains("invalid value for markdown.theme") }
+                    XCTAssertEqual(reported, want == nil, "markdown.theme \(raw) issues: \(store.configurationIssues)")
                     XCTAssertEqual(
                         MarkdownViewerTheme.resolvedDefault(defaults: defaults),
                         want.flatMap { MarkdownViewerTheme(rawValue: $0) } ?? .app,
