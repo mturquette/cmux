@@ -85,7 +85,8 @@ struct MarkdownPanelView: View {
             MarkdownWebRenderer(
                 markdown: panel.content,
                 theme: MarkdownWebTheme.resolve(theme: panel.viewerTheme, backgroundColor: themeBackgroundColor),
-                backgroundColor: appearance.contentBackgroundColor,
+                backgroundColor: panel.viewerTheme.panelBackgroundColor(
+                    terminalBackground: appearance.contentBackgroundColor),
                 isVisibleInUI: isVisibleInUI && panel.displayMode == .preview,
                 panelId: panel.id,
                 workspaceId: panel.workspaceId,
@@ -221,8 +222,20 @@ struct MarkdownPanelView: View {
 
     // MARK: - Theme
 
+    /// The page theme in preview mode. The text editor keeps the terminal's colours (R10), so
+    /// in text mode everything follows the terminal, as before.
+    private var pageTheme: MarkdownViewerTheme {
+        panel.displayMode == .preview ? panel.viewerTheme : .app
+    }
+
+    /// Behind the page: a named theme's page colour, so overscroll and the moment before the
+    /// shell loads show the palette rather than the terminal (review F60).
+    private var previewBackgroundColor: NSColor {
+        pageTheme.panelBackgroundColor(terminalBackground: appearance.contentBackgroundColor)
+    }
+
     private var contentBackgroundColor: Color {
-        Color(nsColor: appearance.contentBackgroundColor)
+        Color(nsColor: previewBackgroundColor)
     }
 
     private var themeBackgroundColor: NSColor {
@@ -233,8 +246,9 @@ struct MarkdownPanelView: View {
         appearance.foregroundColor
     }
 
+    /// SwiftUI drawn over the page (find bar, banners) follows the palette's side (review F61).
     private var themeColorScheme: ColorScheme {
-        themeBackgroundColor.isLightColor ? .light : .dark
+        pageTheme.colorScheme(terminalBackground: themeBackgroundColor)
     }
 
     // MARK: - Copy actions
