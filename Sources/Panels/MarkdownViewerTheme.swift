@@ -1,5 +1,7 @@
 import AppKit
+import CmuxFoundation
 import Foundation
+import SwiftUI
 
 /// The Markdown viewer's page theme (`markdown.theme` in cmux.json).
 ///
@@ -105,5 +107,18 @@ extension MarkdownWebTheme {
             accent: palette.accent,
             highlightStyleID: theme.highlightStyleID
         )
+    }
+}
+
+// RED STUB (review F60, F61): keeps the terminal's colour and side, as the panel does today,
+// so the new tests compile and fail.
+
+extension MarkdownViewerTheme {
+    func panelBackgroundColor(terminalBackground: NSColor) -> NSColor {
+        terminalBackground
+    }
+
+    func colorScheme(terminalBackground: NSColor) -> ColorScheme {
+        terminalBackground.isLightColor ? .light : .dark
     }
 }
