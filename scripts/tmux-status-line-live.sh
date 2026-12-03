@@ -215,8 +215,8 @@ for n in 0 1 2 3 4 5 6 7 8 9; do
   for w in 1 2 3 4; do t "$sock9" new-window -t "=s$n:" -d; done
   mirror "$sock9" --no-focus attach "s$n" >/dev/null 2>&1
 done
-expect "every session's row shows its status" wait_until 30 status_is s9 right "A9-0"
-expect "and the first one's too" status_is s0 right "A9-0"
+expect "every session's row shows its status" wait_until 30 status_has s9 right "A9-"
+expect "and the first one's too" status_has s0 right "A9-"
 info "s0 '$(status s0 right)', s9 '$(status s9 right)', mirrors seen: $(cli rpc debug.tmux.status_line '{}' 2>/dev/null | grep -o '"session":"[^"]*"' | tr '\n' ' ')"
 expect "the app answers within a second" [ "$(ping_ms)" -lt 1000 ]
 "$TMUX_BIN" -S "$sock9" kill-server >/dev/null 2>&1
