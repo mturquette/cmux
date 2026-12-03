@@ -185,7 +185,8 @@ check A3 "failing, slow and huge #() output"
 t "$sock" set -g status-left ''
 t "$sock" set -g status-right '#(exit 3)F'
 expect "a failing command leaves tmux's text" wait_until 10 status_is renamed right "F"
-printf '#!/bin/sh\nhead -c 1048576 /dev/zero | tr "\\\\000" x\n' > "$ROOT/big.sh"; chmod 755 "$ROOT/big.sh"
+# tmux takes only complete lines from a #() command, so the megabyte ends with a newline.
+printf '#!/bin/sh\nhead -c 1048576 /dev/zero | tr "\\\\000" x\necho\n' > "$ROOT/big.sh"; chmod 755 "$ROOT/big.sh"
 t "$sock" set -g status-right "#($ROOT/big.sh)"
 expect "a megabyte of output reaches the row, cut" wait_until 15 status_has renamed right "xxxxxxxx"
 info "app answers in $(ping_ms) ms with a megabyte status line"
@@ -195,7 +196,8 @@ expect "a 30-second command does not block the rest of the line" wait_until 10 s
 
 check A4 "a status that changes every second"
 t "$sock" set -g status-interval 1
-t "$sock" set -g status-right "#(date +%S)"
+# tmux expands %S itself on every status update; inside #() it would start a new command each second.
+t "$sock" set -g status-right "%S"
 first="$(status renamed right)"
 sleep 4
 second="$(status renamed right)"
@@ -206,13 +208,15 @@ expect "the app answers within a second while it does" [ "$(ping_ms)" -lt 1000 ]
 check A9 "ten mirrored sessions with five windows each"
 sock9="$(new_server a9 s0 s1 s2 s3 s4 s5 s6 s7 s8 s9)"
 t "$sock9" set -g status-interval 1
-t "$sock9" set -g status-right 'A9-#{session_name}-#{window_index}'
+# One status-right per session: with the beta multiplexer #{session_name} names cmux's view session.
 for n in 0 1 2 3 4 5 6 7 8 9; do
+  t "$sock9" set -t "=s$n" status-right "A9-s$n-#{window_index}"
   for w in 1 2 3 4; do t "$sock9" new-window -t "=s$n:" -d; done
   mirror "$sock9" --no-focus attach "s$n" >/dev/null 2>&1
 done
 expect "every session's row shows its status" wait_until 30 status_is s9 right "A9-s9-0"
 expect "and the first one's too" status_is s0 right "A9-s0-0"
+info "s0 '$(status s0 right)', s9 '$(status s9 right)', mirrors seen: $(cli rpc debug.tmux.status_line '{}' 2>/dev/null | grep -o '"session":"[^"]*"' | tr '\n' ' ')"
 expect "the app answers within a second" [ "$(ping_ms)" -lt 1000 ]
 "$TMUX_BIN" -S "$sock9" kill-server >/dev/null 2>&1
 
