@@ -66,8 +66,8 @@ extension Workspace {
             for run in side.runs {
                 runs.append(.init(
                     text: run.text,
-                    foreground: run.foreground.map(Self.customSidebarHex),
-                    background: run.background.map(Self.customSidebarHex),
+                    foreground: (run.foreground ?? line?.baseStyle?.foreground).map(\.hexString),
+                    background: (run.background ?? line?.baseStyle?.background).map(\.hexString),
                     bold: run.bold
                 ))
             }
@@ -78,15 +78,6 @@ extension Workspace {
             statusRight: line?.right.plainText ?? "",
             statusRuns: runs
         )
-    }
-
-    private static func customSidebarHex(_ color: TmuxStyledText.Color) -> String {
-        let (r, g, b): (Int, Int, Int)
-        switch color {
-        case let .rgb(red, green, blue): (r, g, b) = (Int(red), Int(green), Int(blue))
-        case let .palette(index): (r, g, b) = SidebarTmuxStatusLineRenderer.paletteRGB(index)
-        }
-        return String(format: "#%02x%02x%02x", r, g, b)
     }
 
     /// Returns the first grapheme when a workspace display title starts with

@@ -39,7 +39,7 @@ import Testing
     @Test func uncolouredTextUsesTheStatusStyle() throws {
         var line = RemoteTmuxStatusLine(right: TmuxStyledText(parsing: "a#[fg=red]b#[default]c"))
         line.baseStyle = TmuxStyledText.Run(text: "", foreground: .rgb(red: 0x10, green: 0x20, blue: 0x30), background: .rgb(red: 0, green: 0x2b, blue: 0x36))
-        let text = try #require(SidebarTmuxStatusLineRenderer.attributedString(for: line, fontSize: 10, defaultColor: .gray))
+        let text = try #require(SidebarTmuxStatusLineRenderer(fontSize: 10, defaultColor: .gray).attributedString(for: line))
         for index in [0, 2] {
             let colour = try #require(text.attribute(.foregroundColor, at: index, effectiveRange: nil) as? NSColor)
             #expect(abs(colour.redComponent - 0x10 / 255.0) < 0.01, "character \(index)")
@@ -51,9 +51,9 @@ import Testing
     @Test func namedColoursFollowTheTerminalTheme() throws {
         let line = RemoteTmuxStatusLine(left: TmuxStyledText(parsing: "#[fg=red]x"))
         let solarizedRed = NSColor(srgbRed: 0xDC / 255.0, green: 0x32 / 255.0, blue: 0x2F / 255.0, alpha: 1)
-        let text = try #require(SidebarTmuxStatusLineRenderer.attributedString(
-            for: line, fontSize: 10, defaultColor: .gray, palette: [1: solarizedRed]
-        ))
+        let text = try #require(SidebarTmuxStatusLineRenderer(
+            fontSize: 10, defaultColor: .gray, palette: [1: solarizedRed]
+        ).attributedString(for: line))
         let colour = try #require(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)
         #expect(abs(colour.redComponent - 0xDC / 255.0) < 0.01)
     }
@@ -191,7 +191,7 @@ import Testing
     @Test func longLinesStayOneLineAndHoverShowsAll() throws {
         let long = String(repeating: "segment ", count: 50)
         let line = RemoteTmuxStatusLine(left: TmuxStyledText(parsing: long), right: TmuxStyledText(parsing: "end"))
-        let text = try #require(SidebarTmuxStatusLineRenderer.attributedString(for: line, fontSize: 10, defaultColor: .gray))
+        let text = try #require(SidebarTmuxStatusLineRenderer(fontSize: 10, defaultColor: .gray).attributedString(for: line))
         #expect(!text.string.contains("\n"))
         let paragraph = try #require(text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
         #expect(paragraph.lineBreakMode == .byTruncatingMiddle)
@@ -223,24 +223,24 @@ import Testing
             left: TmuxStyledText(parsing: "#[fg=#268bd2,bg=#002b36]petit"),
             right: TmuxStyledText(parsing: "12:04")
         )
-        let text = try #require(SidebarTmuxStatusLineRenderer.attributedString(
-            for: line, fontSize: 10, defaultColor: .gray
-        ))
+        let text = try #require(SidebarTmuxStatusLineRenderer(
+            fontSize: 10, defaultColor: .gray
+        ).attributedString(for: line))
         #expect(text.string == "petit  12:04")
         let foreground = try #require(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)
         #expect(abs(foreground.redComponent - 0x26 / 255.0) < 0.01)
         #expect(text.attribute(.backgroundColor, at: 0, effectiveRange: nil) != nil)
         let paragraph = try #require(text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
         #expect(paragraph.lineBreakMode == .byTruncatingMiddle)
-        #expect(SidebarTmuxStatusLineRenderer.attributedString(for: RemoteTmuxStatusLine(), fontSize: 10, defaultColor: .gray) == nil)
+        #expect(SidebarTmuxStatusLineRenderer(fontSize: 10, defaultColor: .gray).attributedString(for: RemoteTmuxStatusLine()) == nil)
     }
 
     @Test func paletteColoursFollowTmux() {
-        let red = SidebarTmuxStatusLineRenderer.paletteRGB(1)
+        let red = TmuxStyledText.Color.paletteRGB(1)
         #expect(red.0 == 205 && red.1 == 0 && red.2 == 0)
-        let cube = SidebarTmuxStatusLineRenderer.paletteRGB(33)
+        let cube = TmuxStyledText.Color.paletteRGB(33)
         #expect(cube.0 == 0 && cube.1 == 135 && cube.2 == 255)
-        let grey = SidebarTmuxStatusLineRenderer.paletteRGB(244)
+        let grey = TmuxStyledText.Color.paletteRGB(244)
         #expect(grey.0 == 128 && grey.1 == 128 && grey.2 == 128)
     }
 }

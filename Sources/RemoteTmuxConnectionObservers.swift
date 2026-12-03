@@ -161,7 +161,7 @@ final class RemoteTmuxConnectionObservers {
     }
 
     /// Fans out that one window's tmux status line (status-left or status-right) changed;
-    /// read the value from `statusLineByWindow`.
+    /// read the value from `statusLines`.
     func emitStatusLineChanged(_ windowId: Int) {
         for callback in Array(statusLineObservers.values) { callback(windowId) }
     }
