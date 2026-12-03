@@ -13,7 +13,6 @@ enum SidebarTmuxStatusLineRenderer {
         fontSize: CGFloat,
         defaultColor: NSColor
     ) -> NSAttributedString? {
-        if RemoteTmuxControlConnection.statusLineRedStub { return nil } // RED STUB: draw nothing.
         guard !line.isEmpty else { return nil }
         let font = statusFont(size: fontSize)
         let paragraph = NSMutableParagraphStyle()
