@@ -91,4 +91,65 @@ import Testing
         let text = TmuxStyledText(parsing: String(repeating: "x", count: 65_536))
         #expect(text.plainText.count == TmuxStyledText.maximumCharacters)
     }
+
+    // MARK: - Hostile input (review F85 and F93; STATUS-PLAN.md A1 and A3)
+
+    /// Parsing time for one input, in seconds.
+    private func secondsToParse(_ source: String) -> (TmuxStyledText, Double) {
+        let clock = ContinuousClock()
+        var text = TmuxStyledText(runs: [])
+        let elapsed = clock.measure { text = TmuxStyledText(parsing: source) }
+        let parts = elapsed.components
+        return (text, Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
+    }
+
+    /// A `#()` command that prints a megabyte must not hold up the main thread: the input is cut
+    /// before it is copied.
+    @Test func aMegabyteOfPlainTextParsesQuickly() {
+        let (text, seconds) = secondsToParse(String(repeating: "abcdefgh", count: 131_072))
+        #expect(text.plainText.count == TmuxStyledText.maximumCharacters)
+        #expect(seconds < 0.25, "took \(seconds) s")
+    }
+
+    /// Unclosed `#[` used to search the rest of the string once each.
+    @Test func unclosedMarkupEverywhereParsesQuickly() {
+        let (text, seconds) = secondsToParse(String(repeating: "#[", count: 100_000))
+        #expect(text.plainText.hasPrefix("#[#["))
+        #expect(seconds < 0.25, "took \(seconds) s")
+    }
+
+    /// Markup that only closes at the very end of a long string.
+    @Test func markupClosedOnlyAtTheEndParsesQuickly() {
+        let (_, seconds) = secondsToParse(String(repeating: "#[", count: 100_000) + "]")
+        #expect(seconds < 0.25, "took \(seconds) s")
+    }
+
+    /// One letter with a hundred thousand combining marks is one `Character`; the marks are cut.
+    @Test func combiningMarksOnOneCharacterAreCut() {
+        let source = "e" + String(repeating: "\u{0301}", count: 100_000) + "x"
+        let (text, seconds) = secondsToParse(source)
+        #expect(text.plainText.unicodeScalars.count <= 1 + 16 + 1)
+        #expect(seconds < 0.25, "took \(seconds) s")
+    }
+
+    /// Direction overrides would reverse the rest of the row, `status-right` included.
+    @Test func bidirectionalOverridesAreRemoved() {
+        #expect(TmuxStyledText(parsing: "a\u{202E}b\u{2066}c\u{2069}d\u{200F}e").plainText == "abcde")
+    }
+
+    /// Right-to-left text, emoji sequences and accents are text, and stay.
+    @Test func ordinaryUnicodeIsKept() {
+        #expect(TmuxStyledText(parsing: "שלום 👩‍💻 café").plainText == "שלום 👩‍💻 café")
+    }
+
+    /// A NUL anywhere is dropped and the text around it kept.
+    @Test func nulIsDropped() {
+        #expect(TmuxStyledText(parsing: "a\u{0}b\u{0}").plainText == "ab")
+    }
+
+    /// An escape string that never ends swallows the rest, as a terminal would.
+    @Test func unterminatedEscapeStringsEndTheText() {
+        #expect(TmuxStyledText(parsing: "a\u{1b}]0;title never ends").plainText == "a")
+        #expect(TmuxStyledText(parsing: "a\u{1b}[31").plainText == "a")
+    }
 }

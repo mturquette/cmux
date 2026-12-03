@@ -6,6 +6,8 @@ import Foundation
 public struct RemoteTmuxStatusLine: Equatable, Sendable {
     public var left: TmuxStyledText
     public var right: TmuxStyledText
+    /// tmux's `status-style`: the colours of text with no colour of its own (review F91).
+    public var baseStyle: TmuxStyledText.Run? = nil
 
     public init(left: TmuxStyledText = TmuxStyledText(runs: []), right: TmuxStyledText = TmuxStyledText(runs: [])) {
         self.left = left

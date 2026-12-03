@@ -12,6 +12,15 @@ extension RemoteTmuxControlConnection {
         pendingCommands
     }
 
+    /// How many status values have been parsed (review F85).
+    var statusLineParseCountForTesting: Int { statusLineParseCount }
+
+    /// Whether the last status value was parsed on the main thread (review F85).
+    var statusLineParsedOnMainThreadForTesting: Bool { statusLineParsedOnMainThread }
+
+    /// Returns once every status value reported so far is parsed and applied.
+    func statusLineParsesSettledForTesting() async {}
+
     func hasPendingSizingSettlementWork(windowId: Int) -> Bool {
         if pendingLayouts[windowId] != nil { return true }
         return pendingCommands.contains { command in

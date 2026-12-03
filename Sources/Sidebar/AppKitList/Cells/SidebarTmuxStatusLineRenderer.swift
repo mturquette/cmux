@@ -11,7 +11,8 @@ enum SidebarTmuxStatusLineRenderer {
     static func attributedString(
         for line: RemoteTmuxStatusLine,
         fontSize: CGFloat,
-        defaultColor: NSColor
+        defaultColor: NSColor,
+        palette: [Int: NSColor] = [:]
     ) -> NSAttributedString? {
         guard !line.isEmpty else { return nil }
         let font = statusFont(size: fontSize)

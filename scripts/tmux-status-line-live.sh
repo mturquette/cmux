@@ -90,8 +90,12 @@ d = json.load(sys.stdin); d = d.get("result", d)
 for row in d.get("workspaces", []):
     if row.get("session") == sys.argv[1]:
         v = row.get(sys.argv[2])
-        if isinstance(v, list):
+        if isinstance(v, list) and all(isinstance(r, str) for r in v):
+            print(" ".join(v))
+        elif isinstance(v, list):
             print(";".join("%s|%s|%s" % (r.get("text", ""), r.get("fg", ""), r.get("bg", "")) for r in v))
+        elif isinstance(v, bool):
+            print("true" if v else "false")
         else:
             print("" if v is None else v)
         break
@@ -169,12 +173,76 @@ t "$sock" set -g status-left 'S-#{session_name}'
 t "$sock" rename-session -t =work renamed
 expect "the row follows the rename" wait_until 10 status_is renamed left "S-renamed"
 
+# ping_ms: how long the app takes to answer one socket call, in milliseconds.
+ping_ms() {
+  local start end; start=$(python3 -I -c 'import time; print(int(time.time()*1000))')
+  cli ping >/dev/null 2>&1
+  end=$(python3 -I -c 'import time; print(int(time.time()*1000))')
+  echo $((end - start))
+}
+
+check A3 "failing, slow and huge #() output"
+t "$sock" set -g status-left ''
+t "$sock" set -g status-right '#(exit 3)F'
+expect "a failing command leaves tmux's text" wait_until 10 status_is renamed right "F"
+printf '#!/bin/sh\nhead -c 1048576 /dev/zero | tr "\\\\000" x\n' > "$ROOT/big.sh"; chmod 755 "$ROOT/big.sh"
+t "$sock" set -g status-right "#($ROOT/big.sh)"
+expect "a megabyte of output reaches the row, cut" wait_until 15 status_has renamed right "xxxxxxxx"
+info "app answers in $(ping_ms) ms with a megabyte status line"
+expect "the app still answers within a second" [ "$(ping_ms)" -lt 1000 ]
+t "$sock" set -g status-right "#(sleep 30; echo slow)ok"
+expect "a 30-second command does not block the rest of the line" wait_until 10 status_is renamed right "ok"
+
+check A4 "a status that changes every second"
+t "$sock" set -g status-interval 1
+t "$sock" set -g status-right "#(date +%S)"
+first="$(status renamed right)"
+sleep 4
+second="$(status renamed right)"
+info "seconds field went from '$first' to '$second'"
+expect "the row keeps following a per-second clock" bash -c '[ -n "$2" ] && [ "$2" != "$1" ]' _ "$first" "$second"
+expect "the app answers within a second while it does" [ "$(ping_ms)" -lt 1000 ]
+
+check A9 "ten mirrored sessions with five windows each"
+sock9="$(new_server a9 s0 s1 s2 s3 s4 s5 s6 s7 s8 s9)"
+t "$sock9" set -g status-interval 1
+t "$sock9" set -g status-right 'A9-#{session_name}-#{window_index}'
+for n in 0 1 2 3 4 5 6 7 8 9; do
+  for w in 1 2 3 4; do t "$sock9" new-window -t "=s$n:" -d; done
+  mirror "$sock9" --no-focus attach "s$n" >/dev/null 2>&1
+done
+expect "every session's row shows its status" wait_until 30 status_is s9 right "A9-s9-0"
+expect "and the first one's too" status_is s0 right "A9-s0-0"
+expect "the app answers within a second" [ "$(ping_ms)" -lt 1000 ]
+"$TMUX_BIN" -S "$sock9" kill-server >/dev/null 2>&1
+
+
 check T12 "the prototype sidebar validates"
 mkdir -p "$(dirname "$SIDEBAR_FILE")"
 cp "$REPO_ROOT/Examples/CustomSidebars/tmux-sessions.swift" "$SIDEBAR_FILE"
 out="$(cli sidebar validate tmux-sessions 2>&1)"; rc=$?
 info "validate said: $(printf '%s' "$out" | head -c 300)"
 expect "cmux sidebar validate accepts tmux-sessions" [ "$rc" -eq 0 ]
+# The prototype lists only workspaces whose data has a `tmux` field (A5 renamed the session).
+expect "the prototype's data marks the mirror as a tmux session" status_is renamed customSidebarSession renamed
+
+check T6 "one click on a prototype window row of an unselected session selects it and that window"
+sock2="$(new_server t6 other)"
+t "$sock2" set -g status-right 'other-#{window_index}'
+t "$sock2" new-window -t =other: -d
+mirror "$sock2" --no-focus attach other >/dev/null 2>&1
+o1="$(t "$sock2" display -p -t =other:1 '#{window_id}')"; o1="${o1#@}"
+wait_until 10 window_surface_known other "$o1"
+cli rpc workspace.select "{\"workspace_id\":\"$(status renamed workspaceId)\"}" >/dev/null 2>&1
+expect "the other session starts unselected" wait_until 5 status_is other selected false
+# The id the prototype's row passes: workspaces[i].tabs[k].surfaceId from the sidebar data.
+tab="$(window_surface other "$o1")"
+expect "window 1 has a tab" [ -n "$tab" ]
+expect "the prototype's tab ids include window 1's tab" status_has other customSidebarTabSurfaces "${tab:-none}"
+cli rpc surface.focus "{\"surface_id\":\"$tab\",\"workspace_id\":\"$(status other workspaceId)\"}" >/dev/null 2>&1
+expect "the click selects the other session" wait_until 5 status_is other selected true
+expect "and shows its window 1" wait_until 10 status_is other right "other-1"
+"$TMUX_BIN" -S "$sock2" kill-server >/dev/null 2>&1
 
 "$TMUX_BIN" -S "$sock" kill-server >/dev/null 2>&1
 
