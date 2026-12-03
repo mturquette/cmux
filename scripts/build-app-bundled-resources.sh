@@ -37,12 +37,23 @@ run_git() (
   command git "$@"
 )
 
+# Stamps CMUXCommit into the processed Info.plist. The project lists that file as this
+# phase's input, so Xcode writes it first; a missing file means that ordering broke, and the
+# app would ship without the commit that staging and crash reports rely on, so the build fails.
 update_commit() {
   local commit
-  commit="$(run_git -C "${SRCROOT}" rev-parse --short=9 HEAD 2>/dev/null || true)"
-  if [ -n "$commit" ] && [ -f "$INFO_PLIST" ]; then
-    /usr/libexec/PlistBuddy -c "Set :CMUXCommit $commit" "$INFO_PLIST" >/dev/null 2>&1 || /usr/libexec/PlistBuddy -c "Add :CMUXCommit string $commit" "$INFO_PLIST" >/dev/null 2>&1 || true
+  if [ ! -f "$INFO_PLIST" ]; then
+    echo "error: build-app-bundled-resources.sh: $INFO_PLIST does not exist yet, so CMUXCommit cannot be stamped; the processed Info.plist must be an input of this build phase" >&2
+    exit 1
   fi
+  commit="$(run_git -C "${SRCROOT}" rev-parse --short=9 HEAD 2>/dev/null || true)"
+  if [ -z "$commit" ]; then
+    echo "warning: build-app-bundled-resources.sh: no git commit for ${SRCROOT}; CMUXCommit not stamped" >&2
+    return 0
+  fi
+  /usr/libexec/PlistBuddy -c "Set :CMUXCommit $commit" "$INFO_PLIST" >/dev/null 2>&1 \
+    || /usr/libexec/PlistBuddy -c "Add :CMUXCommit string $commit" "$INFO_PLIST" >/dev/null 2>&1 \
+    || { echo "error: build-app-bundled-resources.sh: could not write CMUXCommit to $INFO_PLIST" >&2; exit 1; }
 }
 
 fingerprint_tool() {
