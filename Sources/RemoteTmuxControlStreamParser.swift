@@ -38,13 +38,32 @@ struct RemoteTmuxControlStreamParser {
     private var blockLines: [String] = []
     private var blockBufferedBytes = 0
 
+    /// Line prefixes whose over-long lines are dropped instead of failing the stream (review F97).
+    /// Only messages that can be lost without leaving the mirror inconsistent belong here: the
+    /// status line's subscription reports, whose row simply keeps its previous text.
+    private let droppableOverlongLinePrefixes: [[UInt8]]
+    /// True while the rest of a dropped line is being skipped, up to its newline.
+    private var discardingOverlongLine = false
+
+    /// - Parameter droppableOverlongLinePrefixes: notification prefixes (for example
+    ///   `"%subscription-changed cmux_stl_"`) whose lines may be dropped when longer than
+    ///   `maxBufferedLineBytes`, outside a command block. Any other over-long line fails the stream.
     init(
         maxBufferedLineBytes: Int = 1_048_576,
         maxCommandBlockBytes: Int = Self.defaultMaximumCommandBlockBytes,
-        droppableOverlongLinePrefixes: [String] = [] // RED STUB: not used yet (review F97).
+        droppableOverlongLinePrefixes: [String] = []
     ) {
         self.maxBufferedLineBytes = max(1, maxBufferedLineBytes)
         self.maxCommandBlockBytes = max(1, maxCommandBlockBytes)
+        self.droppableOverlongLinePrefixes = droppableOverlongLinePrefixes.map { Array($0.utf8) }
+    }
+
+    /// Whether the line now in `buffer` may be dropped when it grows too long.
+    private func bufferIsDroppable() -> Bool {
+        guard !inBlock else { return false }
+        return droppableOverlongLinePrefixes.contains { prefix in
+            buffer.count >= prefix.count && buffer.starts(with: prefix)
+        }
     }
 
     /// The DCS sequence tmux emits to enter control mode: `ESC P 1000 p`.
@@ -74,6 +93,11 @@ struct RemoteTmuxControlStreamParser {
     mutating func feed(_ data: Data) -> [RemoteTmuxControlMessage] {
         var messages: [RemoteTmuxControlMessage] = []
         for byte in data {
+            if discardingOverlongLine {
+                // The dropped line's bytes are skipped, never buffered; its newline resyncs.
+                if byte == 0x0a { discardingOverlongLine = false }
+                continue
+            }
             if byte == 0x0a {
                 var lineBytes = buffer
                 buffer.removeAll(keepingCapacity: true)
@@ -85,6 +109,15 @@ struct RemoteTmuxControlStreamParser {
             } else {
                 buffer.append(byte)
                 if buffer.count > maxBufferedLineBytes {
+                    if bufferIsDroppable() {
+                        let head = String(decoding: buffer.prefix(64), as: UTF8.self)
+                        buffer.removeAll(keepingCapacity: false)
+                        discardingOverlongLine = true
+                        messages.append(.ignoredNotification(
+                            "dropped a line over \(maxBufferedLineBytes) bytes: \(head)…"
+                        ))
+                        continue
+                    }
                     messages.append(streamError("line exceeded \(maxBufferedLineBytes) bytes"))
                     return messages
                 }
