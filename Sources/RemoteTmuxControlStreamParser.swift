@@ -40,7 +40,8 @@ struct RemoteTmuxControlStreamParser {
 
     init(
         maxBufferedLineBytes: Int = 1_048_576,
-        maxCommandBlockBytes: Int = Self.defaultMaximumCommandBlockBytes
+        maxCommandBlockBytes: Int = Self.defaultMaximumCommandBlockBytes,
+        droppableOverlongLinePrefixes: [String] = [] // RED STUB: not used yet (review F97).
     ) {
         self.maxBufferedLineBytes = max(1, maxBufferedLineBytes)
         self.maxCommandBlockBytes = max(1, maxCommandBlockBytes)
