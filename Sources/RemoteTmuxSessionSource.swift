@@ -21,6 +21,8 @@ struct RemoteTmuxSessionObservers {
     var onPaneTitleChanged: ((_ paneId: Int) -> Void)?
     /// One window's tmux status line changed; read it from the source's `statusLine(forWindow:)`.
     var onStatusLineChanged: ((_ windowId: Int) -> Void)?
+    /// A command in one pane left a new `@cmux_request` (BACKLOG 9a).
+    var onPaneRequest: ((_ paneId: Int, _ request: RemoteTmuxPaneRequest) -> Void)?
     var onActivePaneChanged: ((_ windowId: Int, _ paneId: Int) -> Void)?
     var onSessionChanged: ((_ oldName: String, _ newName: String) -> Void)?
     /// tmux moved this client to another session (a `%session-changed` with a new id).
@@ -63,7 +65,8 @@ struct RemoteTmuxSessionObservers {
         onExit: (() -> Void)?,
         onConnectionStateChanged: ((RemoteTmuxConnectionState) -> Void)?,
         onAuthRequired: ((_ sshArgv: [String]) -> Bool)?,
-        onStatusLineChanged: ((_ windowId: Int) -> Void)?
+        onStatusLineChanged: ((_ windowId: Int) -> Void)?,
+        onPaneRequest: ((_ paneId: Int, _ request: RemoteTmuxPaneRequest) -> Void)? = nil
     ) {
         self.onPaneOutput = onPaneOutput
         self.onPaneSeed = onPaneSeed
@@ -80,6 +83,7 @@ struct RemoteTmuxSessionObservers {
         self.onConnectionStateChanged = onConnectionStateChanged
         self.onAuthRequired = onAuthRequired
         self.onStatusLineChanged = onStatusLineChanged
+        self.onPaneRequest = onPaneRequest
     }
 }
 
@@ -269,7 +273,8 @@ extension RemoteTmuxControlConnection: RemoteTmuxSessionSource {
             onConnectionStateChanged: observers.onConnectionStateChanged,
             onAuthRequired: observers.onAuthRequired,
             onSessionSwitched: observers.onSessionSwitched,
-            onStatusLineChanged: observers.onStatusLineChanged
+            onStatusLineChanged: observers.onStatusLineChanged,
+            onPaneRequest: observers.onPaneRequest
         )
     }
 }

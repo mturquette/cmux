@@ -77,6 +77,7 @@ struct RemoteTmuxMultiplexFuzzTests {
             "onPaneTitleChanged": .scopedByPane,
             "onActivePaneChanged": .scopedByWindow,
             "onStatusLineChanged": .scopedByWindow,
+            "onPaneRequest": .scopedByPane,
             "onTopologyChanged": .fannedToEverySession,
             "onReconnectReady": .fannedToEverySession,
             "onConnectionStateChanged": .fannedToEverySession,

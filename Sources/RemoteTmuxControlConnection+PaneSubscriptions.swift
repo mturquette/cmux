@@ -478,3 +478,11 @@ extension RemoteTmuxControlConnection {
         ).lines
     }
 }
+
+extension RemoteTmuxControlConnection {
+    /// The commands that answer a pane request: the reply in the pane option `@cmux_reply`,
+    /// then a signal on the channel the command waits on (`tmux wait-for`) (BACKLOG 9a).
+    static func paneReplyCommands(paneId: Int, reply: RemoteTmuxPaneReply) -> [String] {
+        [] // RED STUB: no reply is sent yet (BACKLOG 9a).
+    }
+}
