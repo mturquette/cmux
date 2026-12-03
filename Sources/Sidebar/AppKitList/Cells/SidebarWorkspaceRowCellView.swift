@@ -3,6 +3,7 @@ import CmuxAppKitSupportUI
 import Combine
 import CmuxFoundation
 import CmuxSidebar
+import CmuxTerminalCore
 import CmuxWorkspaces
 import SwiftUI
 
@@ -679,11 +680,11 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
             hidesAllDetails: settings.hidesAllDetails, compactStatus: snapshot.compactStatusGlyph != nil
         )
         let tmuxStatus = (showsTmuxStatus ? snapshot.tmuxStatusLine : nil).flatMap {
-            SidebarTmuxStatusLineRenderer.attributedString(
-                for: $0,
+            SidebarTmuxStatusLineRenderer(
                 fontSize: model.scaled(10),
-                defaultColor: palette.secondary(0.84, inactiveOpacity: 0.95)
-            )
+                defaultColor: palette.secondary(0.84, inactiveOpacity: 0.95),
+                palette: Self.terminalThemePalette()
+            ).attributedString(for: $0)
         }
         tmuxStatusView.isHidden = tmuxStatus == nil
         if let tmuxStatus {
@@ -1578,6 +1579,12 @@ extension SidebarWorkspaceRowTableCellView {
     /// Whether a mirror row shows its tmux status line: not when the user hides all row details
     /// or the row is a compact one-line status row (review F92).
     static func showsTmuxStatusLine(hidesAllDetails: Bool, compactStatus: Bool) -> Bool {
-        true
+        !hidesAllDetails && !compactStatus
+    }
+
+    /// The terminal theme's 16 named colours, so the status line's named colours match the
+    /// terminal's (review F91). The Ghostty config is cached, so this is cheap per layout.
+    static func terminalThemePalette() -> [Int: NSColor] {
+        GhosttyConfig.loadForCmux().palette.filter { (0..<16).contains($0.key) }
     }
 }

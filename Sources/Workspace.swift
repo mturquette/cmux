@@ -3282,10 +3282,16 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
     /// `status-left` and `status-right` for the window of the selected tab (BACKLOG 3 and 10).
     /// Kept apart from `statusEntries`, which agents write. Set by
     /// ``refreshTmuxStatusLine()``; nil for other workspaces and while tmux has sent nothing.
-    @Published var tmuxStatusLine: RemoteTmuxStatusLine?
-    /// The status line's changes, for the sidebar observation (review F88).
+    /// Held in its own model, not `@Published`, so a change never re-evaluates the pane view
+    /// that observes this workspace (review F88).
+    let tmuxStatusLineModel = RemoteTmuxStatusLineModel()
+    var tmuxStatusLine: RemoteTmuxStatusLine? {
+        get { tmuxStatusLineModel.line }
+        set { tmuxStatusLineModel.line = newValue }
+    }
+    /// The status line's changes, for the sidebar observation.
     var tmuxStatusLinePublisher: AnyPublisher<RemoteTmuxStatusLine?, Never> {
-        $tmuxStatusLine.eraseToAnyPublisher()
+        tmuxStatusLineModel.linePublisher
     }
     var statusEntries: [String: SidebarStatusEntry] {
         get { sidebarMetadata.statusEntries }
@@ -15147,6 +15153,9 @@ extension Workspace: BonsplitDelegate {
         )
 #endif
         applyTabSelection(tabId: tab.id, inPane: pane)
+        // A focus move between split panes selects no tab, but can change the window the
+        // mirror row shows (review F95).
+        refreshTmuxStatusLine()
 
         // Apply window background for terminal
         if let panelId = panelIdFromSurfaceId(tab.id),

@@ -623,12 +623,13 @@ final class RemoteTmuxControlConnection {
     /// on subscribe and again whenever its expansion changes, so nothing polls.
     static let statusLeftSubscriptionPrefix = "cmux_stl_"
     static let statusRightSubscriptionPrefix = "cmux_str_"
+    /// `status-style`, the colours tmux draws uncoloured status text in (review F91).
+    static let statusStyleSubscriptionPrefix = "cmux_sts_"
 
-    /// The status line tmux last reported for each window, parsed.
-    var statusLineByWindow: [Int: RemoteTmuxStatusLine] = [:]
-    /// How many status values were parsed, and where the last one was (tests, review F85).
-    var statusLineParseCount = 0
-    var statusLineParsedOnMainThread = false
+    /// The status lines tmux reported for each window, parsed off the main thread (review F85).
+    lazy var statusLines = RemoteTmuxStatusLineStore { [weak self] windowId in
+        self?.observers.emitStatusLineChanged(windowId)
+    }
 
     /// Windows whose `pane-border-status` subscription this client has issued.
     /// Subscriptions belong to the CLIENT, so a reconnect drops them all and the
@@ -1606,6 +1607,9 @@ final class RemoteTmuxControlConnection {
         // rest of the connection's life.
         borderStatusSubscribedWindows.removeAll()
         borderStatusByWindow.removeAll()
+        // Windows may close during the outage, and a restarted server reuses ids from @0, so
+        // every status line goes; the rows empty until tmux reports again (review F90).
+        for windowId in statusLines.removeAll() { observers.emitStatusLineChanged(windowId) }
         // A `refresh-client -B` subscription belongs to the client too, so the
         // session digest dies with it. The reconnect's attach drain calls
         // `subscribeSessionDigest()` again, and it returns early unless this flag is
@@ -1932,6 +1936,8 @@ final class RemoteTmuxControlConnection {
             if borderStatusSubscribedWindows.remove(id) != nil {
                 unsubscribeWindowBorderStatus(windowId: id)
                 unsubscribeWindowStatusLine(windowId: id)
+            } else if statusLines.removeWindow(id) {
+                observers.emitStatusLineChanged(id)
             }
             // Release the closed window's per-pane/per-window diagnostic state so
             // it doesn't accumulate across window churn.
@@ -2021,10 +2027,13 @@ final class RemoteTmuxControlConnection {
                 observers.emitPaneAgent(paneId, value)
             } else if name.hasPrefix(Self.statusLeftSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.statusLeftSubscriptionPrefix.count)) {
-                updateStatusLine(windowId: windowId) { $0.left = parseStatusText(value) }
+                statusLines.report(window: windowId, side: .left, value: value)
             } else if name.hasPrefix(Self.statusRightSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.statusRightSubscriptionPrefix.count)) {
-                updateStatusLine(windowId: windowId) { $0.right = parseStatusText(value) }
+                statusLines.report(window: windowId, side: .right, value: value)
+            } else if name.hasPrefix(Self.statusStyleSubscriptionPrefix),
+                      let windowId = Int(name.dropFirst(Self.statusStyleSubscriptionPrefix.count)) {
+                statusLines.report(window: windowId, side: .style, value: value)
             } else if name.hasPrefix(Self.borderStatusSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.borderStatusSubscriptionPrefix.count)) {
                 // `pane-border-status` changed: every pane touching the configured

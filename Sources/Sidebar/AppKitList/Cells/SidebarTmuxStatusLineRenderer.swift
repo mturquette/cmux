@@ -6,40 +6,53 @@ import Foundation
 /// line, `status-left` then `status-right` with a small gap, in tmux's colours, cut in the
 /// middle when it is too long (Q-T1 (a), Q-T2 (a)). The text uses an installed Nerd Font,
 /// Meslo first, so powerline arrows draw instead of showing as boxes (Q-T5 (a)).
-enum SidebarTmuxStatusLineRenderer {
+///
+/// Text with no colour of its own is drawn in tmux's `status-style`, as tmux draws it, and
+/// colours 0 to 15 come from the terminal theme when one is given (review F91).
+struct SidebarTmuxStatusLineRenderer {
+    /// The font size, before the Nerd Font lookup.
+    let fontSize: CGFloat
+    /// The text colour when neither the run nor `status-style` has one.
+    let defaultColor: NSColor
+    /// The terminal theme's colours for palette indexes 0 to 15; xterm's values otherwise.
+    var palette: [Int: NSColor] = [:]
+
     /// The attributed line, or nil when there is nothing to show.
-    static func attributedString(
-        for line: RemoteTmuxStatusLine,
-        fontSize: CGFloat,
-        defaultColor: NSColor,
-        palette: [Int: NSColor] = [:]
-    ) -> NSAttributedString? {
+    func attributedString(for line: RemoteTmuxStatusLine) -> NSAttributedString? {
         guard !line.isEmpty else { return nil }
-        let font = statusFont(size: fontSize)
+        let font = Self.statusFont(size: fontSize)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingMiddle
+        let base = line.baseStyle
         let result = NSMutableAttributedString()
         let sides = [line.left, line.right].filter { !$0.isEmpty }
         for (index, side) in sides.enumerated() {
             if index > 0 {
-                result.append(NSAttributedString(string: "  ", attributes: [.font: font]))
+                var gap: [NSAttributedString.Key: Any] = [.font: font]
+                if let background = base?.background { gap[.backgroundColor] = color(background) }
+                result.append(NSAttributedString(string: "  ", attributes: gap))
             }
             for run in side.runs {
+                let foreground = (run.foreground ?? base?.foreground).map(color) ?? defaultColor
                 var attributes: [NSAttributedString.Key: Any] = [
                     .font: run.bold ? NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask) : font,
-                    .foregroundColor: run.foreground.map(nsColor) ?? defaultColor,
+                    .foregroundColor: run.dim ? foreground.withAlphaComponent(0.6) : foreground,
                 ]
-                if let background = run.background { attributes[.backgroundColor] = nsColor(background) }
+                if let background = run.background ?? base?.background { attributes[.backgroundColor] = color(background) }
                 if run.underscore { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
-                if run.dim, let color = attributes[.foregroundColor] as? NSColor {
-                    attributes[.foregroundColor] = color.withAlphaComponent(0.6)
-                }
                 if run.italics { attributes[.obliqueness] = 0.15 }
                 result.append(NSAttributedString(string: run.text, attributes: attributes))
             }
         }
         result.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: result.length))
         return result
+    }
+
+    /// A tmux colour in sRGB, with palette colours 0 to 15 taken from the terminal theme.
+    func color(_ color: TmuxStyledText.Color) -> NSColor {
+        if case let .palette(index) = color, let themed = palette[index] { return themed }
+        let (r, g, b) = color.rgbComponents
+        return NSColor(srgbRed: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
     }
 
     /// An installed Nerd Font at `size`, preferring Meslo; the monospaced system font otherwise.
@@ -58,33 +71,4 @@ enum SidebarTmuxStatusLineRenderer {
             ?? families.first { $0.hasPrefix("Meslo") }
             ?? families.first
     }()
-
-    /// tmux's colours in sRGB: the xterm values for the 16 named colours, the 6×6×6 cube for
-    /// 16-231 and the grey ramp for 232-255, as tmux maps them.
-    static func nsColor(_ color: TmuxStyledText.Color) -> NSColor {
-        switch color {
-        case let .rgb(red, green, blue):
-            return NSColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
-        case let .palette(index):
-            let (r, g, b) = paletteRGB(index)
-            return NSColor(srgbRed: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
-        }
-    }
-
-    static func paletteRGB(_ index: Int) -> (Int, Int, Int) {
-        let named: [(Int, Int, Int)] = [
-            (0, 0, 0), (205, 0, 0), (0, 205, 0), (205, 205, 0),
-            (0, 0, 238), (205, 0, 205), (0, 205, 205), (229, 229, 229),
-            (127, 127, 127), (255, 0, 0), (0, 255, 0), (255, 255, 0),
-            (92, 92, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255),
-        ]
-        if (0..<16).contains(index) { return named[index] }
-        if (16..<232).contains(index) {
-            let levels = [0, 95, 135, 175, 215, 255]
-            let n = index - 16
-            return (levels[n / 36], levels[(n / 6) % 6], levels[n % 6])
-        }
-        let grey = 8 + 10 * (max(232, min(255, index)) - 232)
-        return (grey, grey, grey)
-    }
 }

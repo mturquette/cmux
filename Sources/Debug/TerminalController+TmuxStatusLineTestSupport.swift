@@ -79,20 +79,10 @@ extension TerminalController {
     private static func runs(_ text: TmuxStyledText?) -> [[String: Any]] {
         (text?.runs ?? []).map { run in
             var value: [String: Any] = ["text": run.text, "bold": run.bold]
-            if let fg = run.foreground { value["fg"] = hex(fg) }
-            if let bg = run.background { value["bg"] = hex(bg) }
+            if let fg = run.foreground { value["fg"] = fg.hexString }
+            if let bg = run.background { value["bg"] = bg.hexString }
             return value
         }
-    }
-
-    @MainActor
-    private static func hex(_ color: TmuxStyledText.Color) -> String {
-        let (r, g, b): (Int, Int, Int)
-        switch color {
-        case let .rgb(red, green, blue): (r, g, b) = (Int(red), Int(green), Int(blue))
-        case let .palette(index): (r, g, b) = SidebarTmuxStatusLineRenderer.paletteRGB(index)
-        }
-        return String(format: "#%02x%02x%02x", r, g, b)
     }
 
     private static func object(_ value: SwiftValue) -> [String: SwiftValue] {

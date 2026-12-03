@@ -61,8 +61,8 @@ cmux sidebar validate mine && cmux sidebar select mine
 
 ## Live data context (read-only, refreshes ~1s)
 
-- `workspaces`: `id`, `title`, `selected`, `pinned`, `index`, `directory`, `ports` + `portCount`, `unread`, `status` (`todo`/`working`/`needs-attention`/`review`/`done`), `tabs` + `tabCount`; when present also `description`, `color`, `branch` + `dirty`, `pr` / `prs` (`{number, label, url, status, stale, branch}`), `progress` (`{value, label}`), `latestMessage`, `latestPrompt`, `latestAt`, `remote` (`{target, state, connected}`).
-- `workspaces[i].tabs`: `id`, `title`, `focused`, `pinned`; plus `directory`, `branch` + `dirty`, `ports` when available.
+- `workspaces`: `id`, `title`, `selected`, `pinned`, `index`, `directory`, `ports` + `portCount`, `unread`, `status` (`todo`/`working`/`needs-attention`/`review`/`done`), `tabs` + `tabCount`; when present also `description`, `color`, `branch` + `dirty`, `pr` / `prs` (`{number, label, url, status, stale, branch}`), `progress` (`{value, label}`), `latestMessage`, `latestPrompt`, `latestAt`, `remote` (`{target, state, connected}`), `tmux` on a tmux mirror workspace (`{session, statusLeft, statusRight, statusRuns}`, each run `{text, fg?, bg?, bold}` with colours as `#rrggbb`).
+- `workspaces[i].tabs`: `id`, `title`, `focused`, `pinned`, `hasUnread`; plus `surfaceId` (pass it to `surface.focus` with `workspace_id` to select that tab in one click; in a tmux mirror each tab is a tmux window), `directory`, `branch` + `dirty`, `ports` when available.
 - `clock`: `{time, hour, minute, second, weekday, epoch}`.
 - Scalars: `workspaceCount`, `selectedTitle`, `selectedId`, `unreadTotal`.
 

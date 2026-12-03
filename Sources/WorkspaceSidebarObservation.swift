@@ -275,13 +275,13 @@ extension Workspace {
         // Todo state is row-affecting (status pill, checklist progress) but
         // lives in its own sub-model, so fold its publishers in here the same
         // way the workspace's own @Published fields are.
-        // The tmux status line rides with these: it is row-affecting and changes no more
-        // often than tmux re-expands it (its status-interval).
+        // The tmux status line rides with these (from its own model, review F88): it is
+        // row-affecting and changes no more often than tmux re-expands it.
         let todoFields = Publishers.CombineLatest4(
             todoState.$statusOverride,
             todoState.$statusHidden,
             todoState.$checklist,
-            $tmuxStatusLine
+            tmuxStatusLinePublisher
         )
 
         let immediateFields = workspaceFields
