@@ -192,6 +192,35 @@ t "$sock" set -g status-right "#($ROOT/big.sh)"
 expect "half a megabyte of output reaches the row, cut" wait_until 15 status_has renamed right "xxxxxxxx"
 info "app answers in $(ping_ms) ms with a half-megabyte status line"
 expect "the app still answers within a second" [ "$(ping_ms)" -lt 1000 ]
+
+# F97 and F105: a status line over the control stream's 1 MiB line limit, once as plain text
+# and once as nothing but style markup. cmux drops that one message: the row keeps its previous
+# text, the mirror does not reconnect (a reconnect would clear the row), and the next update
+# arrives. tmux takes only complete lines from a #() command, so each output ends with a newline.
+printf '#!/bin/sh\nhead -c 1100000 /dev/zero | tr "\\\\000" x\necho\n' > "$ROOT/huge.sh"; chmod 755 "$ROOT/huge.sh"
+printf '#!/bin/sh\ni=0\nwhile [ $i -lt 200 ]; do printf "#[fg=red]#[fg=blue]#[bold]#[nobold]#[fg=colour33]#[bg=#002b36]#[none]#[default]%%.0s" 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80; i=$((i+1)); done\necho\n' > "$ROOT/markup.sh"; chmod 755 "$ROOT/markup.sh"
+info "huge.sh prints $("$ROOT/huge.sh" | wc -c | tr -d ' ') bytes, markup.sh prints $("$ROOT/markup.sh" | wc -c | tr -d ' ') bytes"
+# stays_is <seconds> <session> <field> <value>: the field holds that value the whole time.
+stays_is() {
+  local limit="$1"; shift
+  local i=0
+  while [ "$i" -lt $((limit * 5)) ]; do
+    status_is "$@" || return 1
+    sleep 0.2; i=$((i + 1))
+  done
+}
+for script in huge markup; do
+  t "$sock" set -g status-right "before-$script"
+  wait_until 10 status_is renamed right "before-$script"
+  # Until the command finishes tmux sends "before-..." alone; then the over-long line.
+  t "$sock" set -g status-right "before-$script#($ROOT/$script.sh)"
+  expect "$script: the row keeps its previous text and the mirror stays connected" stays_is 6 renamed right "before-$script"
+  t "$sock" set -g status-right "after-$script"
+  expect "$script: the next status update arrives" wait_until 10 status_is renamed right "after-$script"
+  t "$sock" set -g status-left "left-$script"
+  expect "$script: the other side still updates" wait_until 10 status_is renamed left "left-$script"
+done
+t "$sock" set -g status-left ''
 t "$sock" set -g status-right "#(sleep 30; echo slow)ok"
 expect "a 30-second command does not block the rest of the line" wait_until 10 status_is renamed right "ok"
 
