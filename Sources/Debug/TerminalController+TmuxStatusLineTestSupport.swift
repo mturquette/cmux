@@ -1,5 +1,7 @@
 #if DEBUG
 import CmuxRemoteSession
+import CmuxSidebar
+import CmuxSwiftRender
 import Foundation
 
 extension TerminalController {
@@ -41,11 +43,20 @@ extension TerminalController {
                         windowSurfaces[String(windowId)] = surfaceId.uuidString
                     }
                 }
-                let custom = workspace.customSidebarWorkspaceSnapshot(
-                    index: index, selectedId: nil, unreadCount: 0
-                ).tmux
+                // What a custom sidebar file actually receives: the builder's output.
+                let value = CustomSidebarDataContextBuilder().workspaceValue(
+                    workspace.customSidebarWorkspaceSnapshot(index: index, selectedId: nil, unreadCount: 0)
+                )
+                let fields = object(value)
+                let tmux = fields["tmux"].map(object) ?? [:]
+                let tabSurfaces: [String] = {
+                    guard case let .array(tabs)? = fields["tabs"] else { return [] }
+                    return tabs.map { string(object($0)["surfaceId"]) }
+                }()
                 rows.append([
                     "title": workspace.title,
+                    "workspaceId": workspace.id.uuidString,
+                    "selected": manager.selectedTabId == workspace.id,
                     "session": mirror.sessionName,
                     "windowId": workspace.tmuxStatusLineWindowId ?? -1,
                     "windowSurfaces": windowSurfaces,
@@ -53,9 +64,10 @@ extension TerminalController {
                     "right": line?.right.plainText ?? "",
                     "leftRuns": runs(line?.left),
                     "rightRuns": runs(line?.right),
-                    "customSidebarSession": custom?.session ?? "",
-                    "customSidebarStatusLeft": custom?.statusLeft ?? "",
-                    "customSidebarStatusRight": custom?.statusRight ?? "",
+                    "customSidebarSession": string(tmux["session"]),
+                    "customSidebarStatusLeft": string(tmux["statusLeft"]),
+                    "customSidebarStatusRight": string(tmux["statusRight"]),
+                    "customSidebarTabSurfaces": tabSurfaces,
                 ])
             }
         }
@@ -81,6 +93,16 @@ extension TerminalController {
         case let .palette(index): (r, g, b) = SidebarTmuxStatusLineRenderer.paletteRGB(index)
         }
         return String(format: "#%02x%02x%02x", r, g, b)
+    }
+
+    private static func object(_ value: SwiftValue) -> [String: SwiftValue] {
+        if case let .object(fields) = value { return fields }
+        return [:]
+    }
+
+    private static func string(_ value: SwiftValue?) -> String {
+        if case let .string(text)? = value { return text }
+        return ""
     }
 }
 #endif

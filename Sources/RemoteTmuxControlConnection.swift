@@ -626,6 +626,9 @@ final class RemoteTmuxControlConnection {
 
     /// The status line tmux last reported for each window, parsed.
     var statusLineByWindow: [Int: RemoteTmuxStatusLine] = [:]
+    /// How many status values were parsed, and where the last one was (tests, review F85).
+    var statusLineParseCount = 0
+    var statusLineParsedOnMainThread = false
 
     /// Windows whose `pane-border-status` subscription this client has issued.
     /// Subscriptions belong to the CLIENT, so a reconnect drops them all and the
@@ -2018,10 +2021,10 @@ final class RemoteTmuxControlConnection {
                 observers.emitPaneAgent(paneId, value)
             } else if name.hasPrefix(Self.statusLeftSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.statusLeftSubscriptionPrefix.count)) {
-                updateStatusLine(windowId: windowId) { $0.left = TmuxStyledText(parsing: value) }
+                updateStatusLine(windowId: windowId) { $0.left = parseStatusText(value) }
             } else if name.hasPrefix(Self.statusRightSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.statusRightSubscriptionPrefix.count)) {
-                updateStatusLine(windowId: windowId) { $0.right = TmuxStyledText(parsing: value) }
+                updateStatusLine(windowId: windowId) { $0.right = parseStatusText(value) }
             } else if name.hasPrefix(Self.borderStatusSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.borderStatusSubscriptionPrefix.count)) {
                 // `pane-border-status` changed: every pane touching the configured

@@ -3283,6 +3283,10 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
     /// Kept apart from `statusEntries`, which agents write. Set by
     /// ``refreshTmuxStatusLine()``; nil for other workspaces and while tmux has sent nothing.
     @Published var tmuxStatusLine: RemoteTmuxStatusLine?
+    /// The status line's changes, for the sidebar observation (review F88).
+    var tmuxStatusLinePublisher: AnyPublisher<RemoteTmuxStatusLine?, Never> {
+        $tmuxStatusLine.eraseToAnyPublisher()
+    }
     var statusEntries: [String: SidebarStatusEntry] {
         get { sidebarMetadata.statusEntries }
         set { sidebarMetadata.statusEntries = newValue }

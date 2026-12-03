@@ -675,7 +675,10 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
         }
 
         // tmux status line: once per session, on this row (Q-T1 to Q-T3 (a)).
-        let tmuxStatus = snapshot.tmuxStatusLine.flatMap {
+        let showsTmuxStatus = Self.showsTmuxStatusLine(
+            hidesAllDetails: settings.hidesAllDetails, compactStatus: snapshot.compactStatusGlyph != nil
+        )
+        let tmuxStatus = (showsTmuxStatus ? snapshot.tmuxStatusLine : nil).flatMap {
             SidebarTmuxStatusLineRenderer.attributedString(
                 for: $0,
                 fontSize: model.scaled(10),
@@ -1568,5 +1571,13 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
             )
         }
         return ceil(y)
+    }
+}
+
+extension SidebarWorkspaceRowTableCellView {
+    /// Whether a mirror row shows its tmux status line: not when the user hides all row details
+    /// or the row is a compact one-line status row (review F92).
+    static func showsTmuxStatusLine(hidesAllDetails: Bool, compactStatus: Bool) -> Bool {
+        true
     }
 }

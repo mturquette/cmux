@@ -344,6 +344,13 @@ extension RemoteTmuxControlConnection {
         statusLineByWindow[windowId]
     }
 
+    /// Parses one reported status value, counting parses for the tests of review F85.
+    func parseStatusText(_ value: String) -> TmuxStyledText {
+        statusLineParseCount += 1
+        statusLineParsedOnMainThread = Thread.isMainThread
+        return TmuxStyledText(parsing: value)
+    }
+
 
     /// The `list-panes` line behind ``queryWindowActivity(windowId:completion:)``.
     static func windowActivityQueryCommand(windowId: Int) -> String {
