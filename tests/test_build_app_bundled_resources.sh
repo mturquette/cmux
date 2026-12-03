@@ -263,3 +263,32 @@ if grep -q 'skipping helper rebuilds' "$TMP_DIR/toolchain-version.log"; then
   echo 'FAIL: changed Zig version did not invalidate the stamp' >&2
   exit 1
 fi
+
+# Review F103: the phase stamps CMUXCommit into the processed Info.plist, which the project
+# lists as the phase's input. If Xcode has not written it yet, the build must fail loudly
+# instead of shipping an app without the commit.
+mv "$BUILD_DIR/Products/Info.plist" "$TMP_DIR/Info.plist.saved"
+if run_phase > "$TMP_DIR/no-plist.log" 2> "$TMP_DIR/no-plist.err"; then
+  echo 'FAIL: a missing Info.plist did not fail the phase' >&2
+  exit 1
+fi
+grep -q 'CMUXCommit cannot be stamped' "$TMP_DIR/no-plist.err" || {
+  echo 'FAIL: a missing Info.plist failed without naming CMUXCommit' >&2
+  cat "$TMP_DIR/no-plist.err" >&2
+  exit 1
+}
+mv "$TMP_DIR/Info.plist.saved" "$BUILD_DIR/Products/Info.plist"
+
+# The project lists the processed Info.plist as the phase's input, so Xcode orders it first.
+awk '/build-app-bundled-resources.sh/ { found = 1 } END { exit !found }' "$ROOT_DIR/cmux.xcodeproj/project.pbxproj"
+awk '
+  /\/\* ShellScript \*\/ = \{/ { phase = ""; inputs = 0 }
+  /inputPaths = \(/ { inputs = 1; next }
+  inputs && /\);/ { inputs = 0 }
+  inputs && /\$\(TARGET_BUILD_DIR\)\/\$\(INFOPLIST_PATH\)/ { phase = phase " plist" }
+  /shellScript = .*build-app-bundled-resources.sh/ { if (phase ~ /plist/) ok = 1 }
+  END { exit !ok }
+' "$ROOT_DIR/cmux.xcodeproj/project.pbxproj" || {
+  echo 'FAIL: the bundled-resources phase does not list $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH) as an input' >&2
+  exit 1
+}
