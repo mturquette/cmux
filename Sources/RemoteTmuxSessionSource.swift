@@ -19,6 +19,8 @@ struct RemoteTmuxSessionObservers {
     var onPaneReflow: ((_ paneId: Int, _ noReflow: Bool) -> Void)?
     /// One pane's deliberate tmux title changed; read the new value from `paneTitleMetadataByPane`.
     var onPaneTitleChanged: ((_ paneId: Int) -> Void)?
+    /// One window's tmux status line changed; read it from the source's `statusLine(forWindow:)`.
+    var onStatusLineChanged: ((_ windowId: Int) -> Void)?
     var onActivePaneChanged: ((_ windowId: Int, _ paneId: Int) -> Void)?
     var onSessionChanged: ((_ oldName: String, _ newName: String) -> Void)?
     /// tmux moved this client to another session (a `%session-changed` with a new id).
@@ -60,7 +62,8 @@ struct RemoteTmuxSessionObservers {
         onReconnectReady: (() -> Void)?,
         onExit: (() -> Void)?,
         onConnectionStateChanged: ((RemoteTmuxConnectionState) -> Void)?,
-        onAuthRequired: ((_ sshArgv: [String]) -> Bool)?
+        onAuthRequired: ((_ sshArgv: [String]) -> Bool)?,
+        onStatusLineChanged: ((_ windowId: Int) -> Void)?
     ) {
         self.onPaneOutput = onPaneOutput
         self.onPaneSeed = onPaneSeed
@@ -76,6 +79,7 @@ struct RemoteTmuxSessionObservers {
         self.onExit = onExit
         self.onConnectionStateChanged = onConnectionStateChanged
         self.onAuthRequired = onAuthRequired
+        self.onStatusLineChanged = onStatusLineChanged
     }
 }
 
@@ -128,6 +132,8 @@ protocol RemoteTmuxSessionSource: AnyObject {
     var paneHeaderLabels: [Int: String] { get }
     /// Raw pane titles plus tmux's host defaults, per pane.
     var paneTitleMetadataByPane: [Int: RemoteTmuxPaneTitleMetadata] { get }
+    /// The tmux status line tmux last reported for `windowId`, or nil before the first report.
+    func statusLine(forWindow windowId: Int) -> RemoteTmuxStatusLine?
     /// Where each window places its pane title row (`pane-border-status`); a
     /// consumer wanting only "is a top row visible" derives `== .top` at the edge.
     var windowTitleRowPlacements: [Int: RemoteTmuxPaneTitleRowPlacement] { get }
@@ -262,7 +268,8 @@ extension RemoteTmuxControlConnection: RemoteTmuxSessionSource {
             onExit: observers.onExit,
             onConnectionStateChanged: observers.onConnectionStateChanged,
             onAuthRequired: observers.onAuthRequired,
-            onSessionSwitched: observers.onSessionSwitched
+            onSessionSwitched: observers.onSessionSwitched,
+            onStatusLineChanged: observers.onStatusLineChanged
         )
     }
 }

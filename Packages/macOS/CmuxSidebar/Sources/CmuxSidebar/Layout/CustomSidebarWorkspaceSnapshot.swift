@@ -101,6 +101,45 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
     /// Coding-agent sessions hosted by this workspace's terminals, most
     /// recent first (`workspaces[i].agents`); the key is omitted when empty.
     public let agents: [CustomSidebarAgentSnapshot]
+    /// tmux mirror projection; omitted for workspaces that do not mirror a tmux session
+    /// (`workspaces[i].tmux`). A mirror workspace's `tabs` are its tmux windows, in tmux's
+    /// order, so a sidebar lists windows from `tabs` and selects one with `surface.focus`.
+    public let tmux: Tmux?
+
+    /// A mirrored tmux session (`workspaces[i].tmux`): its name and its status line for the
+    /// window selected in cmux (BACKLOG 3 and 10).
+    public struct Tmux: Sendable, Equatable {
+        /// One styled piece of the status line; colours are `#rrggbb`, nil for the default.
+        public struct Run: Sendable, Equatable {
+            public let text: String
+            public let foreground: String?
+            public let background: String?
+            public let bold: Bool
+
+            public init(text: String, foreground: String?, background: String?, bold: Bool) {
+                self.text = text
+                self.foreground = foreground
+                self.background = background
+                self.bold = bold
+            }
+        }
+
+        /// The tmux session name (`tmux.session`).
+        public let session: String
+        /// `status-left` as plain text (`tmux.statusLeft`).
+        public let statusLeft: String
+        /// `status-right` as plain text (`tmux.statusRight`).
+        public let statusRight: String
+        /// Both sides, left first, as styled runs (`tmux.statusRuns`).
+        public let statusRuns: [Run]
+
+        public init(session: String, statusLeft: String, statusRight: String, statusRuns: [Run]) {
+            self.session = session
+            self.statusLeft = statusLeft
+            self.statusRight = statusRight
+            self.statusRuns = statusRuns
+        }
+    }
 
     /// Creates a workspace snapshot from already-resolved leaf values.
     public init(
@@ -127,8 +166,10 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
         agents: [CustomSidebarAgentSnapshot] = [],
         groupId: UUID? = nil,
         taskStatus: String,
-        emoji: String? = nil
+        emoji: String? = nil,
+        tmux: Tmux? = nil
     ) {
+        self.tmux = tmux
         self.taskStatus = taskStatus
         self.groupId = groupId
         self.id = id

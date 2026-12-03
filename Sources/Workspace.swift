@@ -3278,6 +3278,11 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
     let sidebarMetadata = WorkspaceSidebarMetadataModel(
         limitProvider: WorkspaceSidebarLogEntryLimitProvider()
     )
+    /// The tmux status line shown on this mirror workspace's sidebar row: tmux's
+    /// `status-left` and `status-right` for the window of the selected tab (BACKLOG 3 and 10).
+    /// Kept apart from `statusEntries`, which agents write. Set by
+    /// ``refreshTmuxStatusLine()``; nil for other workspaces and while tmux has sent nothing.
+    @Published var tmuxStatusLine: RemoteTmuxStatusLine?
     var statusEntries: [String: SidebarStatusEntry] {
         get { sidebarMetadata.statusEntries }
         set { sidebarMetadata.statusEntries = newValue }

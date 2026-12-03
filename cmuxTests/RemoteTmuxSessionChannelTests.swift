@@ -28,7 +28,7 @@ import Testing
             onPaneOutput: nil, onPaneSeed: nil, onPaneCwd: nil, onPaneReflow: nil, onPaneTitleChanged: nil,
             onActivePaneChanged: nil, onSessionChanged: nil, onSessionSwitched: nil, onPaneAgent: nil, onTopologyChanged: nil,
             onReconnectReady: { readyCount += 1 }, onExit: nil,
-            onConnectionStateChanged: nil, onAuthRequired: nil
+            onConnectionStateChanged: nil, onAuthRequired: nil, onStatusLineChanged: nil
         ))
 
         source.fireReconnectReady()
@@ -93,7 +93,7 @@ import Testing
             onPaneTitleChanged: nil, onActivePaneChanged: nil, onSessionChanged: nil, onSessionSwitched: nil,
             onPaneAgent: { received.append(($0, $1)) }, onTopologyChanged: nil,
             onReconnectReady: nil, onExit: nil, onConnectionStateChanged: nil,
-            onAuthRequired: nil
+            onAuthRequired: nil, onStatusLineChanged: nil
         ))
 
         source.firePaneAgent(7, #"{"agent":"codex","state":"working"}"#)
@@ -121,6 +121,7 @@ private final class ReconnectFanOutFakeSource: RemoteTmuxSessionSource {
     var publishedWindowIdByPane: [Int: Int] = [:]
     var paneHeaderLabels: [Int: String] = [:]
     var paneTitleMetadataByPane: [Int: RemoteTmuxPaneTitleMetadata] = [:]
+    func statusLine(forWindow windowId: Int) -> RemoteTmuxStatusLine? { nil }
     var windowTitleRowPlacements: [Int: RemoteTmuxPaneTitleRowPlacement] = [:]
     var lastWindowSizes: [Int: (Int, Int)] = [:]
     func hasPendingLayout(windowId: Int) -> Bool { false }

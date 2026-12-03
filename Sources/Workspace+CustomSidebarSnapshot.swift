@@ -1,4 +1,5 @@
 import CmuxAgentChat
+import CmuxRemoteSession
 import CmuxSidebar
 import Foundation
 
@@ -49,8 +50,43 @@ extension Workspace {
             agents: customSidebarAgentSnapshots(),
             groupId: groupId,
             taskStatus: effectiveTaskStatus.rawValue,
-            emoji: Self.customSidebarLeadingEmoji(in: displayTitle)
+            emoji: Self.customSidebarLeadingEmoji(in: displayTitle),
+            tmux: customSidebarTmuxSnapshot()
         )
+    }
+
+    /// The `workspaces[i].tmux` projection for a mirror workspace (BACKLOG 3 and 10).
+    private func customSidebarTmuxSnapshot() -> CustomSidebarWorkspaceSnapshot.Tmux? {
+        guard let mirror = remoteTmuxSessionMirror else { return nil }
+        let line = tmuxStatusLine
+        let sides = [line?.left, line?.right].compactMap { $0 }.filter { !$0.isEmpty }
+        var runs: [CustomSidebarWorkspaceSnapshot.Tmux.Run] = []
+        for (index, side) in sides.enumerated() {
+            if index > 0 { runs.append(.init(text: "  ", foreground: nil, background: nil, bold: false)) }
+            for run in side.runs {
+                runs.append(.init(
+                    text: run.text,
+                    foreground: run.foreground.map(Self.customSidebarHex),
+                    background: run.background.map(Self.customSidebarHex),
+                    bold: run.bold
+                ))
+            }
+        }
+        return CustomSidebarWorkspaceSnapshot.Tmux(
+            session: mirror.sessionName,
+            statusLeft: line?.left.plainText ?? "",
+            statusRight: line?.right.plainText ?? "",
+            statusRuns: runs
+        )
+    }
+
+    private static func customSidebarHex(_ color: TmuxStyledText.Color) -> String {
+        let (r, g, b): (Int, Int, Int)
+        switch color {
+        case let .rgb(red, green, blue): (r, g, b) = (Int(red), Int(green), Int(blue))
+        case let .palette(index): (r, g, b) = SidebarTmuxStatusLineRenderer.paletteRGB(index)
+        }
+        return String(format: "#%02x%02x%02x", r, g, b)
     }
 
     /// Returns the first grapheme when a workspace display title starts with

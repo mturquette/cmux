@@ -217,6 +217,12 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
         for pane in ownedPaneIds { if let metadata = underlying.paneTitleMetadataByPane[pane] { result[pane] = metadata } }
         return result
     }
+    /// Scoped by window like the other per-window values. tmux expands the shared stream's
+    /// status line for its hidden view client, so session-level formats (such as the session
+    /// name) describe that view session, not this one.
+    func statusLine(forWindow windowId: Int) -> RemoteTmuxStatusLine? {
+        windowIdSet.contains(windowId) ? underlying.statusLine(forWindow: windowId) : nil
+    }
     var windowTitleRowPlacements: [Int: RemoteTmuxPaneTitleRowPlacement] {
         var result: [Int: RemoteTmuxPaneTitleRowPlacement] = [:]
         for id in windowIds { if let placement = underlying.windowTitleRowPlacements[id] { result[id] = placement } }
@@ -492,7 +498,11 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
                 guard let self else { return }
                 for o in self.observers.values { o.onConnectionStateChanged?(state) }
             },
-            onAuthRequired: nil
+            onAuthRequired: nil,
+            onStatusLineChanged: { [weak self] windowId in
+                guard let self, self.windowIdSet.contains(windowId) else { return }
+                for o in self.observers.values { o.onStatusLineChanged?(windowId) }
+            }
         )
     }
 }

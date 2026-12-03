@@ -306,6 +306,50 @@ extension RemoteTmuxControlConnection {
         borderStatusByWindow.removeValue(forKey: windowId)
     }
 
+    /// The `refresh-client -B` line that subscribes `windowId`'s `#{T:status-left}` and
+    /// `#{T:status-right}` (BACKLOG 3 and 10), one line for both so it takes one reply slot.
+    /// Same quoting as ``windowBorderStatusSubscriptionCommand(windowId:)``.
+    static func windowStatusLineSubscriptionCommand(windowId: Int) -> String {
+        if statusLineRedStub { return "refresh-client" } // RED STUB: subscribe to nothing.
+        // (end RED STUB)
+        return "refresh-client"
+            + " -B \"\(statusLeftSubscriptionPrefix)\(windowId):@\(windowId):#{T:status-left}\""
+            + " -B \"\(statusRightSubscriptionPrefix)\(windowId):@\(windowId):#{T:status-right}\""
+    }
+
+    /// RED STUB: switches the status line off so its tests fail first.
+    nonisolated static var statusLineRedStub: Bool { true }
+
+    /// Subscribes to `windowId`'s status line. Issued with the window's `pane-border-status`
+    /// watch, so it shares that watch's lifecycle: once per window, again after a reconnect.
+    func subscribeWindowStatusLine(windowId: Int) {
+        send(Self.windowStatusLineSubscriptionCommand(windowId: windowId))
+    }
+
+    /// Removes `windowId`'s status-line subscriptions and forgets its status line.
+    func unsubscribeWindowStatusLine(windowId: Int) {
+        send("refresh-client -B \(Self.statusLeftSubscriptionPrefix)\(windowId)"
+            + " -B \(Self.statusRightSubscriptionPrefix)\(windowId)")
+        if statusLineByWindow.removeValue(forKey: windowId) != nil {
+            observers.emitStatusLineChanged(windowId)
+        }
+    }
+
+    /// Applies one side of a window's status line and notifies only on a real change.
+    func updateStatusLine(windowId: Int, _ change: (inout RemoteTmuxStatusLine) -> Void) {
+        if Self.statusLineRedStub { return } // RED STUB: drop every report.
+        var line = statusLineByWindow[windowId] ?? RemoteTmuxStatusLine()
+        change(&line)
+        guard statusLineByWindow[windowId] != line else { return }
+        statusLineByWindow[windowId] = line
+        observers.emitStatusLineChanged(windowId)
+    }
+
+    /// The status line tmux last reported for `windowId` (``RemoteTmuxSessionSource``).
+    func statusLine(forWindow windowId: Int) -> RemoteTmuxStatusLine? {
+        statusLineByWindow[windowId]
+    }
+
 
     /// The `list-panes` line behind ``queryWindowActivity(windowId:completion:)``.
     static func windowActivityQueryCommand(windowId: Int) -> String {

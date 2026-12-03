@@ -82,6 +82,7 @@ extension RemoteTmuxControlConnection {
         if !borderStatusSubscribedWindows.contains(windowId) {
             borderStatusSubscribedWindows.insert(windowId)
             subscribeWindowBorderStatus(windowId: windowId)
+            subscribeWindowStatusLine(windowId: windowId)
         }
         var pending = pendingLayouts[windowId] ?? RemoteTmuxPendingLayout(
             node: node, visibleNode: visibleNode, zoomed: zoomed, name: name, generation: 0

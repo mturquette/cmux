@@ -616,6 +616,17 @@ final class RemoteTmuxControlConnection {
     /// current); only a CHANGE means the published heights went stale.
     var borderStatusByWindow: [Int: String] = [:]
 
+    /// Subscription name prefixes for each window's `#{T:status-left}` and `#{T:status-right}`
+    /// (BACKLOG 3 and 10). One subscription per window, targeted at `@<window>`, because cmux
+    /// never moves tmux's current window when a tab is selected: a session-wide value would
+    /// describe tmux's current window, not the tab shown in cmux. tmux pushes each value once
+    /// on subscribe and again whenever its expansion changes, so nothing polls.
+    static let statusLeftSubscriptionPrefix = "cmux_stl_"
+    static let statusRightSubscriptionPrefix = "cmux_str_"
+
+    /// The status line tmux last reported for each window, parsed.
+    var statusLineByWindow: [Int: RemoteTmuxStatusLine] = [:]
+
     /// Windows whose `pane-border-status` subscription this client has issued.
     /// Subscriptions belong to the CLIENT, so a reconnect drops them all and the
     /// reseed's restage must issue them again (see ``reseedAfterReconnect()``).
@@ -1917,6 +1928,7 @@ final class RemoteTmuxControlConnection {
             // window churn and lets a reused @id resubscribe).
             if borderStatusSubscribedWindows.remove(id) != nil {
                 unsubscribeWindowBorderStatus(windowId: id)
+                unsubscribeWindowStatusLine(windowId: id)
             }
             // Release the closed window's per-pane/per-window diagnostic state so
             // it doesn't accumulate across window churn.
@@ -2004,6 +2016,12 @@ final class RemoteTmuxControlConnection {
                       let paneId = Int(name.dropFirst(Self.agentSubscriptionPrefix.count)) {
                 paneAgentStatuses[paneId] = RemoteTmuxAgentStatus.parse(value)
                 observers.emitPaneAgent(paneId, value)
+            } else if name.hasPrefix(Self.statusLeftSubscriptionPrefix),
+                      let windowId = Int(name.dropFirst(Self.statusLeftSubscriptionPrefix.count)) {
+                updateStatusLine(windowId: windowId) { $0.left = TmuxStyledText(parsing: value) }
+            } else if name.hasPrefix(Self.statusRightSubscriptionPrefix),
+                      let windowId = Int(name.dropFirst(Self.statusRightSubscriptionPrefix.count)) {
+                updateStatusLine(windowId: windowId) { $0.right = TmuxStyledText(parsing: value) }
             } else if name.hasPrefix(Self.borderStatusSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.borderStatusSubscriptionPrefix.count)) {
                 // `pane-border-status` changed: every pane touching the configured

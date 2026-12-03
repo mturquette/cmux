@@ -857,7 +857,7 @@ import Testing
             onActivePaneChanged: nil,
             onSessionChanged: nil, onTopologyChanged: nil, onReconnectReady: nil, onExit: nil,
             onConnectionStateChanged: nil,
-            onAuthRequired: { _ in false }
+            onAuthRequired: { _ in false }, onStatusLineChanged: nil
         )
         #expect(!observers.notifyAuthRequired(sshArgv: ["/usr/bin/ssh", "host"]))
 
@@ -869,7 +869,7 @@ import Testing
             onActivePaneChanged: nil,
             onSessionChanged: nil, onTopologyChanged: nil, onReconnectReady: nil, onExit: nil,
             onConnectionStateChanged: nil,
-            onAuthRequired: { _ in secondRan = true; return true }
+            onAuthRequired: { _ in secondRan = true; return true }, onStatusLineChanged: nil
         )
         #expect(observers.notifyAuthRequired(sshArgv: ["/usr/bin/ssh", "host"]))
         #expect(secondRan)

@@ -290,6 +290,10 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
             },
             onAuthRequired: { [weak self] sshArgv in
                 self?.handleReconnectNeedsAuthentication(sshArgv: sshArgv) ?? false
+            },
+            onStatusLineChanged: { [weak self] _ in
+                // Any window's report may be the selected one; the workspace picks.
+                self?.workspace?.refreshTmuxStatusLine()
             }
         ))
         rebuild()
@@ -381,6 +385,8 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
             rebuildTopology(in: workspace)
         }
         focusExplicitlyRequestedWindowIfAvailable()
+        // A reconcile can change which window the selected tab shows (a new or closed window).
+        workspace.refreshTmuxStatusLine()
     }
 
     private func rebuildTopology(in workspace: Workspace) {

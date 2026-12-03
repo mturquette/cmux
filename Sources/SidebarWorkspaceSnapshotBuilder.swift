@@ -1,3 +1,4 @@
+import CmuxRemoteSession
 import CmuxSidebar
 import CmuxWorkspaces
 import Foundation
@@ -101,6 +102,10 @@ struct SidebarWorkspaceSnapshotBuilder {
 
         /// Remote host named after the title when another workspace shares it (beta), else nil.
         var hostTitleSuffix: String? = nil
+
+        /// tmux's status line for a mirror workspace, shown once under the title
+        /// (BACKLOG 3 and 10); nil when it is not a mirror or tmux sent nothing yet.
+        var tmuxStatusLine: RemoteTmuxStatusLine? = nil
 
         /// The title as the row shows it. Renaming and other title affordances keep using `title`.
         var displayTitle: String {
