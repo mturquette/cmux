@@ -494,7 +494,9 @@ import Testing
         connection.handleMessageForTesting(.commandResult(commandNumber: 1, lines: [], isError: false))
 
         #expect(connection.pendingCommandKindsForTesting == [
-            .listWindows(reorderGeneration: 0, retainedPaneIDs: []), .other, // then the window-order subscription
+            .listWindows(reorderGeneration: 0, retainedPaneIDs: []),
+            .other, // then the window-order subscription
+            .other, // then the client-roster subscription
         ])
     }
 
