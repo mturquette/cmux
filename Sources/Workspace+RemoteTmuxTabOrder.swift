@@ -144,5 +144,30 @@ extension Workspace {
         remoteTmuxSessionMirror?.tabSelectionOrigins.select(
             tabId, inPane: pane, openTabs: Set(bonsplitController.allPaneIds.flatMap { bonsplitController.tabs(inPane: $0).map(\.id) })
         )
+        refreshTmuxStatusLine()
+    }
+
+    /// The tmux window whose status line the sidebar row shows: the window of the tab selected
+    /// in the focused pane, else of any pane's selected window tab, else of the focused panel.
+    /// cmux never moves tmux's own current window, so the selection here is the only truth.
+    var tmuxStatusLineWindowId: Int? {
+        guard let mirror = remoteTmuxSessionMirror else { return nil }
+        let panes = [bonsplitController.focusedPaneId].compactMap { $0 } + bonsplitController.allPaneIds
+        for pane in panes {
+            if let tabId = bonsplitController.selectedTab(inPane: pane)?.id,
+               let panelId = panelIdFromSurfaceId(tabId),
+               let windowId = mirror.windowId(forPanel: panelId) {
+                return windowId
+            }
+        }
+        return focusedPanelId.flatMap { mirror.windowId(forPanel: $0) }
+    }
+
+    /// Recomputes ``tmuxStatusLine`` from the mirror's last report for the selected window.
+    /// Called when tmux reports a change, when a window tab is selected, and on reconcile.
+    func refreshTmuxStatusLine() {
+        let line = tmuxStatusLineWindowId.flatMap { remoteTmuxSessionMirror?.connection.statusLine(forWindow: $0) }
+        let shown = (line?.isEmpty ?? true) ? nil : line
+        if tmuxStatusLine != shown { tmuxStatusLine = shown }
     }
 }

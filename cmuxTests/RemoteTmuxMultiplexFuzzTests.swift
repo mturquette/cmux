@@ -76,6 +76,7 @@ struct RemoteTmuxMultiplexFuzzTests {
             "onPaneReflow": .scopedByPane,
             "onPaneTitleChanged": .scopedByPane,
             "onActivePaneChanged": .scopedByWindow,
+            "onStatusLineChanged": .scopedByWindow,
             "onTopologyChanged": .fannedToEverySession,
             "onReconnectReady": .fannedToEverySession,
             "onConnectionStateChanged": .fannedToEverySession,
@@ -108,7 +109,7 @@ struct RemoteTmuxMultiplexFuzzTests {
             onReconnectReady: nil,
             onExit: nil,
             onConnectionStateChanged: nil,
-            onAuthRequired: nil
+            onAuthRequired: nil, onStatusLineChanged: nil
         )).children
             .compactMap(\.label)
         #expect(!members.isEmpty, "reflection must see the bundle's members")
@@ -600,7 +601,7 @@ private final class MultiplexFuzzHarness {
                 onReconnectReady: { readyPerChannel[id, default: 0] += 1 },
                 onExit: nil,
                 onConnectionStateChanged: nil,
-                onAuthRequired: nil
+                onAuthRequired: nil, onStatusLineChanged: nil
             ))
             tokens.append((channel, token))
         }
@@ -649,7 +650,7 @@ private final class MultiplexFuzzHarness {
                 onReconnectReady: nil,
                 onExit: nil,
                 onConnectionStateChanged: nil,
-                onAuthRequired: nil
+                onAuthRequired: nil, onStatusLineChanged: nil
             ))
             tokens.append((channel, token))
         }

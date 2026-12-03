@@ -78,7 +78,8 @@ extension RemoteTmuxControlConnection {
         onExit: (() -> Void)? = nil,
         onConnectionStateChanged: ((ConnectionState) -> Void)? = nil,
         onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil,
-        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil
+        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil,
+        onStatusLineChanged: ((_ windowId: Int) -> Void)? = nil
     ) -> ObserverToken {
         observers.add(
             onPaneOutput: onPaneOutput,
@@ -94,7 +95,8 @@ extension RemoteTmuxControlConnection {
             onExit: onExit,
             onConnectionStateChanged: onConnectionStateChanged,
             onAuthRequired: onAuthRequired,
-            onSessionSwitched: onSessionSwitched
+            onSessionSwitched: onSessionSwitched,
+            onStatusLineChanged: onStatusLineChanged
         )
     }
 

@@ -79,6 +79,9 @@ public struct CustomSidebarDataContextBuilder {
     ///
     /// Optional fields are omitted when absent so interpreted `if let` /
     /// ternary truthiness behaves; always-present fields default sensibly.
+    /// RED STUB: keeps `workspaces[i].tmux` out so its tests fail first.
+    static var tmuxFieldRedStub: Bool { true }
+
     public func workspaceValue(_ workspace: CustomSidebarWorkspaceSnapshot) -> SwiftValue {
         var fields: [String: SwiftValue] = [
             "id": .string(workspace.id.uuidString),
@@ -139,6 +142,22 @@ public struct CustomSidebarDataContextBuilder {
         }
         if !workspace.agents.isEmpty {
             fields["agents"] = .array(workspace.agents.map(agentValue(_:)))
+        }
+        if let tmux = workspace.tmux, !Self.tmuxFieldRedStub { // RED STUB: never emitted.
+            fields["tmux"] = .object([
+                "session": .string(tmux.session),
+                "statusLeft": .string(tmux.statusLeft),
+                "statusRight": .string(tmux.statusRight),
+                "statusRuns": .array(tmux.statusRuns.map { run in
+                    var value: [String: SwiftValue] = [
+                        "text": .string(run.text),
+                        "bold": .bool(run.bold),
+                    ]
+                    if let foreground = run.foreground { value["fg"] = .string(foreground) }
+                    if let background = run.background { value["bg"] = .string(background) }
+                    return .object(value)
+                }),
+            ])
         }
         return .object(fields)
     }

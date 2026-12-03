@@ -42,6 +42,8 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
     private let closeButton = SidebarHeaderGlyphButton()
     // Detail slots
     private let descriptionView = SidebarRowTextView(lines: 12)
+    /// tmux's status line for a mirror workspace: one line under the title (BACKLOG 3 and 10).
+    private let tmuxStatusView = SidebarRowTextView(lines: 1)
     private let subtitleView = SidebarRowTextView(lines: 2)
     private let remoteTargetView = SidebarRowTextView(lines: 1)
     private let remoteStatusView = SidebarRowTextView(lines: 1)
@@ -351,6 +353,8 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
             self.actions?.commands.updateSelection()
             self.actions?.onOpenWorkspaceDescriptionURL(url)
         }
+        contentContainer.addSubview(tmuxStatusView)
+        tmuxStatusView.setAccessibilityIdentifier("sidebarWorkspaceTmuxStatusLine")
         contentContainer.addSubview(subtitleView)
         contentContainer.addSubview(remoteTargetView)
         contentContainer.addSubview(remoteStatusView)
@@ -668,6 +672,23 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
                     color: descriptionColor
                 )
             }
+        }
+
+        // tmux status line: once per session, on this row (Q-T1 to Q-T3 (a)).
+        let tmuxStatus = snapshot.tmuxStatusLine.flatMap {
+            SidebarTmuxStatusLineRenderer.attributedString(
+                for: $0,
+                fontSize: model.scaled(10),
+                defaultColor: palette.secondary(0.84, inactiveOpacity: 0.95)
+            )
+        }
+        tmuxStatusView.isHidden = tmuxStatus == nil
+        if let tmuxStatus {
+            tmuxStatusView.attributedStringValue = tmuxStatus
+            tmuxStatusView.lineBreakMode = .byTruncatingMiddle
+            tmuxStatusView.toolTip = snapshot.tmuxStatusLine?.plainText
+        } else {
+            tmuxStatusView.toolTip = nil
         }
 
         let conversationSubtitle: String? = {
@@ -1379,6 +1400,7 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
             y += height
         }
 
+        placeBlock(tmuxStatusView)
         placeBlock(descriptionView)
         placeBlock(subtitleView)
 

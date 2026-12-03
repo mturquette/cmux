@@ -19,6 +19,7 @@ final class RemoteTmuxConnectionObservers {
     private var paneCwdObservers: [Token: (_ paneId: Int, _ path: String) -> Void] = [:]
     private var paneReflowObservers: [Token: (_ paneId: Int, _ noReflow: Bool) -> Void] = [:]
     private var paneTitleObservers: [Token: (_ paneId: Int) -> Void] = [:]
+    private var statusLineObservers: [Token: (_ windowId: Int) -> Void] = [:]
     private var activePaneObservers: [Token: (_ windowId: Int, _ paneId: Int) -> Void] = [:]
     private var sessionChangedObservers: [Token: (_ oldName: String, _ newName: String) -> Void] = [:]
     private var sessionSwitchedObservers: [Token: (_ fromName: String, _ toName: String) -> Void] = [:]
@@ -88,7 +89,8 @@ final class RemoteTmuxConnectionObservers {
         onExit: (() -> Void)?,
         onConnectionStateChanged: ((RemoteTmuxControlConnection.ConnectionState) -> Void)?,
         onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil,
-        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil
+        onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil,
+        onStatusLineChanged: ((_ windowId: Int) -> Void)? = nil
     ) -> Token {
         let token = Token()
         if let onPaneOutput { paneOutputObservers[token] = onPaneOutput }
@@ -105,6 +107,7 @@ final class RemoteTmuxConnectionObservers {
         if let onExit { exitObservers[token] = onExit }
         if let onConnectionStateChanged { stateObservers[token] = onConnectionStateChanged }
         if let onAuthRequired { authRequiredObservers[token] = onAuthRequired }
+        if let onStatusLineChanged { statusLineObservers[token] = onStatusLineChanged }
         return token
     }
 
@@ -115,6 +118,7 @@ final class RemoteTmuxConnectionObservers {
         paneCwdObservers[token] = nil
         paneReflowObservers[token] = nil
         paneTitleObservers[token] = nil
+        statusLineObservers[token] = nil
         activePaneObservers[token] = nil
         sessionChangedObservers[token] = nil
         sessionSwitchedObservers[token] = nil
@@ -154,6 +158,12 @@ final class RemoteTmuxConnectionObservers {
     /// Fans a pane's reflow classification out to every reflow observer.
     func emitPaneReflow(_ paneId: Int, _ noReflow: Bool) {
         for callback in Array(paneReflowObservers.values) { callback(paneId, noReflow) }
+    }
+
+    /// Fans out that one window's tmux status line (status-left or status-right) changed;
+    /// read the value from `statusLineByWindow`.
+    func emitStatusLineChanged(_ windowId: Int) {
+        for callback in Array(statusLineObservers.values) { callback(windowId) }
     }
 
     /// Fans one pane's title change out to every title observer.

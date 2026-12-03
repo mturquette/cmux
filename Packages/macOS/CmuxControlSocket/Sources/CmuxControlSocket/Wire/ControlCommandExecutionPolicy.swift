@@ -33,7 +33,8 @@ public enum ControlCommandExecutionPolicy: Sendable, Equatable {
         if method == "remote.tmux.test_exec" || method == "remote.tmux.test_set_frame"
             || method == "remote.tmux.test_perturb_divider"
             || method == "remote.tmux.root_frames"
-            || method == "debug.markdown.style" {
+            || method == "debug.markdown.style"
+            || method == "debug.tmux.status_line" {
             self = .socketWorker(mainThreadCallable: false)
             return
         }

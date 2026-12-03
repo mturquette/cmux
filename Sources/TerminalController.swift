@@ -2160,6 +2160,7 @@ class TerminalController {
         case "remote.tmux.test_perturb_divider": return v2RemoteTmuxTestPerturbDivider(id: request.id, params: request.params)
         case "remote.tmux.root_frames": return v2RemoteTmuxRootFrames(id: request.id)
         case "debug.markdown.style": return v2DebugMarkdownStyle(id: request.id, params: request.params)
+        case "debug.tmux.status_line": return v2DebugTmuxStatusLine(id: request.id)
 #endif
         case "sidebar.custom.validate":
             return v2Result(id: request.id, v2CustomSidebarValidate(params: request.params))
