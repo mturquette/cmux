@@ -23,6 +23,13 @@ import Testing
             + " -B \"cmux_sts_3:@3:#{status-style}\"")
     }
 
+    /// Exactly the status line's three reports may be dropped when over-long (review F97).
+    @Test func onlyTheStatusLineReportsMayBeDroppedWhenOverlong() {
+        #expect(RemoteTmuxControlConnection.droppableStatusLinePrefixes == [
+            "%subscription-changed cmux_stl_", "%subscription-changed cmux_str_", "%subscription-changed cmux_sts_",
+        ])
+    }
+
     /// `status-style` becomes the line's base style (review F91).
     @Test func statusStyleReportsBecomeTheBaseStyle() async {
         let connection = connection()
