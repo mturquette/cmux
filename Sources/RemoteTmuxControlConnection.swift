@@ -585,6 +585,9 @@ final class RemoteTmuxControlConnection {
     /// Claude or Codex hook. The pane id is part of the subscription name so the
     /// control stream can route the value back to the owning mirror.
     static let agentSubscriptionPrefix = "cmux_agent_"
+    /// Per-pane user-option subscription carrying `@cmux_request`, the requests that commands
+    /// such as `cmux markdown open` leave in a mirror pane (BACKLOG 9a).
+    static let paneRequestSubscriptionPrefix = "cmux_req_"
     /// Per-pane subscription that keeps header labels LIVE, mirroring
     /// ``cwdSubscriptionPrefix``: tmux pushes the newly-expanded
     /// `pane-border-format` whenever its value changes (a program retitling

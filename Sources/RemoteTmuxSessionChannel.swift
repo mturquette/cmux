@@ -502,6 +502,10 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
             onStatusLineChanged: { [weak self] windowId in
                 guard let self, self.windowIdSet.contains(windowId) else { return }
                 for o in self.observers.values { o.onStatusLineChanged?(windowId) }
+            },
+            onPaneRequest: { [weak self] paneId, request in
+                guard let self, self.ownsPane(paneId) else { return }
+                for o in self.observers.values { o.onPaneRequest?(paneId, request) }
             }
         )
     }

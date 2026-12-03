@@ -1,3 +1,4 @@
+import CmuxRemoteSession
 import Foundation
 
 extension RemoteTmuxControlConnection {
@@ -79,7 +80,8 @@ extension RemoteTmuxControlConnection {
         onConnectionStateChanged: ((ConnectionState) -> Void)? = nil,
         onAuthRequired: ((_ sshArgv: [String]) -> Bool)? = nil,
         onSessionSwitched: ((_ fromName: String, _ toName: String) -> Void)? = nil,
-        onStatusLineChanged: ((_ windowId: Int) -> Void)? = nil
+        onStatusLineChanged: ((_ windowId: Int) -> Void)? = nil,
+        onPaneRequest: ((_ paneId: Int, _ request: RemoteTmuxPaneRequest) -> Void)? = nil
     ) -> ObserverToken {
         observers.add(
             onPaneOutput: onPaneOutput,
@@ -96,7 +98,8 @@ extension RemoteTmuxControlConnection {
             onConnectionStateChanged: onConnectionStateChanged,
             onAuthRequired: onAuthRequired,
             onSessionSwitched: onSessionSwitched,
-            onStatusLineChanged: onStatusLineChanged
+            onStatusLineChanged: onStatusLineChanged,
+            onPaneRequest: onPaneRequest
         )
     }
 
