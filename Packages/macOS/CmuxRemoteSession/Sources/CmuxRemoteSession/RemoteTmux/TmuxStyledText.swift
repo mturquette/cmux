@@ -105,7 +105,7 @@ public struct TmuxStyledText: Equatable, Sendable {
     /// The most Unicode scalars read from one status string. tmux hands over whatever a `#()`
     /// command printed, so the input is cut here, before any copy, and every later step is
     /// bounded by this number.
-    public static let maximumInputScalars = 16_384
+    public static let maximumInputScalars = 65_536
 
     /// The most combining marks kept on one character. More only slow text layout down.
     public static let maximumCombiningMarks = 16
