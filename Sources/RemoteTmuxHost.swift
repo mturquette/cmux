@@ -85,6 +85,12 @@ struct RemoteTmuxHost: Sendable, Equatable, Identifiable {
     /// path. `nil` for ssh and et hosts.
     let serverSocketPath: String?
 
+    /// The ssh keepalive options for this host, read from the user's ssh configuration by
+    /// ``withProbedKeepalive()`` before the shared connection opens (BACKLOG 6). `nil` means not
+    /// read, so cmux passes its defaults. Not part of the host's identity: two hosts that differ
+    /// only here are the same host.
+    var keepaliveArguments: [String]?
+
     init(
         destination: String,
         port: Int? = nil,
@@ -511,5 +517,31 @@ struct RemoteTmuxHost: Sendable, Equatable, Identifiable {
             bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
             bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
         ))
+    }
+}
+
+extension RemoteTmuxHost {
+    /// Hosts are equal when they connect the same way; the keepalive probe result is a cache.
+    static func == (lhs: RemoteTmuxHost, rhs: RemoteTmuxHost) -> Bool {
+        lhs.destination == rhs.destination
+            && lhs.port == rhs.port
+            && lhs.identityFile == rhs.identityFile
+            && lhs.transport == rhs.transport
+            && lhs.transportPort == rhs.transportPort
+            && lhs.transportBroker == rhs.transportBroker
+            && lhs.transportHelperPath == rhs.transportHelperPath
+            && lhs.serverSocketPath == rhs.serverSocketPath
+    }
+
+    /// The `ssh -G` arguments that print the settings ssh would use for this host, with the
+    /// same port, identity file and destination cmux connects with (BACKLOG 6, R8).
+    var keepaliveProbeArguments: [String] {
+        [] // RED STUB (BACKLOG 6).
+    }
+
+    /// A copy of this host with ``keepaliveArguments`` read from the user's ssh configuration.
+    /// Runs `ssh -G` off the main thread with a 3-second limit; any failure leaves the defaults.
+    func withProbedKeepalive() async -> RemoteTmuxHost {
+        self // RED STUB (BACKLOG 6).
     }
 }

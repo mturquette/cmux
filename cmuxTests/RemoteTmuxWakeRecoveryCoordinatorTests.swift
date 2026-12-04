@@ -485,6 +485,52 @@ import Testing
         #expect(!log.events.contains { $0.hasPrefix("resume") })
     }
 
+    // BACKLOG 7 N1: every held mirror closes while cmux waits for the screen to be unlocked, so
+    // no renewal runs and no Touch ID prompt appears for nothing.
+    @Test(.timeLimit(.minutes(1)))
+    func noRenewalRunsWhenEveryHeldStreamClosedDuringTheUnlockWait() async {
+        let log = EventLog()
+        let environment = FakeEnvironment(log: log)
+        let (gate, unlock) = AsyncStream<Void>.makeStream()
+        environment.unlockGate = gate
+        let coordinator = RemoteTmuxWakeRecoveryCoordinator(environment: environment)
+        let streams = [
+            FakeStream("s1", .connected, answers: false, log: log),
+            FakeStream("s2", .connected, answers: false, log: log),
+        ]
+
+        let started = coordinator.recover([hostGroup(streams)])
+        for await _ in environment.reachedUnlockWait { break }
+        for stream in streams { stream.phase = .ended }
+        unlock.yield()
+        for task in started { await task.value }
+
+        #expect(!log.events.contains { $0.hasPrefix("renew") })
+    }
+
+    // N1, the other way round: one held mirror is still open after the unlock, so the renewal runs.
+    @Test(.timeLimit(.minutes(1)))
+    func aRenewalStillRunsWhenOneHeldStreamRemains() async {
+        let log = EventLog()
+        let environment = FakeEnvironment(log: log)
+        let (gate, unlock) = AsyncStream<Void>.makeStream()
+        environment.unlockGate = gate
+        let coordinator = RemoteTmuxWakeRecoveryCoordinator(environment: environment)
+        let streams = [
+            FakeStream("s1", .connected, answers: false, log: log),
+            FakeStream("s2", .connected, answers: false, log: log),
+        ]
+
+        let started = coordinator.recover([hostGroup(streams)])
+        for await _ in environment.reachedUnlockWait { break }
+        streams[0].phase = .ended
+        unlock.yield()
+        for task in started { await task.value }
+
+        #expect(log.events.filter { $0.hasPrefix("renew user") }.count == 1)
+        #expect(log.events.contains("resume s2"))
+    }
+
     // R10: with remote connections disabled by a managed-device policy, a wake does nothing.
     @Test func nothingHappensOnWakeWhenRemoteConnectionsAreDisabled() async {
         let log = EventLog()
