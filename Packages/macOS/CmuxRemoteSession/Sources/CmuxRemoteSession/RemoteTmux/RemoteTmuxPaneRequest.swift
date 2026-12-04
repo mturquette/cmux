@@ -64,7 +64,7 @@ public struct RemoteTmuxPaneRequest: Equatable, Sendable {
             guard let number = value as? NSNumber, !(value is Bool) else { return nil }
             fontSize = number.doubleValue
         }
-        let pane = object["pane"] as? String ?? "" // RED STUB: not checked yet (review F108).
+        guard let pane = object["pane"] as? String, Self.isValidPane(pane) else { return nil }
         self.init(id: id, verb: verb, path: path, pane: pane, focus: focus, fontSize: fontSize)
     }
 
@@ -74,6 +74,11 @@ public struct RemoteTmuxPaneRequest: Equatable, Sendable {
             ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar)
                 || scalar == "-" || scalar == "_"
         }
+    }
+
+    /// A tmux pane id: `%` followed by digits.
+    static func isValidPane(_ pane: String) -> Bool {
+        pane.count >= 2 && pane.hasPrefix("%") && pane.dropFirst().allSatisfy { ("0"..."9").contains($0) }
     }
 
     /// An absolute path with no NUL and no line break.

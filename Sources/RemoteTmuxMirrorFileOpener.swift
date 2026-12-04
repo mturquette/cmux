@@ -153,7 +153,9 @@ final class RemoteTmuxMirrorFileOpener {
             report(refusal, surfaceID)
             return true
         }
-        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false)
+        // The command was told the file is on its way, so it opens even if the person has
+        // moved to another workspace meanwhile (review F109).
+        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false, requested: true)
         return true
     }
 
@@ -171,7 +173,8 @@ final class RemoteTmuxMirrorFileOpener {
         surfaceID: UUID,
         tokens: [String],
         source: RemoteTmuxMirrorFileSource,
-        isRefresh: Bool
+        isRefresh: Bool,
+        requested: Bool = false
     ) {
         tasks[surfaceID]?.task.cancel()
         let requestID = UUID()
@@ -186,7 +189,9 @@ final class RemoteTmuxMirrorFileOpener {
             do {
                 let copy = try await self.fetchCopy(tokens: tokens, directory: directory, source: source)
                 try Task.checkCancellation()
-                guard self.isStillCurrent(workspace: workspace, surfaceID: surfaceID, source: source, isRefresh: isRefresh) else {
+                guard self.isStillCurrent(
+                    workspace: workspace, surfaceID: surfaceID, source: source, isRefresh: isRefresh, requested: requested
+                ) else {
                     try? FileManager.default.removeItem(atPath: copy.localPath)
                     if self.sourceLookup(workspace, surfaceID)?.connectionState != .connected {
                         throw RemoteTmuxMirrorFileOpenRefusal.mirrorNotConnected(host: source.hostName)
@@ -296,13 +301,14 @@ final class RemoteTmuxMirrorFileOpener {
         workspace: Workspace,
         surfaceID: UUID,
         source: RemoteTmuxMirrorFileSource,
-        isRefresh: Bool
+        isRefresh: Bool,
+        requested: Bool = false
     ) -> Bool {
         guard !workspace.isRetiredFromOwningTabManager,
               let current = sourceLookup(workspace, surfaceID),
               current.connectionHash == source.connectionHash,
               current.connectionState == .connected else { return false }
-        if requiresSelectedWorkspace, !isRefresh, !isWorkspaceSelected(workspace) {
+        if requiresSelectedWorkspace, !isRefresh, !requested, !isWorkspaceSelected(workspace) {
             return false
         }
         return true
@@ -348,11 +354,16 @@ final class RemoteTmuxMirrorFileOpener {
     static func presentInCmux(workspace: Workspace, surfaceID: UUID, path: String) -> Presentation {
         if FileRouteSettingsStore.isMarkdownPath(path),
            let panel = workspace.openOrFocusMarkdownSplit(from: surfaceID, filePath: path) {
+            // Socket reads (`surface.list`) come from a published snapshot; a tab opened outside
+            // a socket call must republish it, or agents cannot find the viewer (review F111).
+            TerminalController.shared.externalTopologyDidChange()
             return .markdown(panel)
         }
-        return CommandClickFileOpenRouter.openInCmux(
+        let opened = CommandClickFileOpenRouter.openInCmux(
             workspace: workspace, sourcePanelId: surfaceID, filePath: path
-        ) ? .other : .failed
+        )
+        if opened { TerminalController.shared.externalTopologyDidChange() }
+        return opened ? .other : .failed
     }
 
     // MARK: - Helpers
