@@ -121,7 +121,7 @@ final class RemoteTmuxController {
         // Read the user's ssh keepalive settings before any ssh for this host can open the shared
         // connection, whose keepalives then last for its life (BACKLOG 6, review of T5).
         let host = await host.withProbedKeepalive()
-        try await transport(for: host).listSessions()
+        return try await transport(for: host).listSessions()
     }
 
     /// Tears down a host's shared SSH master (used when removing a host).
