@@ -38,7 +38,8 @@ enum FilePreviewPDFToolbarFit: Equatable, CaseIterable {
 
     /// The widest fit no wider than `availableWidth`, or the narrowest when none is.
     static func fit(availableWidth: CGFloat, trailingCount: Int) -> FilePreviewPDFToolbarFit {
-        .full // Placeholder until BACKLOG 34 is fixed.
+        let candidates: [FilePreviewPDFToolbarFit] = trailingCount > 0 ? [.full, .trailingInMenu] : [.full]
+        return candidates.first { $0.width(trailingCount: trailingCount) <= availableWidth } ?? .actionsInMenu
     }
 
     /// Whether the row shows the Zoom to Fit and rotate group.
@@ -79,7 +80,38 @@ enum FilePreviewPDFToolbarMoreMenu {
         fileURL: URL?,
         actions: Actions
     ) -> NSMenu {
-        NSMenu() // Placeholder until BACKLOG 34 is fixed.
+        let menu = NSMenu(title: String(localized: "browser.moreActions", defaultValue: "More Actions"))
+        menu.autoenablesItems = false
+        if !fit.showsRotateGroup {
+            menu.addItem(item(String(localized: "filePreview.pdf.zoomToFit", defaultValue: "Zoom to Fit"), actions.zoomToFit))
+            menu.addItem(item(String(localized: "filePreview.pdf.rotateLeft", defaultValue: "Rotate Left"), actions.rotateLeft))
+            menu.addItem(item(String(localized: "filePreview.pdf.rotateRight", defaultValue: "Rotate Right"), actions.rotateRight))
+        }
+        let hidden = trailing.filter { !fit.rowTrailingButtons(trailing).contains($0) }
+        if !hidden.isEmpty, !menu.items.isEmpty { menu.addItem(.separator()) }
+        for button in hidden {
+            switch button {
+            case .refresh:
+                menu.addItem(item(String(localized: "filePreview.refresh", defaultValue: "Refresh"), actions.refresh))
+            case .share:
+                menu.addItem(item(String(localized: "filePreview.share", defaultValue: "Share"), actions.share))
+            case .open:
+                guard let fileURL else { continue }
+                let applications = FileExternalOpenApplicationResolver.live.applications(for: fileURL)
+                let primary = applications.first { $0.isDefault } ?? applications.first
+                let open = FileExternalOpenMenuFactory.makeMenu(
+                    fileURL: fileURL,
+                    primaryApplication: primary,
+                    otherApplications: applications.filter { $0.id != primary?.id }
+                )
+                menu.addItem(.separator())
+                for openItem in open.items {
+                    open.removeItem(openItem)
+                    menu.addItem(openItem)
+                }
+            }
+        }
+        return menu
     }
 
     private static func item(_ title: String, _ action: @escaping () -> Void) -> NSMenuItem {
