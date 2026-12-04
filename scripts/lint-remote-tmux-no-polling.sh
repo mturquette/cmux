@@ -70,6 +70,8 @@ BASELINE_FILE="${LINT_BASELINE_FILE:-scripts/remote-tmux-polling-baseline.txt}"
 # review with its own reason. Only waits that exist in the tree belong here.
 # LINT_ALLOW_FILE replaces this list with a file in the same two-line form; the self-test uses it.
 ALLOW=(
+  "Sources/RemoteTmuxHost.swift:runSSHConfigQuery:try? await Task.sleep(for: .seconds(timeoutSeconds))"
+  "Deadline arm racing the exit of one local `ssh -G` query (BACKLOG 6); the exit cancels it. A query that hangs, on a Match exec block for example, has no edge to wait on, and cmux then uses its default keepalives."
   "Sources/RemoteTmuxControlConnection.swift:scheduleReconnectAttempt:try await ContinuousClock().sleep(for: .seconds(delay))"
   "Reconnect backoff for a host that is unreachable. The edge would be 'the host came back', which nothing local can observe; retrying IS the observation."
   "Sources/RemoteTmuxLiveWakeRecoveryEnvironment.swift:waitBeforeRenewalRetry:try? await ContinuousClock().sleep(for: .seconds(seconds))"
