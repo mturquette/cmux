@@ -4,17 +4,21 @@ import Foundation
 
 /// Debug socket methods for the printing live checks (BACKLOG 20, roadmap item 7).
 extension TerminalController {
-    /// `debug.print.state`: `{canPrint, target}` for the focused pane of the main window, the
-    /// same answer the File menu's "Print…" item uses (R3).
+    /// `debug.print.state`: `{canPrint, target, openPrintCopies}` for the focused pane of the main
+    /// window. The first two are the answer the File menu's "Print…" item uses (R3); the last
+    /// counts Markdown print copies not yet released (A9).
     nonisolated func v2DebugPrintState(id: Any?) -> String {
         v2VmCall(id: id, timeoutSeconds: 10) {
-            await MainActor.run {
-                guard let app = AppDelegate.shared else { return ["canPrint": false, "target": NSNull()] }
+            await MainActor.run { () -> [String: Any] in
+                guard let app = AppDelegate.shared else {
+                    return ["canPrint": false, "target": NSNull(), "openPrintCopies": MarkdownPrintCopy.openCount]
+                }
                 let window = Self.debugPrintWindow(app)
                 let resolved = app.focusedPanePrintTarget(in: window)
                 return [
                     "canPrint": resolved != nil,
                     "target": resolved.map { String(describing: $0.target) } ?? NSNull(),
+                    "openPrintCopies": MarkdownPrintCopy.openCount,
                 ]
             }
         }

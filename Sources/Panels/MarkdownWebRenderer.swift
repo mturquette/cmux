@@ -57,22 +57,7 @@ struct MarkdownWebRenderer: NSViewRepresentable {
             return webView
         }
 
-        let config = WKWebViewConfiguration()
-        config.suppressesIncrementalRendering = false
-        WebSurfaceSelectionReader.installTracking(in: config.userContentController)
-        // Bridge: JS posts to `cmuxLib` to request lazy-loaded libraries
-        // (mermaid / vega-lite). Swift fetches the bundled source from the
-        // app bundle and injects it via evaluateJavaScript.
-        config.userContentController.add(WeakMarkdownScriptMessageHandler(context.coordinator), name: "cmuxLib")
-        config.setURLSchemeHandler(
-            context.coordinator,
-            forURLScheme: Self.localImageURLScheme
-        )
-        config.setURLSchemeHandler(
-            context.coordinator,
-            forURLScheme: Self.remoteImageURLScheme
-        )
-        let webView = MarkdownWebView(frame: .zero, configuration: config)
+        let webView = Self.makeWebView(coordinator: context.coordinator)
         webView.onPointerDown = onRequestPanelFocus
         webView.onAttachToWindow = onViewAttachedToWindow
         webView.setVisibleInUI(isVisibleInUI)
@@ -82,19 +67,7 @@ struct MarkdownWebRenderer: NSViewRepresentable {
         webView.onReenterWindow = { [weak coordinator = context.coordinator] in
             coordinator?.handleViewReenteredWindow()
         }
-        webView.setValue(false, forKey: "drawsBackground")
         applyBackground(to: webView)
-        webView.allowsBackForwardNavigationGestures = false
-        webView.allowsLinkPreview = false
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
-        if #available(macOS 13.3, *) {
-#if DEBUG
-            webView.isInspectable = true
-#else
-            webView.isInspectable = false
-#endif
-        }
         applyAppearance(to: webView, isDark: theme.isDark)
 
         context.coordinator.webView = webView
@@ -102,6 +75,35 @@ struct MarkdownWebRenderer: NSViewRepresentable {
         context.coordinator.setFontFamily(fontFamily)
         context.coordinator.setMaxContentWidth(maxContentWidth)
         context.coordinator.loadShell(theme: theme, initialMarkdown: markdown)
+        return webView
+    }
+
+    /// A web view wired to `coordinator` the way the viewer needs it: the `cmuxLib` bridge
+    /// that loads Mermaid and charts, the image schemes, and the coordinator as navigation
+    /// and UI delegate. The viewer and the print copy (``MarkdownPrintCopy``) both use it.
+    static func makeWebView(coordinator: Coordinator) -> MarkdownWebView {
+        let config = WKWebViewConfiguration()
+        config.suppressesIncrementalRendering = false
+        WebSurfaceSelectionReader.installTracking(in: config.userContentController)
+        // Bridge: JS posts to `cmuxLib` to request lazy-loaded libraries
+        // (mermaid / vega-lite). Swift fetches the bundled source from the
+        // app bundle and injects it via evaluateJavaScript.
+        config.userContentController.add(WeakMarkdownScriptMessageHandler(coordinator), name: "cmuxLib")
+        config.setURLSchemeHandler(coordinator, forURLScheme: localImageURLScheme)
+        config.setURLSchemeHandler(coordinator, forURLScheme: remoteImageURLScheme)
+        let webView = MarkdownWebView(frame: .zero, configuration: config)
+        webView.setValue(false, forKey: "drawsBackground")
+        webView.allowsBackForwardNavigationGestures = false
+        webView.allowsLinkPreview = false
+        webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
+        if #available(macOS 13.3, *) {
+#if DEBUG
+            webView.isInspectable = true
+#else
+            webView.isInspectable = false
+#endif
+        }
         return webView
     }
 
