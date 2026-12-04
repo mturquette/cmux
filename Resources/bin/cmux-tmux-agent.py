@@ -157,6 +157,10 @@ def install(session, encoded):
         shim = bin_dir / agent
         shim.write_text('#!/bin/sh\nexec ' + shlex.join([sys.executable, str(script), '--launch', agent]) + ' "$@"\n')
         shim.chmod(0o700)
+    # `cmux markdown open` in mirror panes; every other command goes to the next cmux (Q-V2).
+    shim = bin_dir / 'cmux'
+    shim.write_text('#!/bin/sh\nexec ' + shlex.join([sys.executable, str(script), '--cmux']) + ' "$@"\n')
+    shim.chmod(0o700)
     integration = directory / 'init.sh'
     integration.write_text('export PATH=' + shlex.quote(str(bin_dir)) + ':"$PATH"\n')
     # Existing shells can source this stable path without changing startup files.
@@ -239,6 +243,147 @@ def shell_launch(shell):
     os.execv(shell, [shell, '-l'])
 
 
+TRUE_WORDS = ('1', 'true', 'yes', 'on')
+FALSE_WORDS = ('0', 'false', 'no', 'off')
+
+
+def markdown_arguments(args):
+    """The (path, focus, font_size, ignored) of a `cmux markdown open` this shim answers
+    itself (BACKLOG 9a, Q-V2), or None when the next cmux should get the command: explicit
+    routing (--workspace, --window), help, or arguments its own usage message covers."""
+    if args[:1] != ['markdown']:
+        return None
+    focus, font_size, ignored, positional = False, None, [], []
+    rest = args[1:]
+    index = 0
+    while index < len(rest):
+        arg = rest[index]
+        if arg in ('--workspace', '--window'):
+            return None
+        if arg in ('--surface', '--direction', '--focus', '--font-size'):
+            if index + 1 >= len(rest):
+                return None
+            value = rest[index + 1]
+            if arg == '--focus':
+                if value.lower() not in TRUE_WORDS + FALSE_WORDS:
+                    return None
+                focus = value.lower() in TRUE_WORDS
+            elif arg == '--font-size':
+                try:
+                    size = float(value.strip())
+                except ValueError:
+                    return None
+                if not 8 <= size <= 96:
+                    return None
+                font_size = round(size * 100) / 100
+            else:
+                ignored.append(arg)
+            index += 2
+            continue
+        if arg.startswith('-'):
+            return None
+        positional.append(arg)
+        index += 1
+    if positional[:1] and positional[0].lower() == 'open':
+        positional = positional[1:]
+    if len(positional) != 1 or not positional[0]:
+        return None
+    return positional[0], focus, font_size, ignored
+
+
+def mirrored(context):
+    try:
+        marker = tmux_call(context, 'show-environment', '-t', context['pane'], 'CMUX_REMOTE_TMUX_MIRROR')
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return marker.strip() == 'CMUX_REMOTE_TMUX_MIRROR=1'
+
+
+def markdown_request(context, parsed, json_output):
+    """Leaves the request in the pane's @cmux_request and waits for the app's reply (R5, R8)."""
+    raw, focus, font_size, ignored = parsed
+    path = os.path.join(os.getcwd(), os.path.expanduser(raw))
+    request_id = uuid.uuid4().hex
+    request = {'id': request_id, 'pane': context['pane'], 'verb': 'markdown.open', 'path': path, 'focus': focus}
+    if font_size is not None:
+        request['font_size'] = font_size
+    try:
+        value = json.dumps(request, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        too_long = len(value.encode()) > 4096
+    except UnicodeEncodeError:
+        sys.stderr.write('Error: the path is not valid UTF-8: %r\n' % raw)
+        return 1
+    if too_long:
+        sys.stderr.write('Error: The path is too long for a request from a tmux mirror pane.\n')
+        return 1
+    for option in ignored:
+        sys.stderr.write('cmux: %s is ignored in a tmux mirror pane; the file opens beside the window tabs.\n' % option)
+    pane = context['pane']
+    answered = False
+    reply = ''
+    try:
+        tmux_call(context, 'set-option', '-pu', '-t', pane, '@cmux_reply')
+        tmux_call(context, 'set-option', '-p', '-t', pane, '@cmux_request', value)
+        try:
+            subprocess.run([context['tmux'], '-S', context['socket'], 'wait-for', 'cmux-req-' + request_id],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=10, check=True)
+            answered = True
+        except subprocess.TimeoutExpired:
+            answered = False
+        if answered:
+            reply = tmux_call(context, 'show-options', '-pqv', '-t', pane, '@cmux_reply')
+    except (OSError, subprocess.SubprocessError):
+        answered = False
+    finally:
+        try:
+            tmux_call(context, 'set-option', '-pu', '-t', pane, '@cmux_request', ';',
+                      'set-option', '-pu', '-t', pane, '@cmux_reply')
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        parsed_reply = json.loads(reply) if answered and reply else None
+    except ValueError:
+        parsed_reply = None
+    if not isinstance(parsed_reply, dict) or parsed_reply.get('id') != request_id \
+            or not isinstance(parsed_reply.get('ok'), bool) or not isinstance(parsed_reply.get('message'), str):
+        sys.stderr.write('Error: No cmux app is mirroring this pane (no answer within 10 seconds).\n')
+        return 1
+    if not parsed_reply['ok']:
+        sys.stderr.write('Error: ' + parsed_reply['message'] + '\n')
+        return 1
+    if json_output:
+        print(json.dumps({'ok': True, 'message': parsed_reply['message'], 'path': path}, ensure_ascii=False))
+    else:
+        print('OK ' + parsed_reply['message'])
+    return 0
+
+
+def cmux_command(args):
+    """The `cmux` command in mirror panes (Q-V2): answers `cmux markdown open` through the
+    pane's tmux options and hands every other command to the next cmux on PATH."""
+    directory = Path(__file__).resolve().parent
+    shim_dir = directory / 'bin' if (directory / 'bin').is_dir() else directory
+    path = os.pathsep.join(p for p in os.environ.get('PATH', '').split(os.pathsep) if p and Path(p).resolve() != shim_dir.resolve())
+    json_output = args[:1] == ['--json']
+    parsed = markdown_arguments(args[1:] if json_output else args)
+    pane = os.environ.get('TMUX_PANE', '')
+    socket = os.environ.get('TMUX', '').rsplit(',', 2)[0]
+    tmux = shutil.which('tmux')
+    if parsed and re.fullmatch(r'%[0-9]+', pane) and socket and tmux:
+        context = dict(pane=pane, socket=socket, tmux=tmux)
+        if mirrored(context):
+            return markdown_request(context, parsed, json_output)
+    executable = shutil.which('cmux', path=path)
+    if executable:
+        os.execv(executable, [executable, *args])
+    if parsed:
+        sys.stderr.write('Error: No cmux app is mirroring this pane.\n')
+        return 1
+    sys.stderr.write('cmux: only "cmux markdown open <path>" works in this tmux mirror pane, and no other cmux is installed on this host.\n')
+    return 127
+
+
 def main():
     mode = sys.argv[1]
     if mode == '--install':
@@ -255,6 +400,8 @@ def main():
             pass
     elif mode == '--shell':
         shell_launch(sys.argv[2])
+    elif mode == '--cmux':
+        return cmux_command(sys.argv[2:])
     return 0
 
 
