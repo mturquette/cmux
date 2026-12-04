@@ -18,12 +18,22 @@ extension AppDelegate {
         return (window, panel, target)
     }
 
-    /// Whether the Print command can run for the key window now.
-    func canPrintFocusedPane(in window: NSWindow? = nil) -> Bool {
-        focusedPanePrintTarget(in: window ?? NSApp.keyWindow) != nil
+    /// The window the Print command acts on: the key window, which has nothing to print when
+    /// it is not a main window, such as Settings (A7). When cmux is not the active app there is
+    /// no key window, and the frontmost main window is used, so the File menu's state is
+    /// already right when cmux comes to the front.
+    func printCommandWindow() -> NSWindow? {
+        if let key = NSApp.keyWindow { return contextForMainWindow(key) != nil ? key : nil }
+        if let main = NSApp.mainWindow, contextForMainWindow(main) != nil { return main }
+        return NSApp.orderedWindows.first { contextForMainWindow($0) != nil }
     }
 
-    /// Opens the print sheet for the focused pane of `window` (the key window by default).
+    /// Whether the Print command can run now.
+    func canPrintFocusedPane(in window: NSWindow? = nil) -> Bool {
+        focusedPanePrintTarget(in: window ?? printCommandWindow()) != nil
+    }
+
+    /// Opens the print sheet for the focused pane of `window` (``printCommandWindow()`` by default).
     /// With `url`, it saves the printout there as a PDF without any dialog instead; the
     /// debug socket uses this for the live checks.
     ///
@@ -36,7 +46,7 @@ extension AppDelegate {
         savingTo url: URL? = nil,
         completion: @escaping @MainActor (Bool) -> Void = { _ in }
     ) -> Bool {
-        guard let resolved = focusedPanePrintTarget(in: window ?? NSApp.keyWindow) else { return false }
+        guard let resolved = focusedPanePrintTarget(in: window ?? printCommandWindow()) else { return false }
         // One print sheet per window: a second request while one is open does nothing (A3).
         guard url != nil || resolved.window.attachedSheet == nil else { return true }
         let printInfo = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
