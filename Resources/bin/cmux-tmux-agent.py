@@ -299,17 +299,26 @@ def mirrored(context):
     return marker.strip() == 'CMUX_REMOTE_TMUX_MIRROR=1'
 
 
+# How long each attempt waits for the reply; together, the 10 seconds of R5. The app ignores the
+# first value it sees in a pane it has just started watching (it may have been left before the
+# attach), so a command run at once in a new pane can go unseen; the next attempt, with a new id,
+# is a change the app takes.
+ATTEMPT_WAITS = (2, 3, 5)
+
+
 def markdown_request(context, parsed, json_output):
     """Leaves the request in the pane's @cmux_request and waits for the app's reply (R5, R8)."""
     raw, focus, font_size, ignored = parsed
     path = os.path.join(os.getcwd(), os.path.expanduser(raw))
-    request_id = uuid.uuid4().hex
-    request = {'id': request_id, 'pane': context['pane'], 'verb': 'markdown.open', 'path': path, 'focus': focus}
-    if font_size is not None:
-        request['font_size'] = font_size
+
+    def request_value(request_id):
+        request = {'id': request_id, 'pane': context['pane'], 'verb': 'markdown.open', 'path': path, 'focus': focus}
+        if font_size is not None:
+            request['font_size'] = font_size
+        return json.dumps(request, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+
     try:
-        value = json.dumps(request, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
-        too_long = len(value.encode()) > 4096
+        too_long = len(request_value(uuid.uuid4().hex).encode()) > 4096
     except UnicodeEncodeError:
         sys.stderr.write('Error: the path is not valid UTF-8: %r\n' % raw)
         return 1
@@ -319,7 +328,7 @@ def markdown_request(context, parsed, json_output):
     for option in ignored:
         sys.stderr.write('cmux: %s is ignored in a tmux mirror pane; the file opens beside the window tabs.\n' % option)
     pane = context['pane']
-    answered = False
+    request_id = None
     reply = ''
 
     def unset(option):
@@ -332,23 +341,24 @@ def markdown_request(context, parsed, json_output):
     # A reply left by an earlier command must not be read as this one's.
     unset('@cmux_reply')
     try:
-        tmux_call(context, 'set-option', '-p', '-t', pane, '@cmux_request', value)
-        try:
-            subprocess.run([context['tmux'], '-S', context['socket'], 'wait-for', 'cmux-req-' + request_id],
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           timeout=10, check=True)
-            answered = True
-        except subprocess.TimeoutExpired:
-            answered = False
-        if answered:
+        for wait in ATTEMPT_WAITS:
+            request_id = uuid.uuid4().hex
+            tmux_call(context, 'set-option', '-p', '-t', pane, '@cmux_request', request_value(request_id))
+            try:
+                subprocess.run([context['tmux'], '-S', context['socket'], 'wait-for', 'cmux-req-' + request_id],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               timeout=wait, check=True)
+            except subprocess.TimeoutExpired:
+                continue
             reply = tmux_call(context, 'show-options', '-pqv', '-t', pane, '@cmux_reply')
+            break
     except (OSError, subprocess.SubprocessError):
-        answered = False
+        reply = ''
     finally:
         unset('@cmux_request')
         unset('@cmux_reply')
     try:
-        parsed_reply = json.loads(reply) if answered and reply else None
+        parsed_reply = json.loads(reply) if reply else None
     except ValueError:
         parsed_reply = None
     if not isinstance(parsed_reply, dict) or parsed_reply.get('id') != request_id \
