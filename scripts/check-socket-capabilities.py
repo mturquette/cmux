@@ -46,6 +46,7 @@ debug.layout
 debug.markdown.style
 debug.print.state
 debug.print.to_pdf
+debug.pdf.toolbar
 debug.tmux.status_line
 debug.mobile.transport.disconnect
 debug.mobile.transport.reconnect_loop

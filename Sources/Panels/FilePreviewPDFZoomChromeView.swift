@@ -19,6 +19,10 @@ struct FilePreviewPDFZoomChromeView: View {
     let rotateRight: () -> Void
     let refresh: () -> Void
     let share: (NSView, FilePreviewPDFShareActivation) -> Void
+    /// How much of the row fits in the pane (BACKLOG 34).
+    var fit: FilePreviewPDFToolbarFit = .full
+    /// Pops up the More menu with what the row hides.
+    var showMoreMenu: () -> Void = {}
 
     /// The trailing buttons a toolbar shows for a PDF with or without a file on disk. The
     /// control-group style always shows Refresh; the others show nothing without a file. The
@@ -35,13 +39,20 @@ struct FilePreviewPDFZoomChromeView: View {
     }
 
     var body: some View {
-        let trailing = Self.trailingButtons(variant: chromeStyleVariant, fileURL: fileURL)
+        let allTrailing = Self.trailingButtons(variant: chromeStyleVariant, fileURL: fileURL)
+        let trailing = fit.rowTrailingButtons(allTrailing)
+        let showsMore = fit.showsMoreButton(trailingCount: allTrailing.count)
         if chromeStyleVariant == .systemControlGroup {
             ControlGroup {
                 zoomButtons(includeDividers: false)
-                secondaryButtons(includeDividers: false)
+                if fit.showsRotateGroup {
+                    secondaryButtons(includeDividers: false)
+                }
                 ForEach(trailing, id: \.self) { button in
                     trailingButton(button)
+                }
+                if showsMore {
+                    moreButton
                 }
             } label: {
                 Label(
@@ -58,11 +69,13 @@ struct FilePreviewPDFZoomChromeView: View {
                 .frame(height: chromeStyleVariant == .liquidGlass ? 40 : 36)
                 .modifier(FilePreviewPDFChromeStyleModifier(variant: chromeStyleVariant))
 
-                HStack(spacing: 0) {
-                    secondaryButtons(includeDividers: true)
+                if fit.showsRotateGroup {
+                    HStack(spacing: 0) {
+                        secondaryButtons(includeDividers: true)
+                    }
+                    .frame(height: chromeStyleVariant == .liquidGlass ? 40 : 36)
+                    .modifier(FilePreviewPDFChromeStyleModifier(variant: chromeStyleVariant))
                 }
-                .frame(height: chromeStyleVariant == .liquidGlass ? 40 : 36)
-                .modifier(FilePreviewPDFChromeStyleModifier(variant: chromeStyleVariant))
 
                 ForEach(trailing, id: \.self) { button in
                     HStack(spacing: 0) {
@@ -71,8 +84,25 @@ struct FilePreviewPDFZoomChromeView: View {
                     .frame(width: 40, height: 40)
                     .modifier(FilePreviewPDFStandaloneChromeStyleModifier(variant: chromeStyleVariant))
                 }
+
+                if showsMore {
+                    HStack(spacing: 0) {
+                        moreButton
+                    }
+                    .frame(width: 40, height: 40)
+                    .modifier(FilePreviewPDFStandaloneChromeStyleModifier(variant: chromeStyleVariant))
+                }
             }
         }
+    }
+
+    /// Opens the More menu with the buttons the row has no room for (BACKLOG 34).
+    private var moreButton: some View {
+        chromeButton(
+            systemName: "ellipsis.circle",
+            label: String(localized: "browser.moreActions", defaultValue: "More Actions"),
+            action: showMoreMenu
+        )
     }
 
     @ViewBuilder
