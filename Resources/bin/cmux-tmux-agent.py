@@ -321,8 +321,17 @@ def markdown_request(context, parsed, json_output):
     pane = context['pane']
     answered = False
     reply = ''
+
+    def unset(option):
+        # tmux may refuse to unset an option that is not set; that is fine.
+        try:
+            tmux_call(context, 'set-option', '-pu', '-t', pane, option)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    # A reply left by an earlier command must not be read as this one's.
+    unset('@cmux_reply')
     try:
-        tmux_call(context, 'set-option', '-pu', '-t', pane, '@cmux_reply')
         tmux_call(context, 'set-option', '-p', '-t', pane, '@cmux_request', value)
         try:
             subprocess.run([context['tmux'], '-S', context['socket'], 'wait-for', 'cmux-req-' + request_id],
@@ -336,11 +345,8 @@ def markdown_request(context, parsed, json_output):
     except (OSError, subprocess.SubprocessError):
         answered = False
     finally:
-        try:
-            tmux_call(context, 'set-option', '-pu', '-t', pane, '@cmux_request', ';',
-                      'set-option', '-pu', '-t', pane, '@cmux_reply')
-        except (OSError, subprocess.SubprocessError):
-            pass
+        unset('@cmux_request')
+        unset('@cmux_reply')
     try:
         parsed_reply = json.loads(reply) if answered and reply else None
     except ValueError:
