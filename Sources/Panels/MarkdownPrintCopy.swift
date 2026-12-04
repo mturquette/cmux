@@ -5,7 +5,9 @@ import WebKit
 enum MarkdownPrintSettings {
     /// The page theme of the printout for a viewer showing `viewerTheme`.
     static func webTheme(viewerTheme: MarkdownViewerTheme) -> MarkdownWebTheme {
-        .resolve(theme: viewerTheme, backgroundColor: .white)
+        // The light palette whatever the viewer shows, on a white page; the `viewerTheme` only
+        // documents what the copy replaces.
+        .resolve(theme: .light, backgroundColor: .white)
     }
 
     /// The text column fills the printable width of the page.

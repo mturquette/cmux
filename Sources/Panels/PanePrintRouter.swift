@@ -26,7 +26,9 @@ enum PanePrintRouter {
         switch subject {
         case .filePreview(mode: .pdf, isFileUnavailable: false, printablePDF: true):
             return .pdfPreview
-        case .filePreview, .markdown, .other, nil:
+        case .markdown:
+            return .markdown
+        case .filePreview, .other, nil:
             return nil
         }
     }
