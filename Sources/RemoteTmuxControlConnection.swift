@@ -174,6 +174,11 @@ final class RemoteTmuxControlConnection {
     var paneForegroundStates: [Int: PaneForegroundState] = [:]
     /// Latest hook values, retained for mirrors created after subscription delivery.
     var paneAgentStatuses: [Int: RemoteTmuxAgentStatus] = [:]
+    /// Panes whose `@cmux_request` subscription has reported its first value. That first value
+    /// is whatever an earlier command left behind, so it is never a new request (BACKLOG 9a).
+    var paneRequestPrimed: Set<Int> = []
+    /// The id of the last request taken from each pane, so a repeated value is not taken twice.
+    var lastPaneRequestID: [Int: String] = [:]
     /// In-flight close-time activity queries by token (see
     /// ``queryWindowActivity(windowId:completion:)``). Failed with `nil` when the
     /// control stream becomes unusable, so a pending close decision falls back to
@@ -1615,6 +1620,8 @@ final class RemoteTmuxControlConnection {
         // rest of the connection's life.
         borderStatusSubscribedWindows.removeAll()
         borderStatusByWindow.removeAll()
+        // The new client's request subscriptions report their current value first again.
+        paneRequestPrimed.removeAll()
         // Windows may close during the outage, and a restarted server reuses ids from @0, so
         // every status line goes; the rows empty until tmux reports again (review F90).
         for windowId in statusLines.removeAll() { observers.emitStatusLineChanged(windowId) }
@@ -2033,6 +2040,9 @@ final class RemoteTmuxControlConnection {
                       let paneId = Int(name.dropFirst(Self.agentSubscriptionPrefix.count)) {
                 paneAgentStatuses[paneId] = RemoteTmuxAgentStatus.parse(value)
                 observers.emitPaneAgent(paneId, value)
+            } else if name.hasPrefix(Self.paneRequestSubscriptionPrefix),
+                      let paneId = Int(name.dropFirst(Self.paneRequestSubscriptionPrefix.count)) {
+                handlePaneRequestReport(paneId: paneId, value: value)
             } else if name.hasPrefix(Self.statusLeftSubscriptionPrefix),
                       let windowId = Int(name.dropFirst(Self.statusLeftSubscriptionPrefix.count)) {
                 statusLines.report(window: windowId, side: .left, value: value)

@@ -139,9 +139,9 @@ extension RemoteTmuxControlConnection {
         send(Self.paneAgentSubscriptionCommand(paneId: paneId))
     }
 
-    /// Removes a pane's agent-status subscription after the pane leaves the mirror.
+    /// Removes a pane's agent-status and request subscriptions after the pane leaves the mirror.
     func unsubscribePaneAgent(paneId: Int) {
-        send("refresh-client -B \(Self.agentSubscriptionPrefix)\(paneId)")
+        send("refresh-client -B \(Self.agentSubscriptionPrefix)\(paneId) -B \(Self.paneRequestSubscriptionPrefix)\(paneId)")
     }
 
     /// Format for close-time activity queries: the pane id (for cache refresh and
@@ -271,6 +271,7 @@ extension RemoteTmuxControlConnection {
                 + " -B \"\(Self.headerSubscriptionPrefix)\(paneId):%\(paneId):#{T:pane-border-format}\""
                 + " -B \"\(Self.paneTitleSubscriptionPrefix)\(paneId):%\(paneId):\(Self.paneTitleMetadataFormat)\""
                 + " -B \"\(Self.agentSubscriptionPrefix)\(paneId):%\(paneId):#{@cmux_agent}\""
+                + " -B \"\(Self.paneRequestSubscriptionPrefix)\(paneId):%\(paneId):#{@cmux_request}\""
         )
     }
 
@@ -483,6 +484,31 @@ extension RemoteTmuxControlConnection {
     /// The commands that answer a pane request: the reply in the pane option `@cmux_reply`,
     /// then a signal on the channel the command waits on (`tmux wait-for`) (BACKLOG 9a).
     static func paneReplyCommands(paneId: Int, reply: RemoteTmuxPaneReply) -> [String] {
-        [] // RED STUB: no reply is sent yet (BACKLOG 9a).
+        // The reply is one JSON line (JSONSerialization escapes line breaks), single-quoted
+        // for tmux's parser; the id is limited to characters safe in a channel name.
+        [
+            "set-option -p -t %\(paneId) @cmux_reply \(RemoteTmuxHost.shellSingleQuoted(reply.optionValue))",
+            "wait-for -S \(RemoteTmuxPaneReply.waitChannel(id: reply.id))",
+        ]
+    }
+
+    /// One report of a pane's `@cmux_request`. The first report after subscribing is the
+    /// value an earlier command left behind, so it only primes the pane. After that, a value
+    /// that is a valid request with a new id goes to the request observers; an empty value
+    /// (the command cleared it), an invalid one, or a repeated id is ignored.
+    func handlePaneRequestReport(paneId: Int, value: String) {
+        guard paneRequestPrimed.contains(paneId) else {
+            paneRequestPrimed.insert(paneId)
+            if let request = RemoteTmuxPaneRequest(optionValue: value) {
+                lastPaneRequestID[paneId] = request.id
+            }
+            return
+        }
+        guard let request = RemoteTmuxPaneRequest(optionValue: value),
+              lastPaneRequestID[paneId] != request.id
+        else { return }
+        lastPaneRequestID[paneId] = request.id
+        record("pane-request %\(paneId) \(request.verb.rawValue) id=\(request.id)")
+        observers.emitPaneRequest(paneId, request)
     }
 }
