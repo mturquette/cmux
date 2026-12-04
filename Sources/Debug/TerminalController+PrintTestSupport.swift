@@ -61,13 +61,10 @@ extension TerminalController {
         return search(NSApp.mainMenu)
     }
 
-    /// The window the File menu would act on, or the first main window when nothing is key
-    /// (the test VM's app is often not frontmost).
+    /// The window the File menu acts on (``AppDelegate/printCommandWindow()``).
     @MainActor
     private static func debugPrintWindow(_ app: AppDelegate) -> NSWindow? {
-        if let key = NSApp.keyWindow, app.contextForMainWindow(key) != nil { return key }
-        if let main = NSApp.mainWindow, app.contextForMainWindow(main) != nil { return main }
-        return NSApp.windows.first { app.contextForMainWindow($0) != nil }
+        app.printCommandWindow()
     }
 }
 #endif
