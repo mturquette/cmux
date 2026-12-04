@@ -106,12 +106,17 @@ for row in d.get("workspaces", []):
         print(row.get("workspaceId", "")); break
 ' "$1"
 }
-# markdown_count <workspace id>: how many Markdown viewer surfaces the workspace has.
+# markdown_count <workspace id>: how many Markdown viewers the workspace holds, from the debug
+# probe's markdownPanelPaths (the workspace's own panels).
 markdown_count() {
-  cli rpc surface.list "{\"workspace_id\":\"$1\"}" 2>/dev/null | python3 -I -c '
+  cli rpc debug.tmux.status_line '{}' 2>/dev/null | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin); d = d.get("result", d)
-print(sum(1 for s in d.get("surfaces", []) if "markdown" in str(s.get("type", "")).lower()))'
+for r in d.get("workspaces", []):
+    if r.get("workspaceId") == sys.argv[1]:
+        print(len(r.get("markdownPanelPaths", []))); break
+else:
+    print(-1)' "$1"
 }
 count_is() { [ "$(markdown_count "$1")" = "$2" ]; }
 
