@@ -87,7 +87,7 @@ extension ShortcutAction {
         case .saveLayoutTemplate: return ShortcutStroke(key: "s", command: true, control: true)
         case .openFolder: return ShortcutStroke(key: "o", command: true)
         case .reopenPreviousSession: return ShortcutStroke(key: "o", command: true, shift: true)
-        case .printFocusedPane: return nil
+        case .printFocusedPane: return ShortcutStroke(key: "p", command: true, option: true)
         case .goToWorkspace: return ShortcutStroke(key: "p", command: true)
         case .commandPalette: return ShortcutStroke(key: "p", command: true, shift: true)
         case .agentInbox: return ShortcutStroke(key: "i", command: true, shift: true)
