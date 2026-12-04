@@ -6,13 +6,13 @@ import Testing
 /// steps 1 and 2; A3, A4).
 @Suite struct RemoteTmuxPaneRequestTests {
     @Test func aMarkdownOpenRequestIsRead() {
-        let request = RemoteTmuxPaneRequest(optionValue: #"{"id":"a1-B_2","verb":"markdown.open","path":"/home/me/notes.md"}"#)
-        #expect(request == RemoteTmuxPaneRequest(id: "a1-B_2", verb: .markdownOpen, path: "/home/me/notes.md"))
+        let request = RemoteTmuxPaneRequest(optionValue: #"{"id":"a1-B_2","pane":"%7","verb":"markdown.open","path":"/home/me/notes.md"}"#)
+        #expect(request == RemoteTmuxPaneRequest(id: "a1-B_2", verb: .markdownOpen, path: "/home/me/notes.md", pane: "%7"))
     }
 
     @Test func focusAndFontSizeAreRead() {
         let request = RemoteTmuxPaneRequest(
-            optionValue: #"{"id":"x","verb":"markdown.open","path":"/a.md","focus":true,"font_size":15}"#
+            optionValue: #"{"id":"x","pane":"%1","verb":"markdown.open","path":"/a.md","focus":true,"font_size":15}"#
         )
         #expect(request?.focus == true)
         #expect(request?.fontSize == 15)
@@ -21,7 +21,7 @@ import Testing
     /// Paths are data: spaces, quotes, shell syntax and non-ASCII text are kept as written.
     @Test func hostilePathsAreKeptAsData() {
         for path in ["/a b/c d.md", "/it's \"q\".md", "/$(rm -rf ~).md", "/`id`;ls.md", "/-rf.md", "/café/文.md"] {
-            let json = String(data: try! JSONSerialization.data(withJSONObject: ["id": "p", "verb": "markdown.open", "path": path]), encoding: .utf8)!
+            let json = String(data: try! JSONSerialization.data(withJSONObject: ["id": "p", "pane": "%3", "verb": "markdown.open", "path": path]), encoding: .utf8)!
             #expect(RemoteTmuxPaneRequest(optionValue: json)?.path == path, "\(path)")
         }
     }
@@ -51,8 +51,26 @@ import Testing
 
     @Test func oversizedValuesAreIgnored() {
         let path = "/" + String(repeating: "a", count: RemoteTmuxPaneRequest.maximumBytes)
-        let value = #"{"id":"x","verb":"markdown.open","path":"\#(path)"}"#
+        let value = #"{"id":"x","pane":"%1","verb":"markdown.open","path":"\#(path)"}"#
         #expect(RemoteTmuxPaneRequest(optionValue: value) == nil)
+    }
+
+    /// Review F108: a request names the pane it comes from (`%` and digits), so a value set
+    /// for a window, a session or globally, which tmux reports in every pane, is taken once.
+    @Test func aRequestMustNameItsPane() {
+        let rejected = [
+            #"{"id":"x","verb":"markdown.open","path":"/a.md"}"#,
+            #"{"id":"x","pane":"","verb":"markdown.open","path":"/a.md"}"#,
+            #"{"id":"x","pane":"7","verb":"markdown.open","path":"/a.md"}"#,
+            #"{"id":"x","pane":"%","verb":"markdown.open","path":"/a.md"}"#,
+            #"{"id":"x","pane":"%7 ","verb":"markdown.open","path":"/a.md"}"#,
+            #"{"id":"x","pane":"%x","verb":"markdown.open","path":"/a.md"}"#,
+            #"{"id":"x","pane":7,"verb":"markdown.open","path":"/a.md"}"#,
+        ]
+        for value in rejected {
+            #expect(RemoteTmuxPaneRequest(optionValue: value) == nil, "\(value)")
+        }
+        #expect(RemoteTmuxPaneRequest(optionValue: #"{"id":"x","pane":"%12","verb":"markdown.open","path":"/a.md"}"#)?.pane == "%12")
     }
 
     @Test func theReplyIsOneLineOfJSON() throws {

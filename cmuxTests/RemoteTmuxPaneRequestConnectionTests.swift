@@ -30,8 +30,8 @@ import Testing
         return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
     }
 
-    private func request(_ id: String, _ path: String = "/notes/plan.md") -> String {
-        #"{"id":"\#(id)","verb":"markdown.open","path":"\#(path)"}"#
+    private func request(_ id: String, pane: Int, _ path: String = "/notes/plan.md") -> String {
+        #"{"id":"\#(id)","pane":"%\#(pane)","verb":"markdown.open","path":"\#(path)"}"#
     }
 
     /// Every mirrored pane's subscriptions include its `@cmux_request`, in the same single
@@ -55,9 +55,9 @@ import Testing
         let token = connection.addObserver(onPaneRequest: { seen.append(($0, $1)) })
         defer { connection.removeObserver(token) }
 
-        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_7", value: request("old")))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_7", value: request("old", pane: 7)))
         #expect(seen.isEmpty)
-        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_7", value: request("new")))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_7", value: request("new", pane: 7)))
         #expect(seen.count == 1)
         #expect(seen.first?.0 == 7)
         #expect(seen.first?.1.id == "new")
@@ -72,7 +72,7 @@ import Testing
         var ids: [String] = []
         let token = connection.addObserver(onPaneRequest: { ids.append($1.id) })
         defer { connection.removeObserver(token) }
-        for value in ["", request("a"), "", "{not json", request("a"), String(repeating: "x", count: 65_536), request("b")] {
+        for value in ["", request("a", pane: 3), "", "{not json", request("a", pane: 3), String(repeating: "x", count: 65_536), request("b", pane: 3)] {
             connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_3", value: value))
         }
         #expect(ids == ["a", "b"])
@@ -90,9 +90,9 @@ import Testing
         let token = connection.addObserver(onPaneRequest: { ids.append($1.id) })
         defer { connection.removeObserver(token) }
         connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: ""))
-        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("a")))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("a", pane: 4)))
         connection.beginReconnecting()
-        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("a")))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("a", pane: 4)))
         #expect(ids == ["a"])
     }
 
@@ -106,5 +106,45 @@ import Testing
         #expect(commands.first?.contains("r1") == true)
         #expect(commands.first?.contains("\n") == false)
         #expect(commands.last == "wait-for -S cmux-req-r1")
+    }
+
+    /// Review F108: tmux reports a window-, session- or global-level `@cmux_request` in every
+    /// pane. A pane takes only a request that names it, so one global value opens one file.
+    @Test func aPaneTakesOnlyARequestThatNamesIt() {
+        let (connection, _, _) = connectedWire()
+        defer { connection.stop() }
+        var seen: [(Int, String)] = []
+        let token = connection.addObserver(onPaneRequest: { seen.append(($0, $1.id)) })
+        defer { connection.removeObserver(token) }
+        for pane in [7, 8] {
+            connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_\(pane)", value: ""))
+        }
+        // The same value, as a global option, reported by both panes.
+        let global = request("g1", pane: 7)
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_7", value: global))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_8", value: global))
+        // A request on pane 8 that names pane 9.
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_8", value: request("other", pane: 9)))
+        #expect(seen.count == 1)
+        #expect(seen.first?.0 == 7)
+        #expect(seen.first?.1 == "g1")
+    }
+
+    /// Review F107: a request or agent value over the stream's line limit is dropped like an
+    /// over-long status line, instead of failing the stream and reconnecting into it again.
+    @Test func overlongRequestAndAgentValuesAreDroppable() {
+        let prefixes = RemoteTmuxControlConnection.droppableOverlongLinePrefixes
+        #expect(prefixes.contains("%subscription-changed cmux_req_"))
+        #expect(prefixes.contains("%subscription-changed cmux_agent_"))
+        for prefix in RemoteTmuxControlConnection.droppableStatusLinePrefixes {
+            #expect(prefixes.contains(prefix))
+        }
+        var parser = RemoteTmuxControlStreamParser(
+            maxBufferedLineBytes: 64, maxCommandBlockBytes: 1024, droppableOverlongLinePrefixes: prefixes
+        )
+        let huge = "%subscription-changed cmux_req_7 $0 @0 0 %7 : " + String(repeating: "x", count: 200)
+        let messages = parser.feed(Data((huge + "\r\n%subscription-changed cmux_req_7 $0 @0 0 %7 : ok\r\n").utf8))
+        #expect(!messages.contains { if case .streamError = $0 { return true }; return false })
+        #expect(messages.contains(.subscriptionChanged(name: "cmux_req_7", value: "ok")))
     }
 }

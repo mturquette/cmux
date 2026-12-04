@@ -108,6 +108,8 @@ import Testing
         directory: String? = "/home/owner/project",
         byteLimit: Int64 = 5 * 1024 * 1024,
         cacheByteLimit: Int64 = 200 * 1024 * 1024,
+        requiresSelectedWorkspace: Bool = false,
+        workspaceSelected: Bool = true,
         now: Date = Date()
     ) throws -> Harness {
         let recorder = Recorder()
@@ -138,7 +140,8 @@ import Testing
                 return .markdown(panel)
             },
             report: { error, _ in recorder.reported.append(error) },
-            requiresSelectedWorkspace: false
+            requiresSelectedWorkspace: requiresSelectedWorkspace,
+            isWorkspaceSelected: { _ in workspaceSelected }
         )
         return Harness(
             opener: opener, fetcher: fetcher, recorder: recorder, workspace: workspace,
@@ -439,6 +442,24 @@ import Testing
         defer { try? FileManager.default.removeItem(at: h.cache) }
 
         #expect(!h.opener.open(workspace: h.workspace, surfaceID: h.surfaceID, tokens: ["notes.md"]))
+    }
+
+    /// Review F109: a command asked for the file and was told it is on its way, so a fetch
+    /// that ends while its workspace is not selected still opens. A click there opens nothing,
+    /// as `cmux ssh` clicks behave.
+    @Test func aRequestedFileOpensEvenWhenItsWorkspaceIsNotSelected() async throws {
+        let h = try harness(requiresSelectedWorkspace: true, workspaceSelected: false)
+        defer { try? FileManager.default.removeItem(at: h.cache) }
+        h.fetcher.files["/home/owner/project/plan.md"] = Data("# Plan\n".utf8)
+
+        #expect(h.opener.open(workspace: h.workspace, surfaceID: h.surfaceID, tokens: ["/home/owner/project/plan.md"]))
+        await waitForIdle(h.opener)
+        #expect(h.recorder.presented.isEmpty)
+
+        #expect(h.opener.openRequested(workspace: h.workspace, surfaceID: h.surfaceID, path: "/home/owner/project/plan.md"))
+        await waitForIdle(h.opener)
+        #expect(h.recorder.presented.count == 1)
+        #expect(h.recorder.reported.isEmpty)
     }
 
     static func regularFiles(in folder: URL) -> [String] {

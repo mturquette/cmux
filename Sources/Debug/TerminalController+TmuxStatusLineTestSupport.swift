@@ -9,7 +9,7 @@ extension TerminalController {
     /// sidebar row and the custom-sidebar data carry it, so the live checks for BACKLOG 3 and 10
     /// assert what cmux will draw. Answers `workspaces`: `[{title, session, windowId, left,
     /// right, leftRuns, rightRuns, windowSurfaces, customSidebarSession, customSidebarStatusLeft,
-    /// customSidebarStatusRight, markdownPanelPaths}]`, where each run is `{text, fg?, bg?, bold}` and
+    /// customSidebarStatusRight, markdownPanelPaths, markdownTabsBesideWindowTabs}]`, where each run is `{text, fg?, bg?, bold}` and
     /// `windowSurfaces` maps each tmux window id to the surface id of its tab.
     nonisolated func v2DebugTmuxStatusLine(id: Any?) -> String {
         v2VmCall(id: id, timeoutSeconds: 15) {
@@ -61,6 +61,7 @@ extension TerminalController {
                     "windowId": workspace.tmuxStatusLineWindowId ?? -1,
                     "windowSurfaces": windowSurfaces,
                     "markdownPanelPaths": workspace.panels.values.compactMap { ($0 as? MarkdownPanel)?.filePath }.sorted(),
+                    "markdownTabsBesideWindowTabs": Self.markdownTabsBesideWindowTabs(workspace: workspace, mirror: mirror),
                     "left": line?.left.plainText ?? "",
                     "right": line?.right.plainText ?? "",
                     "leftRuns": runs(line?.left),
@@ -94,6 +95,22 @@ extension TerminalController {
     private static func string(_ value: SwiftValue?) -> String {
         if case let .string(text)? = value { return text }
         return ""
+    }
+}
+#endif
+
+#if DEBUG
+extension TerminalController {
+    /// The titles of the Markdown viewer tabs in the panes that hold the mirror's window tabs:
+    /// where a `cmux markdown open` from a mirror pane must put the viewer (BACKLOG 9a, 9b).
+    @MainActor
+    static func markdownTabsBesideWindowTabs(workspace: Workspace, mirror: RemoteTmuxSessionMirror) -> [String] {
+        let windowPanes = Set(mirror.panelIdByWindow.values.compactMap { workspace.paneId(forPanelId: $0) })
+        return windowPanes.flatMap { pane in
+            workspace.bonsplitController.tabs(inPane: pane)
+                .filter { tab in workspace.panelIdFromSurfaceId(tab.id).map { workspace.panels[$0] is MarkdownPanel } ?? false }
+                .map(\.title)
+        }.sorted()
     }
 }
 #endif
