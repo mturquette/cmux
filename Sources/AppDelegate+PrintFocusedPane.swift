@@ -141,9 +141,13 @@ private final class PanePrintSheetDelegate: NSObject {
         success: Bool,
         contextInfo: UnsafeMutableRawPointer?
     ) {
+        // Copy the completion before the release below: that release can free this object.
+        let completion = completion
         if let contextInfo {
             Unmanaged<PanePrintSheetDelegate>.fromOpaque(contextInfo).release()
         }
-        MainActor.assumeIsolated { completion(success) }
+        // AppKit may call this off the main thread, and the completion closes the Markdown
+        // copy, which must not happen inside the operation's own callback.
+        Task { @MainActor in completion(success) }
     }
 }
