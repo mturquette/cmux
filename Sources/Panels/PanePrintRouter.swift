@@ -5,6 +5,8 @@ import PDFKit
 enum PanePrintTarget: Equatable {
     /// The PDF shown in a file preview, through PDFKit's print operation.
     case pdfPreview
+    /// A Markdown viewer, through a light copy of its page (``MarkdownPrintCopy``).
+    case markdown
 }
 
 /// Decides what the Print command does for a pane. It works from ``Subject``, a description

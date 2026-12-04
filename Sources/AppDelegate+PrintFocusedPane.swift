@@ -51,8 +51,45 @@ extension AppDelegate {
                   let operation = PanePrinter.pdfOperation(for: document, printInfo: printInfo)
             else { return false }
             PanePrinter.run(operation, in: resolved.window, showingPanel: url == nil, completion: completion)
+        case .markdown:
+            guard let markdown = resolved.panel as? MarkdownPanel else { return false }
+            let window = resolved.window
+            // The copy renders for a moment before the sheet opens; a second request for the
+            // same window meanwhile does nothing (A3).
+            guard PanePrinter.beginPreparing(window) else { return true }
+            let copy = MarkdownPrintCopy(
+                markdown: markdown.content,
+                filePath: markdown.filePath,
+                viewerTheme: MarkdownViewerTheme.resolvedDefault(),
+                fontSize: markdown.fontSize,
+                fontFamily: markdown.fontFamily,
+                pageWidth: printInfo.paperSize.width - printInfo.leftMargin - printInfo.rightMargin
+            )
+            Task { @MainActor in
+                _ = await copy.waitUntilRendered()
+                PanePrinter.endPreparing(window)
+                let operation = copy.printOperation(printInfo: printInfo)
+                PanePrinter.run(operation, in: window, showingPanel: url == nil) { printed in
+                    copy.close()
+                    completion(printed)
+                }
+            }
         }
         return true
+    }
+}
+
+extension PanePrinter {
+    /// Windows whose Markdown print copy is still rendering.
+    private static var preparingWindows: Set<ObjectIdentifier> = []
+
+    /// Marks `window` as preparing a printout; false when it already is.
+    static func beginPreparing(_ window: NSWindow) -> Bool {
+        preparingWindows.insert(ObjectIdentifier(window)).inserted
+    }
+
+    static func endPreparing(_ window: NSWindow) {
+        preparingWindows.remove(ObjectIdentifier(window))
     }
 }
 

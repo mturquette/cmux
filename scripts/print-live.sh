@@ -34,6 +34,7 @@ check() { CURRENT_ID="$1"; echo; echo "== $1: $2"; }
 
 cleanup() {
   defaults delete "$DOMAIN" filePreviewPDFChromeStyleVariant >/dev/null 2>&1
+  defaults delete "$DOMAIN" markdown.theme >/dev/null 2>&1
   [ -n "${PRINT_SHOTS_DIR:-}" ] || ls -l "$SHOTS"
   rm -rf "$ROOT/pdfs"
 }
@@ -91,6 +92,33 @@ if cli new-surface --type terminal --focus true >/dev/null 2>&1; then
   if [ "$state" = false ]; then pass "greyed out with a terminal focused"; else fail "with a terminal focused: '${state:-missing}'"; fi
 else
   fail "could not open a terminal surface"
+fi
+
+check T4 "a Solarized Dark Markdown viewer prints, and its print copy is released (R5, R7, A9)"
+md="$ROOT/print-check.md"
+{
+  printf '# Print check\n\n```swift\nlet answer = 42\n```\n\n```mermaid\ngraph TD\n  Alpha --> Beta\n```\n\n'
+  for i in $(seq 1 120); do printf 'Paragraph %s of the print check.\n\n' "$i"; done
+} > "$md"
+defaults write "$DOMAIN" markdown.theme -string solarized-dark
+if cli open --focus true "$md" >/dev/null 2>&1; then
+  sleep 3
+  state="$(can_print)"
+  if [ "$state" = true ]; then pass "the Markdown viewer can print"; else fail "the Markdown viewer cannot print: '${state:-missing}'"; fi
+  out="$ROOT/printed-markdown.pdf"
+  resp="$(cli rpc debug.print.to_pdf "{\"path\":\"$out\"}" 2>&1)"
+  if printf '%s' "$resp" | grep -q '"printed" *: *true' && [ -s "$out" ]; then
+    pass "printed $(wc -c < "$out" | tr -d ' ') bytes"
+  else
+    fail "no Markdown printout at $out; the socket said: $(printf '%s' "$resp" | head -c 300)"
+  fi
+  copies="$(cli rpc debug.print.state "{}" 2>/dev/null | python3 -I -c 'import json, sys; print(json.load(sys.stdin).get("openPrintCopies"))' 2>/dev/null)"
+  if [ "$copies" = 0 ]; then pass "no print copy left open"; else fail "print copies still open: '${copies:-missing}'"; fi
+  # The pane keeps its dark theme after printing (R7); the screenshot is the evidence.
+  cli shot --out "$SHOTS/markdown-after-print.png" >/dev/null 2>&1 && pass "screenshot markdown-after-print.png" \
+    || fail "screenshot failed after the Markdown print"
+else
+  fail "cmux open failed for $md"
 fi
 
 if [ -s "$ROOT/probe.log" ]; then

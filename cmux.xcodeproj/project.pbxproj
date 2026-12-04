@@ -2694,6 +2694,8 @@
 		A50014F2 /* MarkdownPanelFileLinkResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50014F0 /* MarkdownPanelFileLinkResolver.swift */; };
 		D3664002D3664002D3664002 /* MarkdownPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3664001D3664001D3664001 /* MarkdownPanelTests.swift */; };
 		A5001421 /* MarkdownPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5001419 /* MarkdownPanelView.swift */; };
+		F4EB435BEDD0E90E3F6366BB /* MarkdownPrintCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405D50C0391F56FBE52C85FA /* MarkdownPrintCopy.swift */; };
+		BCEEFE4481EE5AE84B39A3DA /* MarkdownPrintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 299C2398CAD5249126FD31BE /* MarkdownPrintTests.swift */; };
 		F5168A020000000000000001 /* MarkdownTypographyControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5168A020000000000000002 /* MarkdownTypographyControl.swift */; };
 		F5168A060000000000000001 /* MarkdownTypographyDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5168A060000000000000002 /* MarkdownTypographyDefaults.swift */; };
 		A5001290 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = A5001291 /* MarkdownUI */; };
@@ -7490,6 +7492,8 @@
 		A50014F0 /* MarkdownPanelFileLinkResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/MarkdownPanelFileLinkResolver.swift; sourceTree = "<group>"; };
 		D3664001D3664001D3664001 /* MarkdownPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownPanelTests.swift; sourceTree = "<group>"; };
 		A5001419 /* MarkdownPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/MarkdownPanelView.swift; sourceTree = "<group>"; };
+		405D50C0391F56FBE52C85FA /* MarkdownPrintCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/MarkdownPrintCopy.swift; sourceTree = "<group>"; };
+		299C2398CAD5249126FD31BE /* MarkdownPrintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MarkdownPrintTests.swift"; sourceTree = "<group>"; };
 		F5168A020000000000000002 /* MarkdownTypographyControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/MarkdownTypographyControl.swift; sourceTree = "<group>"; };
 		F5168A060000000000000002 /* MarkdownTypographyDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/MarkdownTypographyDefaults.swift; sourceTree = "<group>"; };
 		A50014F1 /* MarkdownViewerAssets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/MarkdownViewerAssets.swift; sourceTree = "<group>"; };
@@ -12945,6 +12949,7 @@
 				75E27126EE6F1621C7D09780 /* ContentView+PrintCommandPalette.swift */,
 				B6702F959F5FB2983E869A0C /* PanePrintRouter.swift */,
 				8148316C4E5C4BC9CDB30FEE /* TerminalController+PrintTestSupport.swift */,
+				405D50C0391F56FBE52C85FA /* MarkdownPrintCopy.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -14634,6 +14639,7 @@
 				80A6155BCEB772ACAD9A9C3F /* RemoteTmuxPaneRequestConnectionTests.swift */,
 				529F5CFB0B96CFEF65120885 /* FilePreviewPDFChromeOpenButtonTests.swift */,
 				5DBC70E9B2282AC37DA223C5 /* PanePrintRouterTests.swift */,
+				299C2398CAD5249126FD31BE /* MarkdownPrintTests.swift */,
 			);
 			path = cmuxTests;
 			sourceTree = "<group>";
@@ -16843,6 +16849,7 @@
 				A5001420 /* MarkdownPanel.swift in Sources */,
 				A50014F2 /* MarkdownPanelFileLinkResolver.swift in Sources */,
 				A5001421 /* MarkdownPanelView.swift in Sources */,
+				F4EB435BEDD0E90E3F6366BB /* MarkdownPrintCopy.swift in Sources */,
 				F5168A020000000000000001 /* MarkdownTypographyControl.swift in Sources */,
 				F5168A060000000000000001 /* MarkdownTypographyDefaults.swift in Sources */,
 				A50014F3 /* MarkdownViewerAssets.swift in Sources */,
@@ -19534,6 +19541,7 @@
 				D7470002D7470002D7470002 /* MarkdownLinkBoundaryRegressionTests.swift in Sources */,
 				D6069002D6069002D6069002 /* MarkdownMermaidZoomTests.swift in Sources */,
 				D3664002D3664002D3664002 /* MarkdownPanelTests.swift in Sources */,
+				BCEEFE4481EE5AE84B39A3DA /* MarkdownPrintTests.swift in Sources */,
 				7E3A19000000000000000005 /* MarkdownViewerThemeTests.swift in Sources */,
 				6DE488DA436F06A877527820 /* MemoryPressureMonitorSampleObserverTests.swift in Sources */,
 					7490A0017490A0017490A001 /* MemoryPressureMonitorTests.swift in Sources */,
