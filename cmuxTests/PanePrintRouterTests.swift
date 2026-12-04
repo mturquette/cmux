@@ -26,6 +26,11 @@ final class PanePrintRouterTests: XCTestCase {
         XCTAssertNil(PanePrintRouter.target(for: .filePreview(mode: .pdf, isFileUnavailable: false, printablePDF: false)))
     }
 
+    /// Q-X1 (a): a browser pane prints with the site's own print layout (R13).
+    func testABrowserPanePrints() {
+        XCTAssertEqual(PanePrintRouter.target(for: .browser), .browser)
+    }
+
     func testOtherPreviewsTerminalsAndNoPaneDoNotPrint() {
         XCTAssertNil(PanePrintRouter.target(for: .filePreview(mode: .text, isFileUnavailable: false, printablePDF: false)))
         XCTAssertNil(PanePrintRouter.target(for: .filePreview(mode: .image, isFileUnavailable: false, printablePDF: false)))

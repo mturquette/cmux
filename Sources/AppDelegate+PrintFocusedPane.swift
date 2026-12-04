@@ -55,6 +55,8 @@ extension AppDelegate {
             printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
         }
         switch resolved.target {
+        case .browser:
+            return false
         case .pdfPreview:
             guard let preview = resolved.panel as? FilePreviewPanel,
                   let document = preview.nativeViewSessions.pdf.printableDocument,

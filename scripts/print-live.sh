@@ -151,6 +151,24 @@ else
   fail "cmux open failed for $md"
 fi
 
+check R13 "a browser pane prints with the page's own print layout (Q-X1 a)"
+page="$ROOT/print-check.html"
+printf '<!doctype html><title>Print check</title><h1>Browser print check</h1><p>Printed paragraph.</p>\n' > "$page"
+if cli new-surface --type browser --url "file://$page" --focus true >/dev/null 2>&1; then
+  sleep 3
+  state="$(can_print)"
+  if [ "$state" = true ]; then pass "the browser pane can print"; else fail "the browser pane cannot print: '${state:-missing}'"; fi
+  out="$ROOT/printed-browser.pdf"
+  resp="$(cli rpc debug.print.to_pdf "{\"path\":\"$out\"}" 2>&1)"
+  if printf '%s' "$resp" | grep -q '"printed" *: *true' && [ -s "$out" ]; then
+    pass "printed $(wc -c < "$out" | tr -d ' ') bytes"
+  else
+    fail "no browser printout at $out; the socket said: $(printf '%s' "$resp" | head -c 300)"
+  fi
+else
+  fail "could not open a browser pane on $page"
+fi
+
 if [ -s "$ROOT/probe.log" ]; then
   echo "debug.print.state answers:"; head -c 600 "$ROOT/probe.log"; echo
 fi
