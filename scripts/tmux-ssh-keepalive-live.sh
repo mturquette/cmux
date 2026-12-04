@@ -53,7 +53,7 @@ HAD_CONFIG=0
 S="ka$$"
 cleanup() {
   if [ "$HAD_CONFIG" = 1 ]; then cp "$BACKUP" "$CONFIG"; else rm -f "$CONFIG"; fi
-  rm -f "$BACKUP"
+  rm -f "$BACKUP" "$HOME/cmux-ka-cli.log"
   "$TMUX_BIN" kill-session -t "=$S" >/dev/null 2>&1
 }
 trap cleanup EXIT
@@ -67,22 +67,30 @@ if ! ssh -o BatchMode=yes -o ConnectTimeout=5 localhost true >/dev/null 2>&1; th
   fail "ssh localhost does not log in with a key in this VM"
 else
   mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
-  printf '\nHost cmuxka\n  HostName localhost\n  ServerAliveInterval 7\n' >> "$CONFIG"
+  # The alias logs in as localhost does: same host key name and the same identity settings.
+  {
+    printf '\nHost cmuxka\n  HostName localhost\n  HostKeyAlias localhost\n  ServerAliveInterval 7\n'
+    ssh -G localhost | grep -E '^(user|identityfile|identityagent|identitiesonly|certificatefile|pubkeyacceptedalgorithms) ' | sed 's/^/  /'
+  } >> "$CONFIG"
   chmod 600 "$CONFIG"
   expect "ssh -G shows the alias's interval" bash -c 'ssh -G cmuxka | grep -qx "serveraliveinterval 7"'
+  expect "the alias logs in without a prompt" ssh -o BatchMode=yes -o ConnectTimeout=5 cmuxka true
   "$TMUX_BIN" -f /dev/null new-session -d -s "$S" -x 120 -y 40
 
+
+  # The alias first and on its own: both names reach the same tmux server, and cmux may
+  # decline to mirror the same sessions twice.
+  cli ssh-tmux cmuxka --no-focus > "$HOME/cmux-ka-cli.log" 2>&1 &
+  expect "an ssh process runs for cmuxka" wait_until 30 has_ssh_for cmuxka
+  info "cmuxka: $(ssh_argv_for cmuxka | head -2 | tr '\n' '|' | cut -c1-600)"
+  expect "cmuxka (ServerAliveInterval 7 configured) gets no keepalive options from cmux" \
+    bash -c '[ -n "$1" ] && ! printf "%s\n" "$1" | grep -q "ServerAlive"' _ "$(ssh_argv_for cmuxka)"
+  info "cmuxka CLI said: $(head -c 300 "$HOME/cmux-ka-cli.log" 2>/dev/null | tr '\n' ' ')"
   cli ssh-tmux localhost --no-focus >/dev/null 2>&1 &
   expect "an ssh process runs for localhost" wait_until 30 has_ssh_for localhost
   info "localhost: $(ssh_argv_for localhost | head -2 | tr '\n' '|' | cut -c1-600)"
   expect "localhost (no keepalive configured) gets ServerAliveInterval=20" \
     bash -c '[ -n "$1" ] && ! printf "%s\n" "$1" | grep -qv "ServerAliveInterval=20"' _ "$(ssh_argv_for localhost)"
-
-  cli ssh-tmux cmuxka --no-focus >/dev/null 2>&1 &
-  expect "an ssh process runs for cmuxka" wait_until 30 has_ssh_for cmuxka
-  info "cmuxka: $(ssh_argv_for cmuxka | head -2 | tr '\n' '|' | cut -c1-600)"
-  expect "cmuxka (ServerAliveInterval 7 configured) gets no keepalive options from cmux" \
-    bash -c '[ -n "$1" ] && ! printf "%s\n" "$1" | grep -q "ServerAlive"' _ "$(ssh_argv_for cmuxka)"
 fi
 
 echo
