@@ -1,8 +1,8 @@
 #!/bin/bash
 # ============================================================================
 # Live checks for `@cmux_request`, the pane-option request a command in a tmux
-# mirror pane leaves for cmux (BACKLOG 9a, MDOPEN-PLAN.md steps 1 and 2). The
-# command's side is played here with plain tmux commands; the CLI comes later.
+# mirror pane leaves for cmux (BACKLOG 9a, MDOPEN-PLAN.md steps 1 to 3). Steps 1
+# and 2 play the command with plain tmux commands; step 3 runs the real CLI and the helper.
 #
 # Talks to a running tagged Debug app only through public surfaces: the tagged
 # CLI (`scripts/cmux-debug-cli.sh`), its `rpc` command, and tmux state on private
@@ -215,6 +215,131 @@ sleep 1
 expect "it is answered" ask "$sock" "$pane" m8 "$ROOT/docs/notes.md"
 expect "a tab opened beside the window tabs" wait_until 5 count_is "$S" 6
 
+
+# ---------------------------------------------------------------------------
+# Step 3: the command itself (Q-V1, Q-V2). The real CLI runs with the pane's TMUX and
+# TMUX_PANE, as it would in the pane; the helper's `cmux` runs in real mirror panes.
+SLUG="$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+CLI_BIN="${CMUX_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/cmux-$SLUG}/Build/Products/Debug/cmux DEV $SLUG.app/Contents/Resources/bin/cmux"
+APP_SOCK="/tmp/cmux-debug-$SLUG.sock"
+SERVER_PID="$(t "$sock" display -p '#{pid}')"
+for n in c1 c2 c3 c5 shim1 shim2; do printf '# %s\n' "$n" > "$ROOT/docs/$n.md"; done
+printf '# C2\n' > "$ROOT/docs/dir with space/c2 café.md"
+# other_workspace: a workspace of the app that is not the mirror (A1's "another real workspace").
+OTHER="$(cli rpc workspace.list '{}' 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+for w in d.get("workspaces", []):
+    if str(w.get("id")) != sys.argv[1]:
+        print(w.get("id")); break' "$ws")"
+info "other workspace: $OTHER"
+# in_pane <dir> <out-prefix> <args...>: runs the real CLI as a shell in the mirror pane would, with
+# the stale ids of another workspace (A1). Writes <prefix>.out, <prefix>.err and <prefix>.rc.
+in_pane() {
+  local dir="$1" out="$2"; shift 2
+  ( cd "$dir" && env TMUX="$sock,$SERVER_PID,0" TMUX_PANE="$pane" CMUX_SOCKET_PATH="$APP_SOCK" \
+      CMUX_WORKSPACE_ID="$OTHER" CMUX_SURFACE_ID="00000000-0000-0000-0000-000000000001" \
+      "$CLI_BIN" "$@" > "$out.out" 2> "$out.err"; echo $? > "$out.rc" )
+}
+rc_is() { [ "$(cat "$1.rc" 2>/dev/null)" = "$2" ]; }
+starts_with() { case "$(cat "$1")" in "$2"*) return 0 ;; *) return 1 ;; esac; }
+contains() { grep -qF -- "$2" "$1"; }
+option_unset() { [ -z "$(t "$sock" show-options -pqv -t "$1" "$2" 2>/dev/null)" ]; }
+# socket_answered <prefix>: the regular socket path handled the command: its output names a
+# surface, or it failed with a socket error code. The pane path prints "OK Opened" instead.
+socket_answered() { cat "$1.out" "$1.err" | grep -qE "surface=|_error|not_found"; }
+
+check C1 "the real CLI in a mirror pane opens in the mirror, whatever ids the shell carries (T1, A1)"
+expect "another workspace exists" [ -n "$OTHER" ]
+other_before="$(listed_count "$OTHER")"
+before="$(tab_count "$S")"
+in_pane "$ROOT/docs" "$ROOT/c1" markdown open c1.md
+info "out: $(cat "$ROOT/c1.out") err: $(cat "$ROOT/c1.err")"
+expect "exit 0" rc_is "$ROOT/c1" 0
+expect "prints OK" starts_with "$ROOT/c1.out" "OK"
+expect "one more tab beside the mirror's window tabs" wait_until 5 count_is "$S" $((before + 1))
+expect "the other workspace is unchanged" [ "$(listed_count "$OTHER")" = "$other_before" ]
+
+check C5 "both options are cleared afterwards (T7, R8)"
+expect "@cmux_request is unset" option_unset "$pane" @cmux_request
+expect "@cmux_reply is unset" option_unset "$pane" @cmux_reply
+
+check C2 "a relative path with spaces and non-ASCII text, and the shorthand (T3, R4)"
+before="$(tab_count "$S")"
+in_pane "$ROOT/docs/dir with space" "$ROOT/c2" markdown "c2 café.md"
+info "out: $(cat "$ROOT/c2.out") err: $(cat "$ROOT/c2.err")"
+expect "exit 0" rc_is "$ROOT/c2" 0
+expect "one more tab" wait_until 5 count_is "$S" $((before + 1))
+expect "the viewer shows that file" bash -c 'printf "%s\n" "$1" | grep -qF "c2 café.md"' _ "$(row_field "$S" markdownPanelPaths)"
+
+check C3 "a missing file prints the error and exits 1 (T4)"
+before="$(tab_count "$S")"
+in_pane "$ROOT/docs" "$ROOT/c3" markdown open missing-c3.md
+info "err: $(cat "$ROOT/c3.err")"
+expect "exit 1" rc_is "$ROOT/c3" 1
+expect "the error names the file" contains "$ROOT/c3.err" "missing-c3.md"
+expect "no tab opened" count_is "$S" "$before"
+
+check C4 "a hostile name opens nothing and runs nothing (T9)"
+HOSTILE='$(touch pwned-c4); `touch pwned-c4b` ; touch pwned-c4c'
+in_pane "$ROOT/docs" "$ROOT/c4" markdown open "$HOSTILE"
+expect "exit 1 (no such file)" rc_is "$ROOT/c4" 1
+expect "nothing ran" bash -c '! ls "$1"/pwned-c4* >/dev/null 2>&1 && ! ls "$2"/pwned-c4* >/dev/null 2>&1' _ "$ROOT/docs" "$HOME"
+expect "no tab opened" count_is "$S" "$before"
+
+check C6 "--surface and --direction are ignored with a notice; --workspace keeps the socket path (T10, R6)"
+before="$(tab_count "$S")"
+in_pane "$ROOT/docs" "$ROOT/c6" markdown open c5.md --surface surface:1 --direction down
+expect "exit 0" rc_is "$ROOT/c6" 0
+expect "a notice for --surface" contains "$ROOT/c6.err" "--surface is ignored"
+expect "one more tab in the mirror" wait_until 5 count_is "$S" $((before + 1))
+in_pane "$ROOT/docs" "$ROOT/c6b" markdown open c5.md --workspace "$OTHER"
+info "out: $(cat "$ROOT/c6b.out") err: $(cat "$ROOT/c6b.err")"
+expect "--workspace goes to the socket path, which answers itself (OK surface=… or a socket error)" socket_answered "$ROOT/c6b"
+expect "and the mirror is unchanged" count_is "$S" $((before + 1))
+
+check C7 "a session no cmux mirrors (T5, R6)"
+S7="nomirror$$"
+sock7="$(new_server c7 "$S7")"
+pane7="$(t "$sock7" display -p -t "=$S7:" '#{pane_id}')"
+pid7="$(t "$sock7" display -p '#{pid}')"
+# A marker left by a mirror that has since detached: the request is made, nobody answers.
+t "$sock7" set-environment -t "=$S7" CMUX_REMOTE_TMUX_MIRROR 1
+start=$(date +%s)
+( cd "$ROOT/docs" && env TMUX="$sock7,$pid7,0" TMUX_PANE="$pane7" CMUX_SOCKET_PATH="$APP_SOCK" "$CLI_BIN" markdown open c1.md > "$ROOT/c7.out" 2> "$ROOT/c7.err"; echo $? > "$ROOT/c7.rc" )
+elapsed=$(( $(date +%s) - start ))
+info "err: $(cat "$ROOT/c7.err") after ${elapsed}s"
+expect "exit 1" rc_is "$ROOT/c7" 1
+expect "within 12 seconds" [ "$elapsed" -le 12 ]
+expect "says no cmux app is mirroring the pane" contains "$ROOT/c7.err" "No cmux app is mirroring this pane"
+expect "and clears its request" bash -c '[ -z "$("$1" -S "$2" show-options -pqv -t "$3" @cmux_request)" ]' _ "$TMUX_BIN" "$sock7" "$pane7"
+# Without the marker the command behaves as before: the socket path and the shell's workspace.
+t "$sock7" set-environment -t "=$S7" -u CMUX_REMOTE_TMUX_MIRROR
+( cd "$ROOT/docs" && env TMUX="$sock7,$pid7,0" TMUX_PANE="$pane7" CMUX_SOCKET_PATH="$APP_SOCK" CMUX_WORKSPACE_ID="$OTHER" "$CLI_BIN" markdown open c1.md > "$ROOT/c7b.out" 2> "$ROOT/c7b.err"; echo $? > "$ROOT/c7b.rc" )
+info "out: $(cat "$ROOT/c7b.out") err: $(cat "$ROOT/c7b.err")"
+expect "without a marker the socket path answers, as before" socket_answered "$ROOT/c7b"
+
+check C8 "the helper's cmux in a real mirror pane (T8, Q-V2)"
+mkdir -p "$ROOT/fakebin"
+printf '#!/bin/sh\necho "next cmux: $*"\n' > "$ROOT/fakebin/cmux"; chmod 755 "$ROOT/fakebin/cmux"
+# A window opened after the attach starts through the helper's default-command.
+pane8="$(t "$sock" new-window -d -P -F "#{pane_id}" -t "=$S:" -c "$ROOT/docs")"
+before="$(tab_count "$S")"
+t "$sock" send-keys -t "$pane8" -l "command -v cmux > $ROOT/c8.which; cmux markdown open shim1.md > $ROOT/c8.out 2> $ROOT/c8.err; echo \$? > $ROOT/c8.rc; PATH=\"\$PATH:$ROOT/fakebin\" cmux ping one > $ROOT/c8p.out 2>&1; cmux ping > $ROOT/c8q.out 2>&1; echo \$? > $ROOT/c8q.rc"
+t "$sock" send-keys -t "$pane8" Enter
+wait_until 20 test -s "$ROOT/c8q.rc"
+info "which: $(cat "$ROOT/c8.which" 2>/dev/null) out: $(cat "$ROOT/c8.out" 2>/dev/null) err: $(cat "$ROOT/c8.err" 2>/dev/null)"
+expect "cmux in the pane is the helper's" contains "$ROOT/c8.which" "/.local/share/cmux/tmux-agent/"
+expect "exit 0" rc_is "$ROOT/c8" 0
+expect "prints OK" starts_with "$ROOT/c8.out" "OK"
+expect "one more tab beside the window tabs" wait_until 5 count_is "$S" $((before + 1))
+expect "other commands go to the next cmux on PATH" contains "$ROOT/c8p.out" "next cmux: ping one"
+expect "with no other cmux, other commands exit 127" rc_is "$ROOT/c8q" 127
+# A pane of a tmux server no cmux mirrors has no helper cmux.
+t "$sock7" send-keys -t "$pane7" -l "command -v cmux > $ROOT/c8n.which; echo done > $ROOT/c8n.rc"
+t "$sock7" send-keys -t "$pane7" Enter
+wait_until 15 test -s "$ROOT/c8n.rc"
+expect "a pane that is not mirrored has no helper cmux" bash -c '! grep -qF "/.local/share/cmux/tmux-agent/" "$1"' _ "$ROOT/c8n.which"
 # ---------------------------------------------------------------------------
 # ssh: the VM's own sshd on localhost, which the loopback link tests also use. ssh-tmux mirrors
 # the default tmux server of the remote user, so the session gets a name unique to this run
@@ -246,6 +371,17 @@ if ssh -o BatchMode=yes -o ConnectTimeout=5 localhost true >/dev/null 2>&1; then
   expect "the request is answered" ask "$DEFSOCK" "$rpane" s2 "$ROOT/docs/big.md" 15
   sleep 8
   expect "no tab opened" count_is "$R" 1
+
+  check S3 "the helper's cmux in an ssh mirror pane fetches the remote file (T2, Q-V2)"
+  before="$(tab_count "$R")"
+  spane="$("$TMUX_BIN" new-window -d -P -F '#{pane_id}' -t "=$R:" -c "$ROOT/docs")"
+  "$TMUX_BIN" send-keys -t "$spane" -l "cmux markdown open shim2.md > $ROOT/s3.out 2> $ROOT/s3.err; echo \$? > $ROOT/s3.rc"
+  "$TMUX_BIN" send-keys -t "$spane" Enter
+  wait_until 25 test -s "$ROOT/s3.rc"
+  info "out: $(cat "$ROOT/s3.out" 2>/dev/null) err: $(cat "$ROOT/s3.err" 2>/dev/null)"
+  expect "exit 0" rc_is "$ROOT/s3" 0
+  expect "prints OK, fetching" starts_with "$ROOT/s3.out" "OK Fetching"
+  expect "one more tab beside the window tabs" wait_until 20 count_is "$R" $((before + 1))
 else
   check S1 "ssh mirror"
   info "ssh localhost does not log in with a key in this VM; ssh checks skipped"

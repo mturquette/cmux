@@ -6585,6 +6585,13 @@ struct CMUXCLI {
             return
         }
 
+        // In a tmux mirror pane the shell's workspace id and socket can belong to another cmux,
+        // so `cmux markdown open` asks the app showing the pane through tmux (BACKLOG 9a).
+        if command == "markdown", explicitSocketPath == nil,
+           try runTmuxMirrorMarkdownIfInMirrorPane(commandArgs: commandArgs, jsonOutput: jsonOutput, environment: processEnv) {
+            return
+        }
+
         // If the argument is a path (not a known command), open a workspace there.
         if shouldOpenAsPathArgument(command), explicitSocketPath == nil {
             try openPath(command)
