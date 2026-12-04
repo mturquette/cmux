@@ -65,6 +65,17 @@ final class MarkdownPrintTests: XCTestCase {
         let settled = await copy.waitUntilRendered(timeout: .seconds(20))
         XCTAssertTrue(settled, "the diagram did not finish drawing")
 
+        // WebKit leaves page backgrounds out of a printout, so a white page alone proves
+        // nothing; the copy's own text colour and diagram theme must be the light ones.
+        let textColor = try await copy.webView.evaluateJavaScript(
+            "getComputedStyle(document.getElementById('content')).color"
+        ) as? String
+        XCTAssertEqual(textColor, "rgb(31, 35, 40)", "the copy's text is not the light palette's")
+        let diagramTheme = try await copy.webView.evaluateJavaScript(
+            "var el = document.querySelector('.cmux-mermaid'); el ? el.getAttribute('data-theme') : null"
+        ) as? String
+        XCTAssertEqual(diagramTheme, "default", "the diagram was not drawn in its light theme")
+
         let output = FileManager.default.temporaryDirectory
             .appendingPathComponent("cmux-md-print-\(UUID().uuidString).pdf")
         defer { try? FileManager.default.removeItem(at: output) }
@@ -72,9 +83,12 @@ final class MarkdownPrintTests: XCTestCase {
         printInfo.jobDisposition = .save
         printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = output
         let operation = copy.printOperation(printInfo: printInfo)
-        operation.showsPrintPanel = false
-        operation.showsProgressPanel = false
-        XCTAssertTrue(operation.run())
+        let didPrint: Bool = await withCheckedContinuation { continuation in
+            PanePrinter.run(operation, in: copy.hostWindow, showingPanel: false) {
+                continuation.resume(returning: $0)
+            }
+        }
+        XCTAssertTrue(didPrint)
         copy.close()
         XCTAssertEqual(MarkdownPrintCopy.openCount, openBefore)
 
