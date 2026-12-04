@@ -6,7 +6,8 @@ import Foundation
 extension TerminalController {
     /// `debug.print.state`: `{canPrint, target, openPrintCopies}` for the focused pane of the main
     /// window. The first two are the answer the File menu's "Print…" item uses (R3); the last
-    /// counts Markdown print copies not yet released (A9).
+    /// counts Markdown print copies not yet released (A9). `menuItemEnabled` is the File menu's
+    /// real item, as drawn (review F120).
     nonisolated func v2DebugPrintState(id: Any?) -> String {
         v2VmCall(id: id, timeoutSeconds: 10) {
             await MainActor.run { () -> [String: Any] in
@@ -19,6 +20,7 @@ extension TerminalController {
                     "canPrint": resolved != nil,
                     "target": resolved.map { String(describing: $0.target) } ?? NSNull(),
                     "openPrintCopies": MarkdownPrintCopy.openCount,
+                    "menuItemEnabled": Self.printMenuItem().map { $0.isEnabled as Any } ?? NSNull(),
                 ]
             }
         }
@@ -43,6 +45,20 @@ extension TerminalController {
             }
             return ["printed": printed]
         }
+    }
+
+    /// The File menu's "Print…" item, found by its title.
+    @MainActor
+    private static func printMenuItem() -> NSMenuItem? {
+        let title = String(localized: "menu.file.print", defaultValue: "Print…")
+        func search(_ menu: NSMenu?) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.title == title { return item }
+                if let found = search(item.submenu) { return found }
+            }
+            return nil
+        }
+        return search(NSApp.mainMenu)
     }
 
     /// The window the File menu would act on, or the first main window when nothing is key

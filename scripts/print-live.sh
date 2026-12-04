@@ -47,6 +47,21 @@ can_print() {
   cli rpc debug.print.state "{}" 2>&1 | tee -a "$ROOT/probe.log" | python3 -I -c 'import json, sys; print(str(json.load(sys.stdin).get("canPrint")).lower())' 2>/dev/null
 }
 
+# The real File menu item's state: "true", "false", or empty when the item is missing.
+menu_enabled() {
+  cli rpc debug.print.state "{}" 2>&1 | tee -a "$ROOT/probe.log" | python3 -I -c 'import json, sys; v = json.load(sys.stdin).get("menuItemEnabled"); print("" if v is None else str(v).lower())' 2>/dev/null
+}
+
+# wait_for_menu <true|false> <seconds>: waits for the menu item to reach a state.
+wait_for_menu() {
+  local want="$1" i=0
+  while [ "$i" -lt $(($2 * 4)) ]; do
+    [ "$(menu_enabled)" = "$want" ] && return 0
+    sleep 0.25; i=$((i + 1))
+  done
+  [ "$(menu_enabled)" = "$want" ]
+}
+
 make_pdf() {
   # A three-page PDF from plain text, through the CUPS filter that ships with macOS.
   local text="$ROOT/pages.txt" i
@@ -83,16 +98,29 @@ else
   fail "no printout at $out; the socket said: $(printf '%s' "$resp" | head -c 300)"
 fi
 
-check R3 "File > Print… follows the focused pane"
+check R3 "File > Print… follows the focused pane, in the real menu item (review F120)"
 state="$(can_print)"
-if [ "$state" = true ]; then pass "enabled with a PDF preview focused"; else fail "with a PDF preview focused: '${state:-missing}'"; fi
+if [ "$state" = true ]; then pass "can print with a PDF preview focused"; else fail "with a PDF preview focused: '${state:-missing}'"; fi
+if wait_for_menu true 5; then pass "the menu item is enabled"; else fail "the menu item is not enabled with a PDF focused"; fi
 if cli new-surface --type terminal --focus true >/dev/null 2>&1; then
-  sleep 2
+  if wait_for_menu false 5; then pass "the menu item greys out when a terminal takes focus"; else fail "the menu item stayed enabled with a terminal focused"; fi
   state="$(can_print)"
-  if [ "$state" = false ]; then pass "greyed out with a terminal focused"; else fail "with a terminal focused: '${state:-missing}'"; fi
+  if [ "$state" = false ]; then pass "cannot print with a terminal focused"; else fail "with a terminal focused: '${state:-missing}'"; fi
 else
   fail "could not open a terminal surface"
 fi
+loaded="$ROOT/pdfs/loaded-later.pdf"
+if make_pdf "$loaded" && cli open --focus true "$loaded" >/dev/null 2>&1; then
+  if wait_for_menu true 5; then pass "the menu item turns enabled once a newly opened PDF loads"; else fail "the menu item stayed greyed out after a PDF loaded"; fi
+else
+  fail "could not open $loaded"
+fi
+
+check R10 "a PDF whose file is deleted can no longer print (review F121)"
+rm -f "$loaded"
+if wait_for_menu false 10; then pass "the menu item greys out once the file is gone"; else fail "the menu item stayed enabled after the file was deleted"; fi
+state="$(can_print)"
+if [ "$state" = false ]; then pass "cannot print a deleted file"; else fail "a deleted file can still print: '${state:-missing}'"; fi
 
 check T4 "a Solarized Dark Markdown viewer prints, and its print copy is released (R5, R7, A9)"
 md="$ROOT/print-check.md"

@@ -70,15 +70,100 @@ final class PanePrintRouterTests: XCTestCase {
         XCTAssertEqual(printed.pageCount, 3)
     }
 
-    private func makeDocument(pageCount: Int, size: CGSize) throws -> PDFDocument {
+    /// R9 (review F121): page 2, rotated in the preview, prints rotated. The source pages carry
+    /// one wide bar; on the printed page 2 that bar stands upright.
+    func testARotatedPagePrintsRotated() throws {
+        let document = try makeDocument(pageCount: 3, size: CGSize(width: 300, height: 500))
+        document.page(at: 1)?.rotation = 90
+        let printed = try printToFile(document)
+        XCTAssertEqual(printed.pageCount, 3)
+        let upright = try darkBox(of: XCTUnwrap(printed.page(at: 0)))
+        let rotated = try darkBox(of: XCTUnwrap(printed.page(at: 1)))
+        XCTAssertGreaterThan(upright.width, upright.height, "page 1's bar should lie flat")
+        XCTAssertGreaterThan(rotated.height, rotated.width, "page 2's bar should stand upright")
+    }
+
+    /// Review F122: a PDF that forbids printing is refused, as Preview refuses it.
+    func testAPDFThatForbidsPrintingIsRefused() throws {
+        let document = try makeDocument(pageCount: 1, size: CGSize(width: 300, height: 500), allowsPrinting: false)
+        XCTAssertFalse(document.allowsPrinting)
+        XCTAssertNil(PanePrinter.pdfOperation(for: document, printInfo: NSPrintInfo()))
+    }
+
+    /// A5: a 500-page PDF prints every page.
+    func testALongPDFPrintsEveryPage() throws {
+        let printed = try printToFile(makeDocument(pageCount: 500, size: CGSize(width: 300, height: 500)))
+        XCTAssertEqual(printed.pageCount, 500)
+    }
+
+    /// A3: while a Markdown printout is being prepared for a window, a second request for that
+    /// window is not started.
+    func testOnlyOnePrintoutIsPreparedPerWindow() {
+        let window = NSWindow()
+        let other = NSWindow()
+        XCTAssertTrue(PanePrinter.beginPreparing(window))
+        XCTAssertFalse(PanePrinter.beginPreparing(window))
+        XCTAssertTrue(PanePrinter.beginPreparing(other))
+        PanePrinter.endPreparing(window)
+        PanePrinter.endPreparing(other)
+        XCTAssertTrue(PanePrinter.beginPreparing(window))
+        PanePrinter.endPreparing(window)
+    }
+
+    /// A7: a window that is not a main window, such as Settings, has nothing to print.
+    func testAWindowThatIsNotAMainWindowCannotPrint() throws {
+        let app = try XCTUnwrap(AppDelegate.shared)
+        XCTAssertNil(app.focusedPanePrintTarget(in: NSWindow()))
+        XCTAssertNil(app.focusedPanePrintTarget(in: nil))
+    }
+
+    private func printToFile(_ document: PDFDocument) throws -> PDFDocument {
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cmux-print-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: output) }
+        let printInfo = NSPrintInfo()
+        printInfo.jobDisposition = .save
+        printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = output
+        let operation = try XCTUnwrap(PanePrinter.pdfOperation(for: document, printInfo: printInfo))
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        XCTAssertTrue(operation.run())
+        let data = try Data(contentsOf: output)
+        return try XCTUnwrap(PDFDocument(data: data))
+    }
+
+    /// The bounding box of the page's dark pixels, in bitmap pixels.
+    private func darkBox(of page: PDFPage) throws -> CGRect {
+        let size = page.bounds(for: .mediaBox).size
+        let image = page.thumbnail(of: size, for: .mediaBox)
+        let cgImage = try XCTUnwrap(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let pixels = NSBitmapImageRep(cgImage: cgImage)
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        for y in 0..<pixels.pixelsHigh {
+            for x in 0..<pixels.pixelsWide {
+                guard let color = pixels.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB),
+                      color.brightnessComponent < 0.5 else { continue }
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(maxX, 0, "no dark pixels on the page")
+        return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+    }
+
+    private func makeDocument(pageCount: Int, size: CGSize, allowsPrinting: Bool = true) throws -> PDFDocument {
         let data = NSMutableData()
         var box = CGRect(origin: .zero, size: size)
         let consumer = try XCTUnwrap(CGDataConsumer(data: data as CFMutableData))
-        let context = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &box, nil))
+        var info: [CFString: Any] = [:]
+        if !allowsPrinting {
+            info[kCGPDFContextOwnerPassword] = "owner"
+            info[kCGPDFContextAllowsPrinting] = false
+        }
+        let context = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &box, info as CFDictionary))
         for index in 0..<pageCount {
             context.beginPDFPage(nil)
             context.setFillColor(NSColor.black.cgColor)
-            context.fill(CGRect(x: 20, y: 20 + CGFloat(index) * 30, width: 100, height: 20))
+            context.fill(CGRect(x: 20, y: 20 + CGFloat(index % 10) * 30, width: 100, height: 20))
             context.endPDFPage()
         }
         context.closePDF()
