@@ -20,7 +20,7 @@ extension TerminalController {
                     "canPrint": resolved != nil,
                     "target": resolved.map { String(describing: $0.target) } ?? NSNull(),
                     "openPrintCopies": MarkdownPrintCopy.openCount,
-                    "menuItemEnabled": Self.printMenuItem().map { $0.isEnabled as Any } ?? NSNull(),
+                    "menuItemEnabled": Self.printMenuItemEnabled() as Any? ?? NSNull(),
                 ]
             }
         }
@@ -45,6 +45,15 @@ extension TerminalController {
             }
             return ["printed": printed]
         }
+    }
+
+    /// Whether the File menu's "Print…" item is enabled as the menu would draw it now. The
+    /// menu validates its items when it opens, so this asks it to do that first.
+    @MainActor
+    private static func printMenuItemEnabled() -> Bool? {
+        guard let item = printMenuItem() else { return nil }
+        item.menu?.update()
+        return item.isEnabled
     }
 
     /// The File menu's "Print…" item, found by its title.
