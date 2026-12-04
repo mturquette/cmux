@@ -2739,7 +2739,8 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         static let minimumSidebarWidth = FilePreviewPDFSizing.minimumSidebarWidth
         static let maximumSidebarWidth = FilePreviewPDFSizing.maximumSidebarWidth
         static let floatingChromeHeight: CGFloat = 40
-        static let floatingControlsWidth: CGFloat = 394
+        /// Fits the zoom and rotate groups plus Refresh, Share and Open (review F125).
+        static let floatingControlsWidth: CGFloat = 444
         static let floatingChromeCornerRadius: CGFloat = 20
     }
 
@@ -2861,9 +2862,10 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         registerFocusEndpoint()
     }
 
-    /// The loaded PDF, unless it is locked; the Print command prints it (BACKLOG 20, R10).
+    /// The loaded PDF, unless it is locked or forbids printing; the Print command prints it
+    /// (BACKLOG 20, R10, review F122).
     var printableDocument: PDFDocument? {
-        guard let document = pdfView.document, !document.isLocked else { return nil }
+        guard let document = pdfView.document, !document.isLocked, document.allowsPrinting else { return nil }
         return document
     }
 
@@ -2918,6 +2920,7 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         let generation = loadGeneration
         updateChromeRootViews()
         pdfView.document = nil
+        NotificationCenter.default.post(name: PanePrintAvailability.contentDidChange, object: panel)
         thumbnailView.setDocument(nil)
         outlineRoot = nil
         titleLabel.stringValue = url.lastPathComponent
@@ -2965,6 +2968,7 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
 
         pageRotationState.apply(to: document)
         pdfView.document = document
+        NotificationCenter.default.post(name: PanePrintAvailability.contentDidChange, object: panel)
         thumbnailView.setDocument(document)
         outlineRoot = document?.outlineRoot
         titleLabel.stringValue = url.lastPathComponent

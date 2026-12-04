@@ -23,8 +23,9 @@ extension ContentView {
     /// Runs the shared Print command for this window once the palette has closed.
     func registerPrintCommandPaletteHandler(_ registry: inout CommandPaletteHandlerRegistry) {
         registry.register(commandId: Self.commandPalettePrintCommandID) {
-            // Defer so the palette dismisses before the print sheet attaches to the window.
-            DispatchQueue.main.async {
+            // Run on the next main-actor turn, so the palette dismisses before the print sheet
+            // attaches to the window.
+            Task { @MainActor in
                 guard let appDelegate = AppDelegate.shared,
                       appDelegate.printFocusedPane(in: appDelegate.mainWindow(for: windowId))
                 else {

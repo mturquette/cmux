@@ -39,7 +39,8 @@ enum PanePrintRouter {
         if let preview = panel as? FilePreviewPanel {
             return .filePreview(
                 mode: preview.previewMode,
-                isFileUnavailable: preview.isFileUnavailable,
+                // The file watcher can lag a deletion, so the file is checked too (R10, review F121).
+                isFileUnavailable: preview.isFileUnavailable || !FileManager.default.fileExists(atPath: preview.filePath),
                 printablePDF: preview.nativeViewSessions.pdf.printableDocument != nil
             )
         }
@@ -54,7 +55,8 @@ enum PanePrinter {
     /// (R9). Pages print with the rotation the preview gave them, since the preview rotates
     /// the loaded document's pages.
     static func pdfOperation(for document: PDFDocument, printInfo: NSPrintInfo) -> NSPrintOperation? {
-        guard document.pageCount > 0, !document.isLocked else { return nil }
+        // A PDF that forbids printing is refused, as Preview refuses it (review F122).
+        guard document.pageCount > 0, !document.isLocked, document.allowsPrinting else { return nil }
         if let first = document.page(at: 0) {
             var size = first.bounds(for: .mediaBox).size
             if first.rotation % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
@@ -62,5 +64,34 @@ enum PanePrinter {
         }
         // No auto-rotation: each page prints the way the preview shows it.
         return document.printOperation(for: printInfo, scalingMode: .pageScaleToFit, autoRotate: false)
+    }
+}
+
+/// Tells SwiftUI that the focused pane's ability to print may have changed, so the File menu's
+/// "Print…" item is redrawn enabled or greyed out (R3, review F120). The menu reads
+/// ``AppDelegate/canPrintFocusedPane(in:)``, which SwiftUI does not observe by itself.
+@MainActor
+final class PanePrintAvailability: ObservableObject {
+    static let shared = PanePrintAvailability()
+
+    /// Posted when a pane's printable content changes, such as a PDF finishing loading.
+    static let contentDidChange = Notification.Name("cmux.panePrintContentDidChange")
+
+    /// Bumped on every event that can change the answer; the menu reads it to subscribe.
+    @Published private(set) var revision = 0
+    private var observers: [NSObjectProtocol] = []
+
+    private init() {
+        let names: [Notification.Name] = [
+            NSWindow.didBecomeKeyNotification,
+            .tabManagerFocusHistoryRevisionDidChange,
+            .ghosttyDidFocusSurface,
+            Self.contentDidChange,
+        ]
+        for name in names {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.revision &+= 1 }
+            })
+        }
     }
 }

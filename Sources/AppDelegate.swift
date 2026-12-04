@@ -15899,11 +15899,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return true
         }
 
-        // Print (BACKLOG 20): consumed only when the focused pane can print, so a terminal
-        // still receives the key press (R3).
-        if matchConfiguredShortcut(event: event, action: .printFocusedPane),
-           printFocusedPane(in: event.window ?? NSApp.keyWindow) {
-            return true
+        // Print (BACKLOG 20). When the focused pane cannot print, the key press goes to the
+        // focused view (R3). It is handed over here rather than left to fall through, because
+        // the File menu item carries the same key and a not-yet-redrawn enabled item would
+        // take it (review F120).
+        if matchConfiguredShortcut(event: event, action: .printFocusedPane) {
+            let window = event.window ?? NSApp.keyWindow
+            if printFocusedPane(in: window) { return true }
+            if let window, contextForMainWindow(window) != nil, let responder = window.firstResponder {
+                responder.keyDown(with: event)
+                return true
+            }
         }
 
         if matchConfiguredShortcut(event: event, action: .sendFeedback) {
