@@ -504,7 +504,9 @@ extension RemoteTmuxControlConnection {
             }
             return
         }
-        guard let request = RemoteTmuxPaneRequest(optionValue: value),
+        // A value set for a window, a session or globally is reported in every pane; only the
+        // pane the request names takes it (review F108).
+        guard let request = RemoteTmuxPaneRequest(optionValue: value), request.pane == "%\(paneId)",
               lastPaneRequestID[paneId] != request.id
         else { return }
         lastPaneRequestID[paneId] = request.id

@@ -639,8 +639,11 @@ final class RemoteTmuxControlConnection {
     static let droppableStatusLinePrefixes = [statusLeftSubscriptionPrefix, statusRightSubscriptionPrefix, statusStyleSubscriptionPrefix]
         .map { "%subscription-changed \($0)" }
     /// Every message the stream parser may drop when one is longer than its line limit
-    /// (review F107). RED STUB: only the status line's reports so far.
+    /// (review F107): the status line's reports, and the per-pane `@cmux_request` and `@cmux_agent`
+    /// values, which any process in a pane can set. Losing one of them leaves the mirror
+    /// consistent; failing the stream would reconnect straight into the same value.
     static let droppableOverlongLinePrefixes = droppableStatusLinePrefixes
+        + [paneRequestSubscriptionPrefix, agentSubscriptionPrefix].map { "%subscription-changed \($0)" }
 
     /// The status lines tmux reported for each window, parsed off the main thread (review F85).
     lazy var statusLines = RemoteTmuxStatusLineStore { [weak self] windowId in

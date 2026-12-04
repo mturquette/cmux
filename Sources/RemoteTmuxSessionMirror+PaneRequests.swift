@@ -25,6 +25,11 @@ extension RemoteTmuxSessionMirror {
         )
         let reply = router.handle(paneId: paneId, request: request)
         connection.record("pane-request %\(paneId) id=\(request.id) ok=\(reply.ok)")
+        if reply.ok, case .thisMac = host {
+            // The viewer tab was opened outside any socket call: republish the socket read
+            // snapshot, or `surface.list` keeps listing the tabs from before (review F111).
+            TerminalController.shared.externalTopologyDidChange()
+        }
         for command in RemoteTmuxControlConnection.paneReplyCommands(paneId: paneId, reply: reply) {
             connection.send(command)
         }
