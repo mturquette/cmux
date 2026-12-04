@@ -58,11 +58,16 @@ extension TerminalController {
     }
 
     /// Whether the File menu's "Print…" item is enabled as the menu would draw it now. The
-    /// menu validates its items when it opens, so this asks it to do that first.
+    /// menu rebuilds and validates its items when it opens, so this does that first.
     @MainActor
     private static func printMenuItemEnabled() -> Bool? {
         guard let item = printMenuItem() else { return nil }
-        item.menu?.update()
+        if let menu = item.menu {
+            // What opening the menu does: its delegate (SwiftUI) rebuilds the items, then AppKit
+            // validates them.
+            menu.delegate?.menuNeedsUpdate?(menu)
+            menu.update()
+        }
         return item.isEnabled
     }
 
@@ -83,7 +88,12 @@ extension TerminalController {
             return nil
         }
         guard let item = search(NSApp.mainMenu) else { return nil }
-        item.menu?.update()
+        if let menu = item.menu {
+            // What opening the menu does: its delegate (SwiftUI) rebuilds the items, then AppKit
+            // validates them.
+            menu.delegate?.menuNeedsUpdate?(menu)
+            menu.update()
+        }
         return item.isEnabled
     }
 
