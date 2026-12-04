@@ -220,9 +220,16 @@ enum FileExternalOpenMenuStyle {
     case header
     case chrome
 
-    /// The symbol the button draws.
+    /// The symbol the button draws. The header keeps the one other previews show; the PDF
+    /// toolbar puts the button beside Share, which draws that symbol, so there it draws
+    /// "open in an app" instead (review F117).
     var symbolName: String {
-        "square.and.arrow.up"
+        switch self {
+        case .header:
+            return "square.and.arrow.up"
+        case .chrome:
+            return "arrow.up.forward.app"
+        }
     }
 
     var buttonSize: CGSize {
