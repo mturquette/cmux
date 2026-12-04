@@ -46,6 +46,29 @@ public struct RemoteTmuxPaneRequestRouter {
 
     /// Carries out `request` from `paneId` and returns the reply for the command.
     public func handle(paneId: Int, request: RemoteTmuxPaneRequest) -> RemoteTmuxPaneReply {
-        RemoteTmuxPaneReply(id: request.id, ok: false, message: "") // RED STUB (BACKLOG 9a).
+        func reply(_ ok: Bool, _ message: String) -> RemoteTmuxPaneReply {
+            RemoteTmuxPaneReply(id: request.id, ok: ok, message: message)
+        }
+        switch request.verb {
+        case .markdownOpen:
+            switch host {
+            case .thisMac:
+                guard let tab = tabForPane(paneId) else {
+                    return reply(false, "cmux does not show this pane (%\(paneId)).")
+                }
+                if let error = openLocal(request.path, tab, request.focus, request.fontSize) {
+                    return reply(false, error)
+                }
+                return reply(true, "Opened \(request.path)")
+            case let .remote(name):
+                guard let surface = surfaceForPane(paneId) else {
+                    return reply(false, "cmux does not show this pane (%\(paneId)).")
+                }
+                guard openRemote(request.path, surface) else {
+                    return reply(false, "cmux cannot fetch files from this pane.")
+                }
+                return reply(true, "Fetching \(name):\(request.path); cmux shows it when it arrives.")
+            }
+        }
     }
 }

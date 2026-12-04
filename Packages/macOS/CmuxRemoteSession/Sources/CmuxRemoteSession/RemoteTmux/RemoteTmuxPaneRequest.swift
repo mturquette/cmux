@@ -40,7 +40,38 @@ public struct RemoteTmuxPaneRequest: Equatable, Sendable {
 
     /// Reads a pane option value; `nil` when it is not a valid request.
     public init?(optionValue: String) {
-        return nil // RED STUB: nothing is read yet (BACKLOG 9a).
+        guard !optionValue.isEmpty, optionValue.utf8.count <= Self.maximumBytes,
+              let object = try? JSONSerialization.jsonObject(with: Data(optionValue.utf8)) as? [String: Any],
+              let id = object["id"] as? String, Self.isValidID(id),
+              let verbName = object["verb"] as? String, let verb = Verb(rawValue: verbName),
+              let path = object["path"] as? String, Self.isValidPath(path)
+        else { return nil }
+        var focus = false
+        if let value = object["focus"] {
+            guard let flag = value as? Bool else { return nil }
+            focus = flag
+        }
+        var fontSize: Double?
+        if let value = object["font_size"] {
+            // JSONSerialization gives numbers as NSNumber; a Bool is also an NSNumber, so it is
+            // excluded explicitly.
+            guard let number = value as? NSNumber, !(value is Bool) else { return nil }
+            fontSize = number.doubleValue
+        }
+        self.init(id: id, verb: verb, path: path, focus: focus, fontSize: fontSize)
+    }
+
+    /// 1 to 64 characters from `A-Z a-z 0-9 - _`, so the id is safe in a tmux channel name.
+    static func isValidID(_ id: String) -> Bool {
+        (1...64).contains(id.count) && id.unicodeScalars.allSatisfy { scalar in
+            ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar)
+                || scalar == "-" || scalar == "_"
+        }
+    }
+
+    /// An absolute path with no NUL and no line break.
+    static func isValidPath(_ path: String) -> Bool {
+        path.hasPrefix("/") && !path.unicodeScalars.contains { $0 == "\0" || $0 == "\n" || $0 == "\r" }
     }
 }
 
@@ -62,7 +93,12 @@ public struct RemoteTmuxPaneReply: Equatable, Sendable {
 
     /// The reply as the one-line JSON object the command reads: `{"id":…,"ok":…,"message":…}`.
     public var optionValue: String {
-        "" // RED STUB: nothing is written yet (BACKLOG 9a).
+        let object: [String: Any] = ["id": id, "ok": ok, "message": message]
+        // JSONSerialization escapes line breaks inside strings, so the value is one line.
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8)
+        else { return #"{"id":"","ok":false,"message":""}"# }
+        return text
     }
 
     /// The `tmux wait-for` channel the command waits on for request `id`.

@@ -294,6 +294,9 @@ final class RemoteTmuxSessionMirror: RemoteTmuxControlPaneMutationOwner {
             onStatusLineChanged: { [weak self] _ in
                 // Any window's report may be the selected one; the workspace picks.
                 self?.workspace?.refreshTmuxStatusLine()
+            },
+            onPaneRequest: { [weak self] paneId, request in
+                self?.handlePaneRequest(paneId: paneId, request: request)
             }
         ))
         rebuild()

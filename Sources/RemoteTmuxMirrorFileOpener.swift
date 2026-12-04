@@ -132,6 +132,24 @@ final class RemoteTmuxMirrorFileOpener {
         return true
     }
 
+    /// Starts opening `path`, an absolute path on the mirror's host, for a command run in the
+    /// pane `surfaceID` (`cmux markdown open`, BACKLOG 9a). The command asked for this file
+    /// explicitly, so the click-routing settings do not apply; every other rule (Q-L1 to Q-L5)
+    /// does.
+    ///
+    /// - Returns: false when the pane is not an ssh or et mirror pane.
+    @discardableResult
+    func openRequested(workspace: Workspace, surfaceID: UUID, path: String) -> Bool {
+        guard let source = sourceLookup(workspace, surfaceID) else { return false }
+        tasks[surfaceID]?.task.cancel()
+        if let refusal = source.refusal {
+            report(refusal, surfaceID)
+            return true
+        }
+        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false)
+        return true
+    }
+
     /// Waits for every fetch started so far to finish.
     func waitUntilIdle() async {
         while let entry = tasks.values.first {
