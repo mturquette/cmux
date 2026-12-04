@@ -21,7 +21,9 @@ struct FilePreviewPDFZoomChromeView: View {
     let share: (NSView, FilePreviewPDFShareActivation) -> Void
 
     /// The trailing buttons a toolbar shows for a PDF with or without a file on disk. The
-    /// control-group style always shows Refresh; the others show nothing without a file.
+    /// control-group style always shows Refresh; the others show nothing without a file. The
+    /// open button gives "Open in <app>", "Open With" and "Reveal in Finder", as the header of
+    /// other previews does; the PDF preview hides that header (BACKLOG 20).
     static func trailingButtons(
         variant: FilePreviewPDFChromeStyleVariant,
         fileURL: URL?
@@ -29,7 +31,7 @@ struct FilePreviewPDFZoomChromeView: View {
         guard fileURL != nil else {
             return variant == .systemControlGroup ? [.refresh] : []
         }
-        return [.refresh, .share]
+        return [.refresh, .share, .open]
     }
 
     var body: some View {
@@ -81,7 +83,9 @@ struct FilePreviewPDFZoomChromeView: View {
         case .share:
             shareButton
         case .open:
-            EmptyView()
+            if let fileURL {
+                FileExternalOpenMenu(fileURL: fileURL, style: .chrome)
+            }
         }
     }
 
