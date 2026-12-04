@@ -3,6 +3,9 @@ import SwiftUI
 
 /// AppKit-backed PDF share control that dispatches while handling mouse-down.
 struct FilePreviewPDFShareButton: NSViewRepresentable {
+    /// The symbol the button draws; the open button beside it must use another (review F117).
+    static let symbolName = "square.and.arrow.up"
+
     let label: String
     let action: (NSView, FilePreviewPDFShareActivation) -> Void
 
@@ -15,7 +18,7 @@ struct FilePreviewPDFShareButton: NSViewRepresentable {
         button.identifier = NSUserInterfaceItemIdentifier("FilePreviewPDFShareButton")
         button.title = ""
         button.image = NSImage(
-            systemSymbolName: "square.and.arrow.up",
+            systemSymbolName: Self.symbolName,
             accessibilityDescription: label
         )
         button.imagePosition = .imageOnly

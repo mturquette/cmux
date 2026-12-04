@@ -40,4 +40,11 @@ final class FilePreviewPDFChromeOpenButtonTests: XCTestCase {
             []
         )
     }
+
+    /// The open button sits beside Share in the PDF toolbar, so it draws a different symbol
+    /// (review F117). The header style keeps the symbol other previews use.
+    func testTheToolbarOpenButtonDrawsAnotherSymbolThanShare() {
+        XCTAssertNotEqual(FileExternalOpenMenuStyle.chrome.symbolName, FilePreviewPDFShareButton.symbolName)
+        XCTAssertEqual(FileExternalOpenMenuStyle.header.symbolName, "square.and.arrow.up")
+    }
 }
