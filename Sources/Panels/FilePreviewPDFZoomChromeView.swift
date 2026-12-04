@@ -2,6 +2,13 @@ import AppKit
 import SwiftUI
 
 struct FilePreviewPDFZoomChromeView: View {
+    /// The buttons after the zoom and rotate groups, in the order shown.
+    enum TrailingButton: Equatable {
+        case refresh
+        case share
+        case open
+    }
+
     let chromeStyleVariant: FilePreviewPDFChromeStyleVariant
     let fileURL: URL?
     let zoomOut: () -> Void
@@ -13,14 +20,26 @@ struct FilePreviewPDFZoomChromeView: View {
     let refresh: () -> Void
     let share: (NSView, FilePreviewPDFShareActivation) -> Void
 
+    /// The trailing buttons a toolbar shows for a PDF with or without a file on disk. The
+    /// control-group style always shows Refresh; the others show nothing without a file.
+    static func trailingButtons(
+        variant: FilePreviewPDFChromeStyleVariant,
+        fileURL: URL?
+    ) -> [TrailingButton] {
+        guard fileURL != nil else {
+            return variant == .systemControlGroup ? [.refresh] : []
+        }
+        return [.refresh, .share]
+    }
+
     var body: some View {
+        let trailing = Self.trailingButtons(variant: chromeStyleVariant, fileURL: fileURL)
         if chromeStyleVariant == .systemControlGroup {
             ControlGroup {
                 zoomButtons(includeDividers: false)
                 secondaryButtons(includeDividers: false)
-                refreshButton
-                if fileURL != nil {
-                    shareButton
+                ForEach(trailing, id: \.self) { button in
+                    trailingButton(button)
                 }
             } label: {
                 Label(
@@ -43,20 +62,26 @@ struct FilePreviewPDFZoomChromeView: View {
                 .frame(height: chromeStyleVariant == .liquidGlass ? 40 : 36)
                 .modifier(FilePreviewPDFChromeStyleModifier(variant: chromeStyleVariant))
 
-                if fileURL != nil {
+                ForEach(trailing, id: \.self) { button in
                     HStack(spacing: 0) {
-                        refreshButton
-                    }
-                    .frame(width: 40, height: 40)
-                    .modifier(FilePreviewPDFStandaloneChromeStyleModifier(variant: chromeStyleVariant))
-
-                    HStack(spacing: 0) {
-                        shareButton
+                        trailingButton(button)
                     }
                     .frame(width: 40, height: 40)
                     .modifier(FilePreviewPDFStandaloneChromeStyleModifier(variant: chromeStyleVariant))
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func trailingButton(_ button: TrailingButton) -> some View {
+        switch button {
+        case .refresh:
+            refreshButton
+        case .share:
+            shareButton
+        case .open:
+            EmptyView()
         }
     }
 
