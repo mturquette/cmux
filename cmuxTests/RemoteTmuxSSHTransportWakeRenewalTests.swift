@@ -122,6 +122,10 @@ import Testing
         "Host key verification failed.",
         "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nWARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!",
         "kex_exchange_identification: Connection closed by remote host\nConnection closed by UNKNOWN port 65535",
+        // BACKLOG 7 N3: login wording with network wording, in either order, needs the user.
+        "ssh: connect to host petit port 22: Operation timed out\nuser@petit: Permission denied (publickey).",
+        "user@petit: Permission denied (publickey).\nssh: connect to host petit port 22: Connection refused",
+        "Host key verification failed.\r\nssh: connect to host petit port 22: No route to host\r\n",
     ])
     func aFailureThatNeedsTheUserIsNotReportedAsUnreachable(stderr: String) async throws {
         let ssh = try makeFakeSSH(openSucceeds: false, openStderr: stderr)
