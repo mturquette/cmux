@@ -118,6 +118,9 @@ final class RemoteTmuxController {
 
     /// Discovers the tmux sessions on a host.
     func listSessions(host: RemoteTmuxHost) async throws -> [RemoteTmuxSession] {
+        // Read the user's ssh keepalive settings before any ssh for this host can open the shared
+        // connection, whose keepalives then last for its life (BACKLOG 6, review of T5).
+        let host = await host.withProbedKeepalive()
         try await transport(for: host).listSessions()
     }
 
@@ -138,6 +141,9 @@ final class RemoteTmuxController {
     /// returns `true` (the warmup's single-creator open succeeds), so only the
     /// genuinely-unready case is blocked.
     func ensureControlMasterReadyForBurst(host: RemoteTmuxHost) async throws {
+        // Read the user's ssh keepalive settings before any ssh for this host can open the shared
+        // connection, whose keepalives then last for its life (BACKLOG 6, review of T5).
+        let host = await host.withProbedKeepalive()
         let ready = try await transport(for: host).ensureMasterReady()
         // The warmup's SSH work runs in a shared unstructured task and isn't
         // cancellation-aware, so a caller cancelled meanwhile (e.g. a v2VmCall
