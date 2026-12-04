@@ -34,7 +34,8 @@ public enum ControlCommandExecutionPolicy: Sendable, Equatable {
             || method == "remote.tmux.test_perturb_divider"
             || method == "remote.tmux.root_frames"
             || method == "debug.markdown.style"
-            || method == "debug.tmux.status_line" {
+            || method == "debug.tmux.status_line"
+            || method == "debug.print.state" || method == "debug.print.to_pdf" {
             self = .socketWorker(mainThreadCallable: false)
             return
         }
