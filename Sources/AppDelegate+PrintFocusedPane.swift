@@ -94,8 +94,12 @@ extension PanePrinter {
 }
 
 extension PanePrinter {
-    /// Runs `operation` as a sheet on `window`, or without any panel when `showingPanel` is
+    /// Runs `operation` for `window`, as a sheet or without any panel when `showingPanel` is
     /// false, and reports whether it printed.
+    ///
+    /// It always goes through `runModal(for:)`, which keeps the main run loop turning. A
+    /// web view's printout needs the main thread while it lays out pages, so the blocking
+    /// `run()` can hang there.
     static func run(
         _ operation: NSPrintOperation,
         in window: NSWindow,
@@ -104,10 +108,6 @@ extension PanePrinter {
     ) {
         operation.showsPrintPanel = showingPanel
         operation.showsProgressPanel = showingPanel
-        guard showingPanel else {
-            completion(operation.run())
-            return
-        }
         let delegate = PanePrintSheetDelegate(completion: completion)
         operation.runModal(
             for: window,
