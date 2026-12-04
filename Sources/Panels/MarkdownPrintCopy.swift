@@ -48,6 +48,9 @@ final class MarkdownPrintCopy {
         let frame = NSRect(x: 0, y: 0, width: max(pageWidth, 200), height: 800)
         window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        // Kept out of the Window menu, Mission Control and window cycling (review F127).
+        window.isExcludedFromWindowsMenu = true
+        window.collectionBehavior = [.transient, .ignoresCycle]
         window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
         webView = MarkdownWebRenderer.makeWebView(coordinator: coordinator)
         webView.frame = frame

@@ -56,9 +56,17 @@ extension AppDelegate {
         }
         switch resolved.target {
         case .browser:
-            return false
+            // WebKit's own print, so the page's print stylesheet decides the layout (Q-X1 a).
+            guard let browser = resolved.panel as? BrowserPanel else { return false }
+            let webView = browser.webView
+            let operation = webView.printOperation(with: printInfo)
+            // WebKit prints a blank page unless the operation's view has the web view's size.
+            operation.view?.frame = webView.bounds
+            PanePrinter.run(operation, in: resolved.window, showingPanel: url == nil, completion: completion)
         case .pdfPreview:
+            // The menu trusts the file watcher; the file is checked here, once (review F128).
             guard let preview = resolved.panel as? FilePreviewPanel,
+                  FileManager.default.fileExists(atPath: preview.filePath),
                   let document = preview.nativeViewSessions.pdf.printableDocument,
                   let operation = PanePrinter.pdfOperation(for: document, printInfo: printInfo)
             else { return false }

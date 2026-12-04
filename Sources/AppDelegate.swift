@@ -15907,7 +15907,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let window = event.window ?? NSApp.keyWindow
             if printFocusedPane(in: window) { return true }
             if let window, contextForMainWindow(window) != nil, let responder = window.firstResponder {
-                responder.keyDown(with: event)
+                // The pane's own key equivalents come first (a Ghostty keybinding, a web page's
+                // shortcut), then the ordinary key press, as AppKit itself would (review F130).
+                if window.contentView?.performKeyEquivalent(with: event) != true {
+                    responder.keyDown(with: event)
+                }
                 return true
             }
         }
