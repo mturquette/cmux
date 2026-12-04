@@ -5,8 +5,11 @@ import Foundation
 /// set on, so cmux knows which pane asked without trusting the shell's environment.
 ///
 /// The value is one JSON object, at most ``maximumBytes`` long:
-/// `{"id":"<1-64 of A-Z a-z 0-9 -_>","verb":"markdown.open","path":"/absolute/path",
-/// "focus":false,"font_size":14}`. `focus` and `font_size` are optional. Anything else, a
+/// `{"id":"<1-64 of A-Z a-z 0-9 -_>","pane":"%7","verb":"markdown.open","path":"/absolute/path",
+/// "focus":false,"font_size":14}`. `pane` is the tmux pane the command runs in (`$TMUX_PANE`);
+/// tmux reports a window-, session- or global-level value in every pane, so cmux takes a
+/// request only in the pane it names (review F108). `focus` and `font_size` are optional. A
+/// missing or malformed `pane`, a
 /// relative path, or a path with a NUL or a line break is not a request.
 public struct RemoteTmuxPaneRequest: Equatable, Sendable {
     /// What the request asks for.
@@ -24,16 +27,19 @@ public struct RemoteTmuxPaneRequest: Equatable, Sendable {
     public let verb: Verb
     /// An absolute path on the host of the tmux server.
     public let path: String
+    /// The pane the command runs in, as tmux names it (`%7`).
+    public let pane: String
     /// Whether the new tab takes focus.
     public let focus: Bool
     /// The viewer's font size, if the command gave one.
     public let fontSize: Double?
 
     /// A request with the given fields, used as is.
-    public init(id: String, verb: Verb, path: String, focus: Bool = false, fontSize: Double? = nil) {
+    public init(id: String, verb: Verb, path: String, pane: String = "", focus: Bool = false, fontSize: Double? = nil) {
         self.id = id
         self.verb = verb
         self.path = path
+        self.pane = pane
         self.focus = focus
         self.fontSize = fontSize
     }
@@ -58,7 +64,8 @@ public struct RemoteTmuxPaneRequest: Equatable, Sendable {
             guard let number = value as? NSNumber, !(value is Bool) else { return nil }
             fontSize = number.doubleValue
         }
-        self.init(id: id, verb: verb, path: path, focus: focus, fontSize: fontSize)
+        let pane = object["pane"] as? String ?? "" // RED STUB: not checked yet (review F108).
+        self.init(id: id, verb: verb, path: path, pane: pane, focus: focus, fontSize: fontSize)
     }
 
     /// 1 to 64 characters from `A-Z a-z 0-9 - _`, so the id is safe in a tmux channel name.

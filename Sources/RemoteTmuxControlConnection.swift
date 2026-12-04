@@ -225,7 +225,7 @@ final class RemoteTmuxControlConnection {
     /// failed reconnect attempt is classified, so the decision sees the complete
     /// error rather than racing the async stderr delivery.
     private var stderrTask: Task<Void, Never>?
-    private var parser = RemoteTmuxControlStreamParser(droppableOverlongLinePrefixes: RemoteTmuxControlConnection.droppableStatusLinePrefixes)
+    private var parser = RemoteTmuxControlStreamParser(droppableOverlongLinePrefixes: RemoteTmuxControlConnection.droppableOverlongLinePrefixes)
     private var ingestTask: Task<Void, Never>?
     /// Bumped on every spawn. Readable across the type's extensions so a completion that
     /// outlived its process — a liveness probe answered after a respawn, say — can tell that its
@@ -638,6 +638,9 @@ final class RemoteTmuxControlConnection {
     /// stream stays up instead of reconnecting into the same value again (review F97, F105).
     static let droppableStatusLinePrefixes = [statusLeftSubscriptionPrefix, statusRightSubscriptionPrefix, statusStyleSubscriptionPrefix]
         .map { "%subscription-changed \($0)" }
+    /// Every message the stream parser may drop when one is longer than its line limit
+    /// (review F107). RED STUB: only the status line's reports so far.
+    static let droppableOverlongLinePrefixes = droppableStatusLinePrefixes
 
     /// The status lines tmux reported for each window, parsed off the main thread (review F85).
     lazy var statusLines = RemoteTmuxStatusLineStore { [weak self] windowId in
@@ -739,7 +742,7 @@ final class RemoteTmuxControlConnection {
         #if DEBUG
         cmuxDebugLog("remote.stream.reset pendingCommands=\(pendingCommands.count) mode=\(mode)")
         #endif
-        parser = RemoteTmuxControlStreamParser(droppableOverlongLinePrefixes: Self.droppableStatusLinePrefixes)
+        parser = RemoteTmuxControlStreamParser(droppableOverlongLinePrefixes: Self.droppableOverlongLinePrefixes)
         pendingCommands.removeAll()
         pendingCommandQueues.removeAll()
         resetWindowListRequestCoalescing()

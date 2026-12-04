@@ -43,6 +43,7 @@ final class RemoteTmuxMirrorFileOpener {
     private let present: @MainActor (Workspace, UUID, String) -> Presentation
     private let report: @MainActor (Error, UUID) -> Void
     private let requiresSelectedWorkspace: Bool
+    private let isWorkspaceSelected: @MainActor (Workspace) -> Bool
 
     private var tasks: [UUID: (id: UUID, task: Task<Void, Never>)] = [:]
     private var homes: [String: String] = [:]
@@ -59,6 +60,7 @@ final class RemoteTmuxMirrorFileOpener {
     ///   - report: Shows a failure; ``postNotification`` in the app.
     ///   - requiresSelectedWorkspace: Whether a fetch that ends after the person
     ///     left the workspace opens nothing, as `cmux ssh` clicks behave.
+    ///   - isWorkspaceSelected: Whether the person is in the workspace now.
     init(
         fetcher: any RemoteTmuxMirrorFileFetching,
         cacheDirectory: URL,
@@ -75,7 +77,11 @@ final class RemoteTmuxMirrorFileOpener {
         },
         present: @escaping @MainActor (Workspace, UUID, String) -> Presentation = RemoteTmuxMirrorFileOpener.presentInCmux,
         report: @escaping @MainActor (Error, UUID) -> Void,
-        requiresSelectedWorkspace: Bool = true
+        requiresSelectedWorkspace: Bool = true,
+        isWorkspaceSelected: @escaping @MainActor (Workspace) -> Bool = { workspace in
+            guard let selected = workspace.owningTabManager?.selectedTabId else { return true }
+            return selected == workspace.id
+        }
     ) {
         self.fetcher = fetcher
         self.cacheDirectory = cacheDirectory
@@ -89,6 +95,7 @@ final class RemoteTmuxMirrorFileOpener {
         self.present = present
         self.report = report
         self.requiresSelectedWorkspace = requiresSelectedWorkspace
+        self.isWorkspaceSelected = isWorkspaceSelected
     }
 
     /// The opener the app uses: ssh over the mirror's connection, the `cmux ssh`
@@ -295,8 +302,7 @@ final class RemoteTmuxMirrorFileOpener {
               let current = sourceLookup(workspace, surfaceID),
               current.connectionHash == source.connectionHash,
               current.connectionState == .connected else { return false }
-        if requiresSelectedWorkspace, !isRefresh,
-           let selected = workspace.owningTabManager?.selectedTabId, selected != workspace.id {
+        if requiresSelectedWorkspace, !isRefresh, !isWorkspaceSelected(workspace) {
             return false
         }
         return true
