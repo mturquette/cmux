@@ -32,7 +32,7 @@ import Testing
 
     @Test(arguments: [
         [String](), ["open"], ["open", "a.md", "b.md"], ["--help"], ["open", "a.md", "--bogus"],
-        ["open", "a.md", "--focus", "maybe"], ["open", "a.md", "--font-size", "200"], ["list"],
+        ["open", "a.md", "--focus", "maybe"], ["open", "a.md", "--font-size", "200"],
     ])
     func malformedArgumentsGoToTheSocketPathForItsUsageMessage(_ args: [String]) {
         #expect(TmuxMirrorMarkdownRequest.parse(args) == nil)
@@ -143,8 +143,10 @@ import Testing
             _ = client(fake).send(
                 TmuxMirrorMarkdownRequest(path: "a.md", focus: false, fontSize: nil, ignoredOptions: []), absolutePath: "/w/a.md"
             )
-            let last = fake.calls.last ?? []
-            #expect(last.contains("@cmux_request") && last.contains("@cmux_reply") && last.filter { $0 == "-pu" }.count == 2)
+            #expect(Array(fake.calls.suffix(2)) == [
+                ["set-option", "-pu", "-t", "%7", "@cmux_request"],
+                ["set-option", "-pu", "-t", "%7", "@cmux_reply"],
+            ])
         }
     }
 

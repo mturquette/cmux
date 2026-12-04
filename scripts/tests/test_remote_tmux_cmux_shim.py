@@ -23,8 +23,12 @@ HELPER = ROOT / "Resources/bin/cmux-tmux-agent.py"
 FAKE_TMUX = """#!/usr/bin/env python3
 import json, os, sys, time
 args = sys.argv[1:]
+if args[:1] == ["-S"]:
+    args = args[2:]
 with open(os.environ['TMUX_LOG'], 'a') as f: f.write(json.dumps(args) + '\\n')
-if 'show-environment' in args:
+if '-pu' in args:
+    sys.exit(1)  # tmux refuses to unset an option that is not set
+elif 'show-environment' in args:
     if os.environ.get('TMUX_NO_MARKER'):
         sys.stderr.write('unknown variable\\n'); sys.exit(1)
     print('CMUX_REMOTE_TMUX_MIRROR=1')
@@ -126,11 +130,12 @@ class RemoteTmuxCmuxShimTests(unittest.TestCase):
         self.assertIn("No such file: x.md", result.stderr)
 
     def test_both_options_are_cleared_after_the_reply(self):
-        self._run("markdown", "open", "x.md")
-        last = self._calls()[-1]
-        self.assertIn("@cmux_request", last)
-        self.assertIn("@cmux_reply", last)
-        self.assertEqual(last.count("-pu"), 2)
+        result = self._run("markdown", "open", "x.md")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self._calls()[-2:], [
+            ["set-option", "-pu", "-t", "%7", "@cmux_request"],
+            ["set-option", "-pu", "-t", "%7", "@cmux_reply"],
+        ])
 
     def test_no_answer_fails_within_the_limit_and_clears(self):
         start = time.monotonic()
@@ -138,7 +143,7 @@ class RemoteTmuxCmuxShimTests(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 15)
         self.assertEqual(result.returncode, 1)
         self.assertIn("No cmux app is mirroring this pane", result.stderr)
-        self.assertEqual(self._calls()[-1].count("-pu"), 2)
+        self.assertEqual([c[-1] for c in self._calls()[-2:]], ["@cmux_request", "@cmux_reply"])
 
     def test_hostile_path_travels_as_data(self):
         name = "$(touch pwned); `touch pwned2` \"q\".md"

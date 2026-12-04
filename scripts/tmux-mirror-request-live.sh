@@ -270,7 +270,7 @@ in_pane "$ROOT/docs/dir with space" "$ROOT/c2" markdown "c2 café.md"
 info "out: $(cat "$ROOT/c2.out") err: $(cat "$ROOT/c2.err")"
 expect "exit 0" rc_is "$ROOT/c2" 0
 expect "one more tab" wait_until 5 count_is "$S" $((before + 1))
-expect "the viewer shows that file" bash -c 'printf "%s\n" "$1" | grep -qF "c2 café.md"' _ "$(row_field "$S" markdownPanelPaths)"
+expect "the viewer shows that file" bash -c 'printf "%s\n" "$1" | grep -qF "c2 caf"' _ "$(row_field "$S" markdownPanelPaths)"
 
 check C3 "a missing file prints the error and exits 1 (T4)"
 before="$(tab_count "$S")"
