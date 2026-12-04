@@ -32,6 +32,7 @@ public enum ShortcutAction: String, CaseIterable, Sendable, Hashable, SettingCod
     case saveLayoutTemplate
     case openFolder
     case reopenPreviousSession
+    case printFocusedPane
     case goToWorkspace
     case commandPalette
     case agentInbox

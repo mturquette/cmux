@@ -23,6 +23,9 @@ final class PanelOwnedNativeViewSession<View: NSView> {
         // AppKit teardown is performed explicitly by close() on the main actor.
     }
 
+    /// The view this session owns now, if any.
+    var currentView: View? { ownedView }
+
     func view(configure: @MainActor (View) -> Void) -> View {
         let view = ownedView ?? makeView()
         let viewId = ObjectIdentifier(view)

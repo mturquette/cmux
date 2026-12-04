@@ -2602,6 +2602,7 @@ enum CmuxEmbeddedConfigSchema {
               "saveLayoutTemplate",
               "openFolder",
               "reopenPreviousSession",
+              "printFocusedPane",
               "goToWorkspace",
               "commandPalette",
               "agentInbox",

@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 
 @MainActor
 final class FilePreviewPDFSession {
@@ -48,6 +49,11 @@ final class FilePreviewPDFSession {
                 drawsBackground: drawsBackground
             )
         }
+    }
+
+    /// The PDF on screen, when it is loaded and unlocked (BACKLOG 20, R10).
+    var printableDocument: PDFDocument? {
+        viewSession.currentView?.printableDocument
     }
 
     func close() {

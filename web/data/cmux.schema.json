@@ -2592,6 +2592,7 @@
               "saveLayoutTemplate",
               "openFolder",
               "reopenPreviousSession",
+              "printFocusedPane",
               "goToWorkspace",
               "commandPalette",
               "agentInbox",

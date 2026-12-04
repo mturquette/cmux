@@ -7587,6 +7587,10 @@ struct ContentView: View {
                 CommandPaletteContextKeys.panelBrowserOmnibarVisible,
                 (panelContext.panel as? BrowserPanel)?.isOmnibarVisible ?? true
             )
+            snapshot.setBool(
+                Self.commandPalettePanelCanPrintKey,
+                PanePrintRouter.target(for: PanePrintRouter.subject(for: panelContext.panel)) != nil
+            )
             snapshot.setBool(CommandPaletteContextKeys.panelIsTerminal, panelIsTerminal)
             if panelIsTerminal { Self.setCommandPaletteAgentMessagesContext(panelId: panelId, in: &snapshot) }
             snapshot.setBool(CommandPaletteContextKeys.panelHasPane, workspace.paneId(forPanelId: panelId) != nil)
@@ -7735,6 +7739,7 @@ struct ContentView: View {
             )
         )
         contributions.append(contentsOf: Self.commandPaletteNewAgentChatContributions())
+        contributions.append(Self.commandPalettePrintContribution())
         contributions.append(
             contentsOf: Self.commandPaletteAgentLauncherContributions(
                 availableProviders: commandPaletteAgentLauncherAvailability ?? []
@@ -9063,6 +9068,7 @@ struct ContentView: View {
             }
         }
         registerAgentChatCommandPaletteHandler(&registry)
+        registerPrintCommandPaletteHandler(&registry)
         registerAgentLauncherCommandPaletteHandlers(&registry)
         registry.register(commandId: "palette.openFolder") {
             // Defer so the command palette dismisses before the modal sheet appears.

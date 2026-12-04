@@ -32,6 +32,7 @@ extension ShortcutAction {
             return String(localized: "shortcut.saveLayoutTemplate.label", defaultValue: "Save Layout as Template…")
         case .openFolder: return "Open Folder"
         case .reopenPreviousSession: return "Restore Previous App Launch"
+        case .printFocusedPane: return String(localized: "shortcut.printFocusedPane.label", defaultValue: "Print…")
         case .goToWorkspace: return "Go to Workspace…"
         case .commandPalette: return String(localized: "menu.file.commandPalette", defaultValue: "Command Palette…")
         case .agentInbox: return String(localized: "shortcut.agentInbox.label", defaultValue: "Show Agent Inbox")
