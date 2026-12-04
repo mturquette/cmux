@@ -22,6 +22,8 @@ extension TerminalController {
                     "openPrintCopies": MarkdownPrintCopy.openCount,
                     "menuItemEnabled": Self.printMenuItemEnabled() as Any? ?? NSNull(),
                     "printItemCount": Self.printMenuItems().count,
+                    "appIsActive": NSApp.isActive,
+                    "paletteItemEnabled": Self.menuItemEnabled(titled: String(localized: "menu.file.commandPalette", defaultValue: "Command Palette…")) as Any? ?? NSNull(),
                 ]
             }
             // Diagnosis only: the same item after the menu was asked to redraw, to tell a missed
@@ -68,6 +70,21 @@ extension TerminalController {
     @MainActor
     private static func printMenuItem() -> NSMenuItem? {
         printMenuItems().first
+    }
+
+    /// Whether the first main-menu item with `title` is enabled after the menu validates it.
+    @MainActor
+    private static func menuItemEnabled(titled title: String) -> Bool? {
+        func search(_ menu: NSMenu?) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.title == title { return item }
+                if let found = search(item.submenu) { return found }
+            }
+            return nil
+        }
+        guard let item = search(NSApp.mainMenu) else { return nil }
+        item.menu?.update()
+        return item.isEnabled
     }
 
     /// Every main-menu item titled "Print…"; there should be exactly one.
