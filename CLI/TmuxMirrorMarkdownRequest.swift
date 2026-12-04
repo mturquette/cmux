@@ -22,7 +22,42 @@ struct TmuxMirrorMarkdownRequest: Equatable {
     /// an explicit `--workspace` or `--window` (R6), a help flag, or arguments that path rejects
     /// with its own usage message.
     static func parse(_ args: [String]) -> TmuxMirrorMarkdownRequest? {
-        nil // Placeholder until step 3 is implemented.
+        var focus = false
+        var fontSize: Double?
+        var ignored: [String] = []
+        var positional: [String] = []
+        var index = 0
+        while index < args.count {
+            let arg = args[index]
+            switch arg {
+            case "--workspace", "--window":
+                return nil
+            case "--surface", "--direction":
+                guard index + 1 < args.count else { return nil }
+                ignored.append(arg)
+                index += 2
+                continue
+            case "--focus":
+                guard index + 1 < args.count, let value = parseBool(args[index + 1]) else { return nil }
+                focus = value
+                index += 2
+                continue
+            case "--font-size":
+                guard index + 1 < args.count else { return nil }
+                let raw = args[index + 1].trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let size = Double(raw), size >= 8, size <= 96 else { return nil }
+                fontSize = (size * 100).rounded() / 100
+                index += 2
+                continue
+            default:
+                if arg.hasPrefix("-") { return nil }
+                positional.append(arg)
+                index += 1
+            }
+        }
+        if positional.first?.lowercased() == "open" { positional.removeFirst() }
+        guard positional.count == 1, let path = positional.first, !path.isEmpty else { return nil }
+        return TmuxMirrorMarkdownRequest(path: path, focus: focus, fontSize: fontSize, ignoredOptions: ignored)
     }
 
     private static func parseBool(_ raw: String) -> Bool? {
@@ -43,7 +78,17 @@ struct TmuxMirrorPane: Equatable {
     let paneID: String
 
     init?(environment: [String: String]) {
-        nil // Placeholder until step 3 is implemented.
+        guard let tmux = environment["TMUX"], let pane = environment["TMUX_PANE"],
+              pane.count >= 2, pane.hasPrefix("%"), pane.dropFirst().allSatisfy({ ("0"..."9").contains($0) })
+        else { return nil }
+        // The socket path itself may contain commas; the last two fields are the pid and session.
+        var fields = tmux.split(separator: ",", omittingEmptySubsequences: false)
+        guard fields.count >= 3 else { return nil }
+        fields.removeLast(2)
+        let socket = fields.joined(separator: ",")
+        guard socket.hasPrefix("/") else { return nil }
+        socketPath = socket
+        paneID = pane
     }
 }
 
@@ -78,21 +123,53 @@ struct TmuxMirrorPaneRequestClient {
 
     /// Whether a cmux mirror attached to this pane's session (the marker in its environment).
     func isMirrored() -> Bool {
-        false // Placeholder until step 3 is implemented.
+        let result = tmux(["show-environment", "-t", pane.paneID, Self.mirrorMarker])
+        return result.status == 0
+            && result.output.trimmingCharacters(in: .whitespacesAndNewlines) == "\(Self.mirrorMarker)=1"
     }
 
     /// Leaves the request, waits for the reply, and clears both options whatever happens (R8).
     func send(_ request: TmuxMirrorMarkdownRequest, absolutePath: String) -> Outcome {
-        .noAnswer // Placeholder until step 3 is implemented.
+        let id = makeID()
+        guard let value = Self.requestValue(
+            id: id, pane: pane.paneID, path: absolutePath, focus: request.focus, fontSize: request.fontSize
+        ) else { return .tooLong }
+        defer {
+            _ = tmux([
+                "set-option", "-pu", "-t", pane.paneID, "@cmux_request", ";",
+                "set-option", "-pu", "-t", pane.paneID, "@cmux_reply",
+            ])
+        }
+        // A reply left by an earlier command must not be read as this one's.
+        _ = tmux(["set-option", "-pu", "-t", pane.paneID, "@cmux_reply"])
+        guard tmux(["set-option", "-p", "-t", pane.paneID, "@cmux_request", value]).status == 0 else {
+            return .noAnswer
+        }
+        guard waitFor("cmux-req-\(id)", Self.replyTimeout) else { return .noAnswer }
+        let reply = tmux(["show-options", "-pqv", "-t", pane.paneID, "@cmux_reply"])
+        guard reply.status == 0, let parsed = Self.parseReply(reply.output, id: id) else { return .noAnswer }
+        return .answered(ok: parsed.ok, message: parsed.message)
     }
 
     /// The request as the one-line JSON value the app reads, or nil when it is over 4 KB.
     static func requestValue(id: String, pane: String, path: String, focus: Bool, fontSize: Double?) -> String? {
-        nil // Placeholder until step 3 is implemented.
+        var object: [String: Any] = ["id": id, "pane": pane, "verb": "markdown.open", "path": path, "focus": focus]
+        if let fontSize { object["font_size"] = fontSize }
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]),
+              data.count <= maximumRequestBytes,
+              let text = String(data: data, encoding: .utf8)
+        else { return nil }
+        return text
     }
 
     /// The reply's `ok` and `message` when it answers request `id`.
     static func parseReply(_ value: String, id: String) -> (ok: Bool, message: String)? {
-        nil // Placeholder until step 3 is implemented.
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let object = try? JSONSerialization.jsonObject(with: Data(trimmed.utf8)) as? [String: Any],
+              object["id"] as? String == id,
+              let ok = object["ok"] as? Bool,
+              let message = object["message"] as? String
+        else { return nil }
+        return (ok, message)
     }
 }
