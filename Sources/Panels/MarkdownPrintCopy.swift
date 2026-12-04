@@ -26,6 +26,8 @@ final class MarkdownPrintCopy {
     private let coordinator = MarkdownWebRenderer.Coordinator()
     private let window: NSWindow
     let webView: MarkdownWebView
+    /// The off-screen window the copy renders in; a printout without a panel runs for it.
+    var hostWindow: NSWindow { window }
     private var renderedContinuation: CheckedContinuation<Void, Never>?
     private var hasRendered = false
     private var isClosed = false
