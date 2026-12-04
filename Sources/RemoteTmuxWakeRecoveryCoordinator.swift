@@ -109,6 +109,9 @@ final class RemoteTmuxWakeRecoveryCoordinator {
             // Before every attempt, retries included: the user may have locked the Mac while the
             // host was unreachable, and a renewal must never ask for Touch ID on the lock screen.
             await environment.waitForScreenUnlock()
+            // Every held mirror may have closed during the wait; then no renewal runs and no
+            // Touch ID prompt appears for nothing (BACKLOG 7 N1).
+            guard held.contains(where: { $0.wakeStreamPhase == .heldForWake }) else { return }
             switch await environment.renewSharedConnection(for: group.host) {
             case .renewed:
                 for stream in held {

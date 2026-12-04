@@ -196,6 +196,9 @@ final class RemoteTmuxController {
         createIfMissing: Bool = false
     ) async throws -> [String]? {
         try refuseARouteTheLiveConnectionDoesNotUse(host)
+        // Read the user's ssh keepalive settings before the preflight opens the shared
+        // connection, whose keepalives then last for its life (BACKLOG 6).
+        let host = await host.withProbedKeepalive()
         if let sshArgv = try await preflightControlAttach(
             host: host,
             sessionName: sessionName,
