@@ -2288,6 +2288,8 @@
 		A5001427 /* FilePreviewPDFSizing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5001426 /* FilePreviewPDFSizing.swift */; };
 		A5001434A5001434A5001434 /* FilePreviewPDFThumbnailCollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5001433A5001433A5001433 /* FilePreviewPDFThumbnailCollectionView.swift */; };
 		A5001436A5001436A5001436 /* FilePreviewPDFThumbnailSidebarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5001435A5001435A5001435 /* FilePreviewPDFThumbnailSidebarTests.swift */; };
+		C5E07E8C61D07D8213C21AEC /* FilePreviewPDFToolbarFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C850174EE252785F0915915 /* FilePreviewPDFToolbarFit.swift */; };
+		863955153E81F54ECF7A612A /* FilePreviewPDFToolbarFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C40B14192A53F60F0A66CB1 /* FilePreviewPDFToolbarFitTests.swift */; };
 		C0DE86520000000000000005 /* FilePreviewPDFView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE86520000000000000006 /* FilePreviewPDFView.swift */; };
 		C0DE86520000000000000109 /* FilePreviewPDFViewportAnchor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE8652000000000000010A /* FilePreviewPDFViewportAnchor.swift */; };
 		A5001429 /* FilePreviewPDFViewportSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5001428 /* FilePreviewPDFViewportSnapshot.swift */; };
@@ -7094,6 +7096,8 @@
 		A5001426 /* FilePreviewPDFSizing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/FilePreviewPDFSizing.swift; sourceTree = "<group>"; };
 		A5001433A5001433A5001433 /* FilePreviewPDFThumbnailCollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/FilePreviewPDFThumbnailCollectionView.swift; sourceTree = "<group>"; };
 		A5001435A5001435A5001435 /* FilePreviewPDFThumbnailSidebarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilePreviewPDFThumbnailSidebarTests.swift; sourceTree = "<group>"; };
+		8C850174EE252785F0915915 /* FilePreviewPDFToolbarFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/FilePreviewPDFToolbarFit.swift; sourceTree = "<group>"; };
+		4C40B14192A53F60F0A66CB1 /* FilePreviewPDFToolbarFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilePreviewPDFToolbarFitTests.swift"; sourceTree = "<group>"; };
 		C0DE86520000000000000006 /* FilePreviewPDFView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/FilePreviewPDFView.swift; sourceTree = "<group>"; };
 		C0DE8652000000000000010A /* FilePreviewPDFViewportAnchor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/FilePreviewPDFViewportAnchor.swift; sourceTree = "<group>"; };
 		A5001428 /* FilePreviewPDFViewportSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels/FilePreviewPDFViewportSnapshot.swift; sourceTree = "<group>"; };
@@ -12950,6 +12954,7 @@
 				B6702F959F5FB2983E869A0C /* PanePrintRouter.swift */,
 				8148316C4E5C4BC9CDB30FEE /* TerminalController+PrintTestSupport.swift */,
 				405D50C0391F56FBE52C85FA /* MarkdownPrintCopy.swift */,
+				8C850174EE252785F0915915 /* FilePreviewPDFToolbarFit.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -14640,6 +14645,7 @@
 				529F5CFB0B96CFEF65120885 /* FilePreviewPDFChromeOpenButtonTests.swift */,
 				5DBC70E9B2282AC37DA223C5 /* PanePrintRouterTests.swift */,
 				299C2398CAD5249126FD31BE /* MarkdownPrintTests.swift */,
+				4C40B14192A53F60F0A66CB1 /* FilePreviewPDFToolbarFitTests.swift */,
 			);
 			path = cmuxTests;
 			sourceTree = "<group>";
@@ -16613,6 +16619,7 @@
 				3F300FFCEA25412D838FAA1D /* FilePreviewPDFSharingPresenter.swift in Sources */,
 				A5001427 /* FilePreviewPDFSizing.swift in Sources */,
 				A5001434A5001434A5001434 /* FilePreviewPDFThumbnailCollectionView.swift in Sources */,
+				C5E07E8C61D07D8213C21AEC /* FilePreviewPDFToolbarFit.swift in Sources */,
 				C0DE86520000000000000005 /* FilePreviewPDFView.swift in Sources */,
 				C0DE86520000000000000109 /* FilePreviewPDFViewportAnchor.swift in Sources */,
 				A5001429 /* FilePreviewPDFViewportSnapshot.swift in Sources */,
@@ -19407,6 +19414,7 @@
 				10200F1E000000000000000D /* FilePreviewObserverReloadTests.swift in Sources */,
 				72F0639283292E7CAE7E84C7 /* FilePreviewPDFChromeOpenButtonTests.swift in Sources */,
 				A5001436A5001436A5001436 /* FilePreviewPDFThumbnailSidebarTests.swift in Sources */,
+				863955153E81F54ECF7A612A /* FilePreviewPDFToolbarFitTests.swift in Sources */,
 				54A648813F0479A91632DE1C /* FilePreviewQuickLookRetirementTests.swift in Sources */,
 				C0DE86520000000000000012 /* FilePreviewReloadCompletionTests.swift in Sources */,
 				C0DE86520000000000000001 /* FilePreviewReloadTests.swift in Sources */,

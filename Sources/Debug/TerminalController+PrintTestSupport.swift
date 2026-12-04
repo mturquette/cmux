@@ -57,6 +57,27 @@ extension TerminalController {
         }
     }
 
+    /// `debug.pdf.toolbar {sidebar?}`: the focused PDF preview's toolbar as laid out now
+    /// (BACKLOG 34): `{found, contentWidth, fit, sidebarButtonMaxX, toolbarMinX, toolbarMaxX}`.
+    /// `sidebar` shows or hides the thumbnail sidebar first.
+    nonisolated func v2DebugPDFToolbar(id: Any?, params: [String: Any]) -> String {
+        let sidebar = params["sidebar"] as? Bool
+        return v2VmCall(id: id, timeoutSeconds: 10) {
+            await MainActor.run { () -> [String: Any] in
+                guard let app = AppDelegate.shared,
+                      let resolved = app.focusedPanePrintTarget(in: Self.debugPrintWindow(app)),
+                      let preview = resolved.panel as? FilePreviewPanel,
+                      let view = preview.nativeViewSessions.pdf.debugContainerView
+                else { return ["found": false] }
+                if let sidebar { view.debugSetSidebarVisible(sidebar) }
+                view.layoutSubtreeIfNeeded()
+                var state = view.debugToolbarState()
+                state["found"] = true
+                return state
+            }
+        }
+    }
+
     /// Whether the File menu's "Print…" item is enabled as the menu would draw it now. The
     /// menu rebuilds and validates its items when it opens, so this does that first.
     @MainActor

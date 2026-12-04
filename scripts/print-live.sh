@@ -169,6 +169,45 @@ else
   fail "could not open a browser pane on $page"
 fi
 
+check T8 "the PDF toolbar fits a narrow pane; Refresh, Share and Open fold into a More menu (BACKLOG 34, review F131)"
+# toolbar_field <json> <field>
+toolbar_field() { printf '%s' "$1" | python3 -I -c 'import json, sys; d = json.load(sys.stdin); d = d.get("result", d); print(d.get(sys.argv[1], ""))' "$2" 2>/dev/null; }
+# toolbar_fits <json>: the toolbar starts after the sidebar button and ends inside the content.
+toolbar_fits() {
+  printf '%s' "$1" | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+ok = d.get("found") and d["toolbarMinX"] >= d["sidebarButtonMaxX"] and d["toolbarMaxX"] <= d["contentWidth"]
+sys.exit(0 if ok else 1)' 2>/dev/null
+}
+defaults write "$DOMAIN" filePreviewPDFChromeStyleVariant -string borderedCapsule
+narrow="$ROOT/pdfs/narrow.pdf"
+if make_pdf "$narrow" && cli open --focus true "$narrow" >/dev/null 2>&1; then
+  sleep 2
+  state="$(cli rpc debug.pdf.toolbar '{"sidebar":true}' 2>&1)"
+  info "full pane: $state"
+  if toolbar_fits "$state"; then pass "the toolbar fits the full pane (fit $(toolbar_field "$state" fit))"; else fail "the toolbar overflows the full pane: $state"; fi
+  # Split the PDF's pane until it is at most about 500 points wide with the sidebar open.
+  for i in 1 2 3 4; do
+    width="$(toolbar_field "$state" contentWidth)"
+    python3 -I -c 'import sys; sys.exit(0 if float(sys.argv[1] or 0) + 128 <= 560 else 1)' "$width" && break
+    cli new-split right --focus false >/dev/null 2>&1
+    sleep 1
+    state="$(cli rpc debug.pdf.toolbar '{"sidebar":true}' 2>&1)"
+  done
+  info "narrow pane: $state"
+  expect_fit="$(toolbar_field "$state" fit)"
+  if [ "$expect_fit" != full ] && [ -n "$expect_fit" ]; then pass "the narrow pane folds the toolbar (fit $expect_fit)"; else fail "the narrow pane keeps fit '$expect_fit'"; fi
+  if toolbar_fits "$state"; then pass "the toolbar fits the narrow pane with the sidebar open"; else fail "the toolbar overflows the narrow pane: $state"; fi
+  cli shot --out "$SHOTS/pdf-toolbar-narrow-sidebar.png" >/dev/null 2>&1 && pass "screenshot pdf-toolbar-narrow-sidebar.png" || fail "screenshot failed"
+  state="$(cli rpc debug.pdf.toolbar '{"sidebar":false}' 2>&1)"
+  info "narrow pane, no sidebar: $state"
+  if toolbar_fits "$state"; then pass "the toolbar fits the narrow pane without the sidebar"; else fail "the toolbar overflows without the sidebar: $state"; fi
+  cli shot --out "$SHOTS/pdf-toolbar-narrow.png" >/dev/null 2>&1 && pass "screenshot pdf-toolbar-narrow.png" || fail "screenshot failed"
+else
+  fail "could not open $narrow"
+fi
+
 if [ -s "$ROOT/probe.log" ]; then
   echo "debug.print.state answers:"; head -c 600 "$ROOT/probe.log"; echo
 fi

@@ -2163,6 +2163,7 @@ class TerminalController {
         case "debug.tmux.status_line": return v2DebugTmuxStatusLine(id: request.id)
         case "debug.print.state": return v2DebugPrintState(id: request.id)
         case "debug.print.to_pdf": return v2DebugPrintToPDF(id: request.id, params: request.params)
+        case "debug.pdf.toolbar": return v2DebugPDFToolbar(id: request.id, params: request.params)
 #endif
         case "sidebar.custom.validate":
             return v2Result(id: request.id, v2CustomSidebarValidate(params: request.params))

@@ -51,6 +51,11 @@ final class FilePreviewPDFSession {
         }
     }
 
+    #if DEBUG
+    /// The PDF view on screen, for the toolbar live check (BACKLOG 34).
+    var debugContainerView: FilePreviewPDFContainerView? { viewSession.currentView }
+    #endif
+
     /// The PDF on screen, when it is loaded and unlocked (BACKLOG 20, R10).
     var printableDocument: PDFDocument? {
         viewSession.currentView?.printableDocument

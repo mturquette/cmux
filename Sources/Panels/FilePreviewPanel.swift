@@ -2768,6 +2768,9 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
     private var sidebarMode: FilePreviewPDFSidebarMode = .thumbnails
     private var displayMode: FilePreviewPDFDisplayMode = .continuousScroll
     private var isSidebarVisible = true
+    /// How much of the toolbar fits in the pane (BACKLOG 34); set by ``layoutFloatingChrome()``.
+    private(set) var toolbarFit = FilePreviewPDFToolbarFit.full
+    private var zoomWidthConstraint: NSLayoutConstraint?
     private var chromeStyleVariant = FilePreviewPDFChromeStyleVariant.current()
     private var didSetInitialSidebarWidth = false
     private var lastSidebarWidth = Metrics.defaultSidebarWidth
@@ -2915,6 +2918,8 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
             pendingReloadScale = pdfView.scaleFactor
         }
         currentURL = url
+        // The trailing buttons depend on the file, so the toolbar fit is worked out again.
+        needsLayout = true
         currentRevision = revision
         loadGeneration &+= 1
         let generation = loadGeneration
@@ -3226,6 +3231,7 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         chromeHost.addSubview(titleStack)
 
         let zoomWidthConstraint = zoomChromeHost.widthAnchor.constraint(equalToConstant: Metrics.floatingControlsWidth)
+        self.zoomWidthConstraint = zoomWidthConstraint
         zoomWidthConstraint.priority = .defaultHigh
 
         NSLayoutConstraint.activate([
@@ -3257,8 +3263,74 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         if chromeHost.frame != contentFrame {
             chromeHost.frame = contentFrame
         }
+        applyToolbarFit(contentWidth: contentFrame.width)
         chromeHost.needsLayout = true
     }
+
+    /// The room the toolbar has: the content width less the sidebar button, the gaps, the
+    /// scroll bar, and a short title (BACKLOG 34).
+    static func toolbarAvailableWidth(contentWidth: CGFloat) -> CGFloat {
+        let sidebarButton: CGFloat = 10 + 68
+        let title: CGFloat = 12 + 60 + 12
+        let trailingInset = 10 + NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+        return contentWidth - sidebarButton - title - trailingInset
+    }
+
+    private func applyToolbarFit(contentWidth: CGFloat) {
+        let trailingCount = FilePreviewPDFZoomChromeView.trailingButtons(variant: chromeStyleVariant, fileURL: currentURL).count
+        let fit = FilePreviewPDFToolbarFit.fit(
+            availableWidth: Self.toolbarAvailableWidth(contentWidth: contentWidth),
+            trailingCount: trailingCount
+        )
+        let width = fit.width(trailingCount: trailingCount)
+        if zoomWidthConstraint?.constant != width { zoomWidthConstraint?.constant = width }
+        guard fit != toolbarFit else { return }
+        toolbarFit = fit
+        updateChromeRootViews()
+    }
+
+    /// Pops up the More menu below the toolbar's right end.
+    private func showToolbarMoreMenu() {
+        let menu = FilePreviewPDFToolbarMoreMenu.makeMenu(
+            fit: toolbarFit,
+            trailing: FilePreviewPDFZoomChromeView.trailingButtons(variant: chromeStyleVariant, fileURL: currentURL),
+            fileURL: currentURL,
+            actions: .init(
+                zoomToFit: { [weak self] in self?.zoomToFit() },
+                rotateLeft: { [weak self] in self?.rotateLeft() },
+                rotateRight: { [weak self] in self?.rotateRight() },
+                refresh: { [weak panel] in panel?.reloadFromDisk() },
+                share: { [weak self] in
+                    guard let self else { return }
+                    self.share(from: self.zoomChromeHost, activation: .nonPointer)
+                }
+            )
+        )
+        let anchor = NSPoint(x: zoomChromeHost.bounds.maxX - FilePreviewPDFToolbarFit.buttonWidth, y: zoomChromeHost.bounds.minY - 4)
+        menu.popUp(positioning: nil, at: anchor, in: zoomChromeHost)
+    }
+
+    #if DEBUG
+    /// What the toolbar looks like now, for the live check (BACKLOG 34): the content width,
+    /// the fit, and the frames of the sidebar button and the toolbar in the content.
+    func debugToolbarState() -> [String: Any] {
+        [
+            "contentWidth": chromeHost.bounds.width,
+            "fit": String(describing: toolbarFit),
+            "sidebarVisible": isSidebarVisible,
+            "sidebarButtonMaxX": sidebarChromeHost.frame.maxX,
+            "toolbarMinX": zoomChromeHost.frame.minX,
+            "toolbarMaxX": zoomChromeHost.frame.maxX,
+            "toolbarWidth": zoomChromeHost.frame.width,
+        ]
+    }
+
+    /// Shows or hides the thumbnail sidebar, for the live check.
+    func debugSetSidebarVisible(_ visible: Bool) {
+        if isSidebarVisible != visible { toggleSidebar() }
+        layoutSubtreeIfNeeded()
+    }
+    #endif
 
     private func updateChromeRootViews() {
         sidebarChromeHost.rootView = AnyView(FilePreviewPDFSidebarChromeView(
@@ -3285,7 +3357,9 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
             refresh: { [weak panel] in panel?.reloadFromDisk() },
             share: { [weak self] anchorView, activation in
                 self?.share(from: anchorView, activation: activation)
-            }
+            },
+            fit: toolbarFit,
+            showMoreMenu: { [weak self] in self?.showToolbarMoreMenu() }
         ))
     }
 
