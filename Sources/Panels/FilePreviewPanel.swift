@@ -2771,6 +2771,8 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
     /// How much of the toolbar fits in the pane (BACKLOG 34); set by ``layoutFloatingChrome()``.
     private(set) var toolbarFit = FilePreviewPDFToolbarFit.full
     private var zoomWidthConstraint: NSLayoutConstraint?
+    /// ``measuredToolbarWidth(_:)``'s cache.
+    private var measuredToolbarWidths: [String: CGFloat] = [:]
     private var chromeStyleVariant = FilePreviewPDFChromeStyleVariant.current()
     private var didSetInitialSidebarWidth = false
     private var lastSidebarWidth = Metrics.defaultSidebarWidth
@@ -3255,6 +3257,8 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
     private func applyFloatingChromeFonts() {
         titleLabel.font = GlobalFontMagnification.systemFont(ofSize: 14, weight: .semibold)
         pageLabel.font = GlobalFontMagnification.systemFont(ofSize: 11)
+        // The toolbar draws at the new size too.
+        measuredToolbarWidths.removeAll()
     }
 
     private func layoutFloatingChrome() {
@@ -3267,26 +3271,39 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         chromeHost.needsLayout = true
     }
 
-    /// The room the toolbar has: the content width less the sidebar button, the gaps, the
-    /// scroll bar, and a short title (BACKLOG 34).
+    /// The room the toolbar has: the content width less the sidebar button, the gaps beside
+    /// the title, and the scroll bar. The title gives way first and can shrink to nothing
+    /// (BACKLOG 34).
     static func toolbarAvailableWidth(contentWidth: CGFloat) -> CGFloat {
         let sidebarButton: CGFloat = 10 + 68
-        let title: CGFloat = 12 + 60 + 12
+        let titleGaps: CGFloat = 12 + 12
         let trailingInset = 10 + NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
-        return contentWidth - sidebarButton - title - trailingInset
+        return contentWidth - sidebarButton - titleGaps - trailingInset
     }
 
     private func applyToolbarFit(contentWidth: CGFloat) {
         let trailingCount = FilePreviewPDFZoomChromeView.trailingButtons(variant: chromeStyleVariant, fileURL: currentURL).count
         let fit = FilePreviewPDFToolbarFit.fit(
             availableWidth: Self.toolbarAvailableWidth(contentWidth: contentWidth),
-            trailingCount: trailingCount
+            trailingCount: trailingCount,
+            width: { [unowned self] in measuredToolbarWidth($0) }
         )
-        let width = fit.width(trailingCount: trailingCount)
+        let width = measuredToolbarWidth(fit)
         if zoomWidthConstraint?.constant != width { zoomWidthConstraint?.constant = width }
         guard fit != toolbarFit else { return }
         toolbarFit = fit
         updateChromeRootViews()
+    }
+
+    /// The width the toolbar row draws at `fit`, measured once per style, file state and font
+    /// size, so every style's own insets are counted.
+    private func measuredToolbarWidth(_ fit: FilePreviewPDFToolbarFit) -> CGFloat {
+        let key = "\(chromeStyleVariant)|\(currentURL != nil)|\(fit)"
+        if let width = measuredToolbarWidths[key] { return width }
+        let host = NSHostingView(rootView: makeZoomChromeView(fit: fit))
+        let width = ceil(host.fittingSize.width)
+        measuredToolbarWidths[key] = width
+        return width
     }
 
     /// Pops up the More menu below the toolbar's right end.
@@ -3347,7 +3364,11 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
             selectSinglePage: { [weak self] in self?.selectSinglePage() },
             selectTwoPages: { [weak self] in self?.selectTwoPages() }
         ))
-        zoomChromeHost.rootView = AnyView(FilePreviewPDFZoomChromeView(
+        zoomChromeHost.rootView = AnyView(makeZoomChromeView(fit: toolbarFit))
+    }
+
+    private func makeZoomChromeView(fit: FilePreviewPDFToolbarFit) -> FilePreviewPDFZoomChromeView {
+        FilePreviewPDFZoomChromeView(
             chromeStyleVariant: chromeStyleVariant,
             fileURL: currentURL,
             zoomOut: { [weak self] in self?.zoomOut() },
@@ -3360,9 +3381,9 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
             share: { [weak self] anchorView, activation in
                 self?.share(from: anchorView, activation: activation)
             },
-            fit: toolbarFit,
+            fit: fit,
             showMoreMenu: { [weak self] in self?.showToolbarMoreMenu() }
-        ))
+        )
     }
 
     @objc private func zoomOut() {

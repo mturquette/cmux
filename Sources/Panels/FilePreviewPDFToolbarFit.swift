@@ -36,10 +36,18 @@ enum FilePreviewPDFToolbarFit: Equatable, CaseIterable {
         }
     }
 
-    /// The widest fit no wider than `availableWidth`, or the narrowest when none is.
-    static func fit(availableWidth: CGFloat, trailingCount: Int) -> FilePreviewPDFToolbarFit {
+    /// The widest fit no wider than `availableWidth`, or the narrowest when none is. `width`
+    /// gives each fit's width; the pane passes the drawn row's measured width, and the
+    /// estimate above is the default.
+    static func fit(
+        availableWidth: CGFloat,
+        trailingCount: Int,
+        width: (FilePreviewPDFToolbarFit) -> CGFloat? = { _ in nil }
+    ) -> FilePreviewPDFToolbarFit {
         let candidates: [FilePreviewPDFToolbarFit] = trailingCount > 0 ? [.full, .trailingInMenu] : [.full]
-        return candidates.first { $0.width(trailingCount: trailingCount) <= availableWidth } ?? .actionsInMenu
+        return candidates.first {
+            (width($0) ?? $0.width(trailingCount: trailingCount)) <= availableWidth
+        } ?? .actionsInMenu
     }
 
     /// Whether the row shows the Zoom to Fit and rotate group.
@@ -116,7 +124,7 @@ enum FilePreviewPDFToolbarMoreMenu {
 
     private static func item(_ title: String, _ action: @escaping () -> Void) -> NSMenuItem {
         let target = FilePreviewPDFMenuActionTarget(action)
-        let item = NSMenuItem(title: title, action: #selector(FilePreviewPDFMenuActionTarget.perform(_:)), keyEquivalent: "")
+        let item = NSMenuItem(title: title, action: #selector(FilePreviewPDFMenuActionTarget.runAction(_:)), keyEquivalent: "")
         item.target = target
         // A menu item holds its target weakly; the represented object keeps it alive.
         item.representedObject = target
@@ -133,7 +141,7 @@ final class FilePreviewPDFMenuActionTarget: NSObject {
         self.action = action
     }
 
-    @objc func perform(_ sender: NSMenuItem) {
+    @objc func runAction(_ sender: NSMenuItem) {
         action()
     }
 }
