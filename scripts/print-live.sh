@@ -172,30 +172,35 @@ fi
 check T8 "the PDF toolbar fits a narrow pane; Refresh, Share and Open fold into a More menu (BACKLOG 34, review F131)"
 # toolbar_field <json> <field>
 toolbar_field() { printf '%s' "$1" | python3 -I -c 'import json, sys; d = json.load(sys.stdin); d = d.get("result", d); print(d.get(sys.argv[1], ""))' "$2" 2>/dev/null; }
-# toolbar_fits <json>: the toolbar starts after the sidebar button and ends inside the content.
+# toolbar_fits <json>: the toolbar starts after the sidebar button, ends inside the content, and
+# is at least as wide as its buttons need, so none is squeezed or cut off.
 toolbar_fits() {
   printf '%s' "$1" | python3 -I -c '
 import json, sys
 d = json.load(sys.stdin); d = d.get("result", d)
-ok = d.get("found") and d["toolbarMinX"] >= d["sidebarButtonMaxX"] and d["toolbarMaxX"] <= d["contentWidth"]
+ok = (d.get("found") and d["toolbarMinX"] >= d["sidebarButtonMaxX"] and d["toolbarMaxX"] <= d["contentWidth"]
+      and d["toolbarWidth"] + 0.5 >= d["fittingWidth"])
 sys.exit(0 if ok else 1)' 2>/dev/null
 }
 defaults write "$DOMAIN" filePreviewPDFChromeStyleVariant -string borderedCapsule
 narrow="$ROOT/pdfs/narrow.pdf"
+# A workspace of its own: earlier checks left the first one split into narrow panes.
+cli workspace create --name pdf-toolbar --focus true >/dev/null 2>&1
+sleep 1
 if make_pdf "$narrow" && cli open --focus true "$narrow" >/dev/null 2>&1; then
   sleep 2
+  # Give the PDF's pane a neighbour, then make it 500 points wide (the screenshot in BACKLOG 34).
+  cli new-split right --focus false >/dev/null 2>&1
+  sleep 1
+  cli rpc pane.resize '{"absolute_axis":"horizontal","target_pixels":800}' >/dev/null 2>&1
+  sleep 1
   state="$(cli rpc debug.pdf.toolbar '{"sidebar":true}' 2>&1)"
-  info "full pane: $state"
-  if toolbar_fits "$state"; then pass "the toolbar fits the full pane (fit $(toolbar_field "$state" fit))"; else fail "the toolbar overflows the full pane: $state"; fi
-  # Split the PDF's pane until it is at most about 500 points wide with the sidebar open.
-  for i in 1 2 3 4; do
-    width="$(toolbar_field "$state" contentWidth)"
-    python3 -I -c 'import sys; sys.exit(0 if float(sys.argv[1] or 0) + 128 <= 560 else 1)' "$width" && break
-    cli new-split right --focus false >/dev/null 2>&1
-    sleep 1
-    state="$(cli rpc debug.pdf.toolbar '{"sidebar":true}' 2>&1)"
-  done
-  info "narrow pane: $state"
+  info "wide pane: $state"
+  if toolbar_fits "$state"; then pass "the toolbar fits a wide pane (fit $(toolbar_field "$state" fit))"; else fail "the toolbar is squeezed in a wide pane: $state"; fi
+  resize="$(cli rpc pane.resize '{"absolute_axis":"horizontal","target_pixels":500}' 2>&1)"
+  sleep 1
+  state="$(cli rpc debug.pdf.toolbar '{"sidebar":true}' 2>&1)"
+  info "500-point pane (resize said: $(printf '%s' "$resize" | head -c 200)): $state"
   expect_fit="$(toolbar_field "$state" fit)"
   if [ "$expect_fit" != full ] && [ -n "$expect_fit" ]; then pass "the narrow pane folds the toolbar (fit $expect_fit)"; else fail "the narrow pane keeps fit '$expect_fit'"; fi
   if toolbar_fits "$state"; then pass "the toolbar fits the narrow pane with the sidebar open"; else fail "the toolbar overflows the narrow pane: $state"; fi
