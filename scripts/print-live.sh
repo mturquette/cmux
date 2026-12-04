@@ -43,7 +43,7 @@ cli() { CMUX_QUIET=1 CMUX_TAG="$TAG" "$REPO_ROOT/scripts/cmux-debug-cli.sh" "$@"
 
 # "true" or "false": whether the focused pane can print, as the File menu item sees it.
 can_print() {
-  cli rpc debug.print.state '{}' 2>/dev/null | python3 -I -c 'import json, sys; print(str(json.load(sys.stdin).get("canPrint")).lower())' 2>/dev/null
+  cli rpc debug.print.state "{}" 2>&1 | tee -a "$ROOT/probe.log" | python3 -I -c 'import json, sys; print(str(json.load(sys.stdin).get("canPrint")).lower())' 2>/dev/null
 }
 
 make_pdf() {
@@ -75,7 +75,12 @@ done
 
 check T6 "the focused PDF prints to a file"
 out="$ROOT/printed.pdf"
-if cli rpc debug.print.to_pdf "{\"path\":\"$out\"}" 2>/dev/null | grep -q "\"printed\" *: *true" && [ -s "$out" ]; then pass "printed $(wc -c < "$out" | tr -d " ") bytes"; else fail "no printout at $out"; fi
+resp="$(cli rpc debug.print.to_pdf "{\"path\":\"$out\"}" 2>&1)"
+if printf '%s' "$resp" | grep -q '"printed" *: *true' && [ -s "$out" ]; then
+  pass "printed $(wc -c < "$out" | tr -d ' ') bytes"
+else
+  fail "no printout at $out; the socket said: $(printf '%s' "$resp" | head -c 300)"
+fi
 
 check R3 "File > Print… follows the focused pane"
 state="$(can_print)"
@@ -88,6 +93,9 @@ else
   fail "could not open a terminal surface"
 fi
 
+if [ -s "$ROOT/probe.log" ]; then
+  echo "debug.print.state answers:"; head -c 600 "$ROOT/probe.log"; echo
+fi
 echo
 echo "passed: $PASSES  failed: $FAILURES"
 [ "$FAILURES" -eq 0 ]
