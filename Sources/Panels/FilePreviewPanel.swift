@@ -3322,6 +3322,8 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
             "toolbarMinX": zoomChromeHost.frame.minX,
             "toolbarMaxX": zoomChromeHost.frame.maxX,
             "toolbarWidth": zoomChromeHost.frame.width,
+            // What the row needs to draw every button it shows, uncompressed.
+            "fittingWidth": zoomChromeHost.fittingSize.width,
         ]
     }
 
