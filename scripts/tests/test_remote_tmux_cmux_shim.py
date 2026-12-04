@@ -33,7 +33,8 @@ elif 'show-environment' in args:
         sys.stderr.write('unknown variable\\n'); sys.exit(1)
     print('CMUX_REMOTE_TMUX_MIRROR=1')
 elif 'wait-for' in args:
-    if os.environ.get('TMUX_NO_ANSWER'):
+    waits = sum(1 for line in open(os.environ['TMUX_LOG']) if 'wait-for' in json.loads(line))
+    if os.environ.get('TMUX_NO_ANSWER') or waits < int(os.environ.get('TMUX_ANSWER_FROM', '1')):
         time.sleep(60)
 elif 'show-options' in args and '@cmux_reply' in args:
     last = None
@@ -111,9 +112,9 @@ class RemoteTmuxCmuxShimTests(unittest.TestCase):
         request = self._request()
         self.assertEqual(request["pane"], "%7")
         self.assertEqual(request["verb"], "markdown.open")
-        self.assertEqual(request["path"], str(self.work / "notes café.md"))
+        self.assertEqual(request["path"], os.path.join(os.path.realpath(self.work), "notes café.md"))
         self.assertIs(request["focus"], False)
-        self.assertEqual(result.stdout.strip(), "OK Opened " + str(self.work / "notes café.md"))
+        self.assertEqual(result.stdout.strip(), "OK Opened " + os.path.join(os.path.realpath(self.work), "notes café.md"))
         waits = [c for c in self._calls() if "wait-for" in c]
         self.assertEqual(waits[0][-1], "cmux-req-" + request["id"])
 
@@ -145,11 +146,22 @@ class RemoteTmuxCmuxShimTests(unittest.TestCase):
         self.assertIn("No cmux app is mirroring this pane", result.stderr)
         self.assertEqual([c[-1] for c in self._calls()[-2:]], ["@cmux_request", "@cmux_reply"])
 
+    def test_an_unseen_request_is_sent_again_with_a_new_id(self):
+        # The app ignores the first value in a pane it has just started watching, so a command
+        # run at once in a new pane goes unseen; the second attempt is answered.
+        start = time.monotonic()
+        result = self._run("markdown", "open", "x.md", extra_env={"TMUX_ANSWER_FROM": "2"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(time.monotonic() - start, 6)
+        sets = [json.loads(c[-1])["id"] for c in self._calls() if c[:2] == ["set-option", "-p"] and "@cmux_request" in c]
+        self.assertEqual(len(sets), 2)
+        self.assertNotEqual(sets[0], sets[1])
+
     def test_hostile_path_travels_as_data(self):
         name = "$(touch pwned); `touch pwned2` \"q\".md"
         result = self._run("markdown", "open", name)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self._request()["path"], str(self.work / name))
+        self.assertEqual(self._request()["path"], os.path.join(os.path.realpath(self.work), name))
         self.assertFalse((self.work / "pwned").exists())
         self.assertFalse((self.work / "pwned2").exists())
 
