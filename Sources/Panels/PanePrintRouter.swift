@@ -32,7 +32,9 @@ enum PanePrintRouter {
             return .pdfPreview
         case .markdown:
             return .markdown
-        case .filePreview, .browser, .other, nil:
+        case .browser:
+            return .browser
+        case .filePreview, .other, nil:
             return nil
         }
     }
@@ -46,8 +48,9 @@ enum PanePrintRouter {
         if let preview = panel as? FilePreviewPanel {
             return .filePreview(
                 mode: preview.previewMode,
-                // The file watcher can lag a deletion, so the file is checked too (R10, review F121).
-                isFileUnavailable: preview.isFileUnavailable || !FileManager.default.fileExists(atPath: preview.filePath),
+                // The menu reads this often, so it trusts the file watcher; printing itself checks
+                // that the file is still there (R10, review F121 and F128).
+                isFileUnavailable: preview.isFileUnavailable,
                 printablePDF: preview.nativeViewSessions.pdf.printableDocument != nil
             )
         }

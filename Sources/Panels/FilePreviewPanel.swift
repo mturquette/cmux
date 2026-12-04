@@ -3235,7 +3235,8 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
             sidebarChromeHost.heightAnchor.constraint(equalToConstant: Metrics.floatingChromeHeight),
 
             zoomChromeHost.topAnchor.constraint(equalTo: chromeHost.topAnchor, constant: 10),
-            zoomChromeHost.trailingAnchor.constraint(equalTo: chromeHost.trailingAnchor, constant: -10),
+            // Clear of the PDF's vertical scroll bar (review F126).
+            zoomChromeHost.trailingAnchor.constraint(equalTo: chromeHost.trailingAnchor, constant: -(10 + NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy))),
             zoomWidthConstraint,
             zoomChromeHost.heightAnchor.constraint(equalToConstant: Metrics.floatingChromeHeight),
 
