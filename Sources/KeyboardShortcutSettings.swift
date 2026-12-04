@@ -507,7 +507,7 @@ enum KeyboardShortcutSettings {
             case .reopenPreviousSession:
                 return StoredShortcut(key: "o", command: true, shift: true, option: false, control: false)
             case .printFocusedPane:
-                return .unbound
+                return StoredShortcut(key: "p", command: true, shift: false, option: true, control: false)
             case .goToWorkspace:
                 return StoredShortcut(key: "p", command: true, shift: false, option: false, control: false)
             case .commandPalette:
