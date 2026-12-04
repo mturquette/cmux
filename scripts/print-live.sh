@@ -85,7 +85,7 @@ fi
 check R3 "File > Print… follows the focused pane"
 state="$(can_print)"
 if [ "$state" = true ]; then pass "enabled with a PDF preview focused"; else fail "with a PDF preview focused: '${state:-missing}'"; fi
-if cli new-surface --type terminal >/dev/null 2>&1 || cli new-pane --type terminal >/dev/null 2>&1; then
+if cli new-surface --type terminal --focus true >/dev/null 2>&1; then
   sleep 2
   state="$(can_print)"
   if [ "$state" = false ]; then pass "greyed out with a terminal focused"; else fail "with a terminal focused: '${state:-missing}'"; fi
