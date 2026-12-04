@@ -90,7 +90,11 @@ wait_reply() {
   return 0
 }
 # ask <sock> <pane> <id> <path> [seconds]: sends a request and waits for its reply.
-ask() { send_request "$1" "$2" "$(request_json "$3" "$4")"; wait_reply "$1" "$3" "${5:-10}"; }
+# The reply must carry this request's id, so a reply left from an earlier request never counts.
+ask() {
+  send_request "$1" "$2" "$(request_json "$3" "$4")"
+  wait_reply "$1" "$3" "${5:-10}" && [ "$(reply_field "$1" "$2" id)" = "$3" ]
+}
 no_reply_within() { ! wait_reply "$@"; }
 
 workspace_of() {
@@ -118,11 +122,14 @@ SPECIAL="$ROOT/docs/dir with space/it's \"q\" café.md"
 printf '# Special\n' > "$SPECIAL"
 
 check M1 "a request opens the file beside the window tabs; a value left before the attach does not"
-sock="$(new_server m1 md)"
-pane="$(t "$sock" display -p -t =md: '#{pane_id}')"
+# A session name unique to this run: the app may still show (or restore) mirrors of earlier
+# runs, and the workspace lookup goes by session name.
+S="md$$"
+sock="$(new_server m1 "$S")"
+pane="$(t "$sock" display -p -t "=$S:" '#{pane_id}')"
 send_request "$sock" "$pane" "$(request_json stale "$ROOT/docs/notes.md")"
-cli tmux-mirror --socket-path "$sock" --no-focus attach md >/dev/null 2>&1
-ws=""; i=0; while [ -z "$ws" ] && [ "$i" -lt 50 ]; do ws="$(workspace_of md)"; sleep 0.2; i=$((i + 1)); done
+cli tmux-mirror --socket-path "$sock" --no-focus attach "$S" >/dev/null 2>&1
+ws=""; i=0; while [ -z "$ws" ] && [ "$i" -lt 50 ]; do ws="$(workspace_of "$S")"; sleep 0.2; i=$((i + 1)); done
 info "workspace $ws, pane $pane"
 sleep 3
 expect "the value left before the attach opened nothing" count_is "$ws" 0
@@ -161,8 +168,8 @@ sleep 3
 expect "no tab opened" count_is "$ws" 3
 
 check M6 "a request from a pane in another window"
-t "$sock" new-window -d -t =md: -c "$ROOT"
-pane2="$(t "$sock" display -p -t =md:1 '#{pane_id}')"
+t "$sock" new-window -d -t "=$S:" -c "$ROOT"
+pane2="$(t "$sock" display -p -t "=$S:1" '#{pane_id}')"
 sleep 2
 expect "it is answered" ask "$sock" "$pane2" m6 "$ROOT/docs/notes.md"
 expect "ok" [ "$(reply_field "$sock" "$pane2" ok)" = true ]
