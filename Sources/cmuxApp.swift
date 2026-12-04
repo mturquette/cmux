@@ -973,6 +973,15 @@ struct cmuxApp: App {
                 .disabled(!TerminalDirectoryOpenTarget.vscodeInline.isAvailable())
             }
 
+            // Print the focused pane (BACKLOG 20). It takes the place of the system's own Print
+            // item, so the File menu has exactly one; greyed out when nothing can print (R3).
+            CommandGroup(replacing: .printItem) {
+                splitCommandButton(title: String(localized: "menu.file.print", defaultValue: "Print…"), shortcut: menuShortcut(for: .printFocusedPane)) {
+                    AppDelegate.shared?.printFocusedPane()
+                }
+                .disabled(printAvailability.revision < 0 || !(AppDelegate.shared?.canPrintFocusedPane() ?? false))
+            }
+
             // Close tab/workspace
             CommandGroup(after: .newItem) {
                 splitCommandButton(title: String(localized: "menu.file.goToWorkspace", defaultValue: "Go to Workspace…"), shortcut: menuShortcut(for: .goToWorkspace)) {
@@ -984,14 +993,6 @@ struct cmuxApp: App {
                     let targetWindow = NSApp.keyWindow ?? NSApp.mainWindow
                     NotificationCenter.default.post(name: .commandPaletteRequested, object: targetWindow)
                 }
-
-                Divider()
-
-                // Print the focused pane (BACKLOG 20); greyed out when it cannot print (R3).
-                splitCommandButton(title: String(localized: "menu.file.print", defaultValue: "Print…"), shortcut: menuShortcut(for: .printFocusedPane)) {
-                    AppDelegate.shared?.printFocusedPane()
-                }
-                .disabled(printAvailability.revision < 0 || !(AppDelegate.shared?.canPrintFocusedPane() ?? false))
 
                 Divider()
 
