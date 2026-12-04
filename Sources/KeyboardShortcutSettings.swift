@@ -123,6 +123,7 @@ enum KeyboardShortcutSettings {
         case saveLayoutTemplate
         case openFolder
         case reopenPreviousSession
+        case printFocusedPane
         case goToWorkspace
         case commandPalette
         case agentInbox
@@ -283,6 +284,7 @@ enum KeyboardShortcutSettings {
             case .saveLayoutTemplate: return String(localized: "shortcut.saveLayoutTemplate.label", defaultValue: "Save Layout as Template…")
             case .openFolder: return String(localized: "shortcut.openFolder.label", defaultValue: "Open Folder")
             case .reopenPreviousSession: return String(localized: "shortcut.reopenPreviousSession.label", defaultValue: "Restore Previous App Launch")
+            case .printFocusedPane: return String(localized: "shortcut.printFocusedPane.label", defaultValue: "Print…")
             case .goToWorkspace: return String(localized: "menu.file.goToWorkspace", defaultValue: "Go to Workspace…")
             case .commandPalette: return String(localized: "menu.file.commandPalette", defaultValue: "Command Palette…")
             case .agentInbox: return String(localized: "shortcut.agentInbox.label", defaultValue: "Show Agent Inbox")
@@ -504,6 +506,8 @@ enum KeyboardShortcutSettings {
                 return StoredShortcut(key: "o", command: true, shift: false, option: false, control: false)
             case .reopenPreviousSession:
                 return StoredShortcut(key: "o", command: true, shift: true, option: false, control: false)
+            case .printFocusedPane:
+                return .unbound
             case .goToWorkspace:
                 return StoredShortcut(key: "p", command: true, shift: false, option: false, control: false)
             case .commandPalette:

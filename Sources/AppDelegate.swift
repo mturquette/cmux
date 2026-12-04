@@ -15899,6 +15899,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return true
         }
 
+        // Print (BACKLOG 20): consumed only when the focused pane can print, so a terminal
+        // still receives the key press (R3).
+        if matchConfiguredShortcut(event: event, action: .printFocusedPane),
+           printFocusedPane(in: event.window ?? NSApp.keyWindow) {
+            return true
+        }
+
         if matchConfiguredShortcut(event: event, action: .sendFeedback) {
             guard let targetContext = preferredMainWindowContextForShortcuts(event: event),
                   let targetWindow = targetContext.window ?? windowForMainWindowId(targetContext.windowId) else {

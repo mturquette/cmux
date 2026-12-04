@@ -149,6 +149,11 @@ export const shortcutCategories: ShortcutCategory[] = [
         combos: [["⌘", "⇧", "O"]],
         description: { en: "Reopen previous session", ja: "前回のセッションを再度開く" },
       },
+      {
+        id: "printFocusedPane",
+        combos: [["⌥", "⌘", "P"]],
+        description: { en: "Print the focused Markdown or PDF pane", ja: "フォーカス中のMarkdownまたはPDFペインを印刷" },
+      },
       { id: "quit", combos: [["⌘", "Q"]], description: { en: "Quit cmux", ja: "cmuxを終了" } },
     ],
   },

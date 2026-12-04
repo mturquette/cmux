@@ -2861,6 +2861,12 @@ final class FilePreviewPDFContainerView: NSView, NSSplitViewDelegate, NSOutlineV
         registerFocusEndpoint()
     }
 
+    /// The loaded PDF, unless it is locked; the Print command prints it (BACKLOG 20, R10).
+    var printableDocument: PDFDocument? {
+        guard let document = pdfView.document, !document.isLocked else { return nil }
+        return document
+    }
+
     func close() {
         sharingPresenter.close()
         removeFromSuperview()

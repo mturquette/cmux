@@ -985,6 +985,14 @@ struct cmuxApp: App {
 
                 Divider()
 
+                // Print the focused pane (BACKLOG 20); greyed out when it cannot print (R3).
+                splitCommandButton(title: String(localized: "menu.file.print", defaultValue: "Print…"), shortcut: menuShortcut(for: .printFocusedPane)) {
+                    AppDelegate.shared?.printFocusedPane()
+                }
+                .disabled(!(AppDelegate.shared?.canPrintFocusedPane() ?? false))
+
+                Divider()
+
                 // Terminal semantics:
                 // The Close Tab shortcut closes the focused tab/surface with confirmation
                 // when needed. By default, closing the last surface also closes the
