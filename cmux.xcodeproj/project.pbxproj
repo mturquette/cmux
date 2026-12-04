@@ -1477,6 +1477,7 @@
 		C0DE11260000000000000021 /* CMUXCLI+TmuxCompatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE11260000000000000022 /* CMUXCLI+TmuxCompatStore.swift */; };
 		B9000044A1B2C3D4E5F60719 /* CMUXCLI+TmuxCompatSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9000045A1B2C3D4E5F60719 /* CMUXCLI+TmuxCompatSupport.swift */; };
 		7A3F00000000000000000014 /* CMUXCLI+TmuxMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000004 /* CMUXCLI+TmuxMirror.swift */; };
+		9A4D00000000000000000013 /* CMUXCLI+TmuxMirrorMarkdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4D00000000000000000002 /* CMUXCLI+TmuxMirrorMarkdown.swift */; };
 		B9000033A1B2C3D4E5F60719 /* CMUXCLI+TopRendering.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9000032A1B2C3D4E5F60719 /* CMUXCLI+TopRendering.swift */; };
 		D1FF52000000000000000001 /* CMUXCLI+TypedDiffViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1FF52000000000000000002 /* CMUXCLI+TypedDiffViewer.swift */; };
 		3694B7A8D2894E549E59A8F6 /* CMUXCLI+Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B5FDC25DCB4D39ADD17F39 /* CMUXCLI+Vault.swift */; };
@@ -4444,6 +4445,9 @@
 		7A3F00000000000000000013 /* TmuxMirrorInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000003 /* TmuxMirrorInvocation.swift */; };
 		7A3F00000000000000000023 /* TmuxMirrorInvocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000003 /* TmuxMirrorInvocation.swift */; };
 		7A3F00000000000000000033 /* TmuxMirrorInvocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000043 /* TmuxMirrorInvocationTests.swift */; };
+		9A4D00000000000000000011 /* TmuxMirrorMarkdownRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4D00000000000000000001 /* TmuxMirrorMarkdownRequest.swift */; };
+		9A4D00000000000000000012 /* TmuxMirrorMarkdownRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4D00000000000000000001 /* TmuxMirrorMarkdownRequest.swift */; };
+		9A4D00000000000000000014 /* TmuxMirrorMarkdownRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A4D00000000000000000003 /* TmuxMirrorMarkdownRequestTests.swift */; };
 		7A3F00000000000000000012 /* TmuxMirrorStartDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000002 /* TmuxMirrorStartDirectory.swift */; };
 		7A3F00000000000000000022 /* TmuxMirrorStartDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000002 /* TmuxMirrorStartDirectory.swift */; };
 		7A3F00000000000000000032 /* TmuxMirrorStartDirectoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00000000000000000042 /* TmuxMirrorStartDirectoryTests.swift */; };
@@ -6399,6 +6403,7 @@
 		C0DE11260000000000000022 /* CMUXCLI+TmuxCompatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+TmuxCompatStore.swift"; sourceTree = "<group>"; };
 		B9000045A1B2C3D4E5F60719 /* CMUXCLI+TmuxCompatSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+TmuxCompatSupport.swift"; sourceTree = "<group>"; };
 		7A3F00000000000000000004 /* CMUXCLI+TmuxMirror.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+TmuxMirror.swift"; sourceTree = "<group>"; };
+		9A4D00000000000000000002 /* CMUXCLI+TmuxMirrorMarkdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+TmuxMirrorMarkdown.swift"; sourceTree = "<group>"; };
 		B9000032A1B2C3D4E5F60719 /* CMUXCLI+TopRendering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+TopRendering.swift"; sourceTree = "<group>"; };
 		D1FF52000000000000000002 /* CMUXCLI+TypedDiffViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+TypedDiffViewer.swift"; sourceTree = "<group>"; };
 		74B5FDC25DCB4D39ADD17F39 /* CMUXCLI+Vault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CMUXCLI+Vault.swift"; sourceTree = "<group>"; };
@@ -9210,6 +9215,8 @@
 		9009A0029009A0029009A002 /* TmuxCompatLaunchContextError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxCompatLaunchContextError.swift; sourceTree = "<group>"; };
 		7A3F00000000000000000003 /* TmuxMirrorInvocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxMirrorInvocation.swift; sourceTree = "<group>"; };
 		7A3F00000000000000000043 /* TmuxMirrorInvocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxMirrorInvocationTests.swift; sourceTree = "<group>"; };
+		9A4D00000000000000000001 /* TmuxMirrorMarkdownRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxMirrorMarkdownRequest.swift; sourceTree = "<group>"; };
+		9A4D00000000000000000003 /* TmuxMirrorMarkdownRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxMirrorMarkdownRequestTests.swift; sourceTree = "<group>"; };
 		7A3F00000000000000000002 /* TmuxMirrorStartDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxMirrorStartDirectory.swift; sourceTree = "<group>"; };
 		7A3F00000000000000000042 /* TmuxMirrorStartDirectoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxMirrorStartDirectoryTests.swift; sourceTree = "<group>"; };
 		E30760030000000000000001 /* TmuxOverlayExperimentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TmuxOverlayExperimentSettings.swift; sourceTree = "<group>"; };
@@ -9890,6 +9897,7 @@
 				657B7A70ED98C9E1A191089C /* RemoteTmuxInvocationTests.swift */,
 				7A3F00000000000000000041 /* TmuxServerSocketResolverTests.swift */,
 				7A3F00000000000000000042 /* TmuxMirrorStartDirectoryTests.swift */,
+				9A4D00000000000000000003 /* TmuxMirrorMarkdownRequestTests.swift */,
 				7A3F00000000000000000043 /* TmuxMirrorInvocationTests.swift */,
 				C1175700000000000000001E /* CLIWorkspaceStableIDTests.swift */,
 				C5E77DFE66FE1C6A88ADD10F /* CLIVersionSkewErrorTests.swift */,
@@ -12973,6 +12981,8 @@
 				C0DE18477000000000000002 /* RemoteTmuxInvocation.swift */,
 				7A3F00000000000000000001 /* TmuxServerSocketResolver.swift */,
 				7A3F00000000000000000002 /* TmuxMirrorStartDirectory.swift */,
+				9A4D00000000000000000001 /* TmuxMirrorMarkdownRequest.swift */,
+				9A4D00000000000000000002 /* CMUXCLI+TmuxMirrorMarkdown.swift */,
 				7A3F00000000000000000003 /* TmuxMirrorInvocation.swift */,
 				7A3F00000000000000000004 /* CMUXCLI+TmuxMirror.swift */,
 				D7AB12048000000000000002 /* CMUXCLI+RemoteWorkingDirectory.swift */,
@@ -15462,6 +15472,8 @@
 				7A3F00000000000000000033 /* TmuxMirrorInvocationTests.swift in Sources */,
 				7A3F00000000000000000022 /* TmuxMirrorStartDirectory.swift in Sources */,
 				7A3F00000000000000000032 /* TmuxMirrorStartDirectoryTests.swift in Sources */,
+				9A4D00000000000000000012 /* TmuxMirrorMarkdownRequest.swift in Sources */,
+				9A4D00000000000000000014 /* TmuxMirrorMarkdownRequestTests.swift in Sources */,
 				7A3F00000000000000000021 /* TmuxServerSocketResolver.swift in Sources */,
 				7A3F00000000000000000031 /* TmuxServerSocketResolverTests.swift in Sources */,
 				C1175700000000000000F0A1 /* VMReadyPollInterval.swift in Sources */,
@@ -18600,6 +18612,8 @@
 				9009A0029009A0029009A001 /* TmuxCompatLaunchContextError.swift in Sources */,
 				7A3F00000000000000000013 /* TmuxMirrorInvocation.swift in Sources */,
 				7A3F00000000000000000012 /* TmuxMirrorStartDirectory.swift in Sources */,
+				9A4D00000000000000000011 /* TmuxMirrorMarkdownRequest.swift in Sources */,
+				9A4D00000000000000000013 /* CMUXCLI+TmuxMirrorMarkdown.swift in Sources */,
 				7A3F00000000000000000011 /* TmuxServerSocketResolver.swift in Sources */,
 					575000010000000000000002 /* TmuxWaitForSignal.swift in Sources */,
 				E8A800000000000000000002 /* VMCommands.swift in Sources */,
