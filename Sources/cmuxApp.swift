@@ -31,6 +31,8 @@ struct cmuxApp: App {
     @StateObject private var notificationStore: TerminalNotificationStore
     @StateObject var closedItemHistoryStore: ClosedItemHistoryStore
     @StateObject private var sidebarState: SidebarState
+    /// Redraws the File menu's "Print…" item when the focused pane's ability to print changes.
+    @ObservedObject private var printAvailability = PanePrintAvailability.shared
     @State private var keyboardShortcutSettingsObserver = KeyboardShortcutSettingsObserver.shared
     @AppStorage(AppearanceSettings.appearanceModeKey) private var appearanceMode = AppearanceSettings.defaultMode.rawValue
     @AppStorage(TitlebarControlsStyle.storageKey) private var titlebarControlsStyle = TitlebarControlsStyle.defaultRawValue
@@ -989,7 +991,7 @@ struct cmuxApp: App {
                 splitCommandButton(title: String(localized: "menu.file.print", defaultValue: "Print…"), shortcut: menuShortcut(for: .printFocusedPane)) {
                     AppDelegate.shared?.printFocusedPane()
                 }
-                .disabled(!(AppDelegate.shared?.canPrintFocusedPane() ?? false))
+                .disabled(printAvailability.revision < 0 || !(AppDelegate.shared?.canPrintFocusedPane() ?? false))
 
                 Divider()
 
