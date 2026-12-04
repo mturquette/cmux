@@ -25,12 +25,22 @@ public enum SSHKeepaliveOptions {
 
     /// Whether `ssh -G` output shows a keepalive interval the user configured (anything but 0).
     public static func userConfiguresInterval(sshConfigOutput: String) -> Bool {
-        false // RED STUB: the output is not read yet (BACKLOG 6).
+        for line in sshConfigOutput.split(whereSeparator: \.isNewline) {
+            let parts = line.split(maxSplits: 1, whereSeparator: \.isWhitespace)
+            guard parts.count == 2, parts[0].lowercased() == "serveraliveinterval" else { continue }
+            let value = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let seconds = Int(value) else { return false }
+            return seconds != 0
+        }
+        return false
     }
 
     /// The keepalive options to pass: none when the user configured an interval, cmux's
     /// defaults otherwise, and cmux's defaults when the configuration could not be read (`nil`).
     public static func arguments(sshConfigOutput: String?) -> [String] {
-        defaultArguments // RED STUB: always cmux's defaults (BACKLOG 6).
+        guard let sshConfigOutput, userConfiguresInterval(sshConfigOutput: sshConfigOutput) else {
+            return defaultArguments
+        }
+        return []
     }
 }

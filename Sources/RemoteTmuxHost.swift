@@ -330,9 +330,9 @@ struct RemoteTmuxHost: Sendable, Equatable, Identifiable {
             "-o", "ControlPath=\(controlSocketPath)",
             "-o", "ControlPersist=\(controlPersistSeconds)",
             "-o", "ConnectTimeout=10",
-            "-o", "ServerAliveInterval=20",
-            "-o", "ServerAliveCountMax=3",
         ]
+        // Only when the user's ssh configuration sets no keepalive interval (BACKLOG 6).
+        args += keepaliveArguments ?? SSHKeepaliveOptions.defaultArguments
         if batchMode {
             args.append(contentsOf: ["-o", "BatchMode=yes"])
         }
@@ -536,12 +536,63 @@ extension RemoteTmuxHost {
     /// The `ssh -G` arguments that print the settings ssh would use for this host, with the
     /// same port, identity file and destination cmux connects with (BACKLOG 6, R8).
     var keepaliveProbeArguments: [String] {
-        [] // RED STUB (BACKLOG 6).
+        var args = ["-G"]
+        if let port { args += ["-p", String(port)] }
+        if let identityFile, !identityFile.isEmpty { args += ["-i", identityFile] }
+        return args + ["--", destination]
     }
 
     /// A copy of this host with ``keepaliveArguments`` read from the user's ssh configuration.
     /// Runs `ssh -G` off the main thread with a 3-second limit; any failure leaves the defaults.
     func withProbedKeepalive() async -> RemoteTmuxHost {
-        self // RED STUB (BACKLOG 6).
+        guard transport == .ssh, keepaliveArguments == nil else { return self }
+        let arguments = keepaliveProbeArguments
+        let output = await Task.detached(priority: .utility) {
+            await Self.runSSHConfigQuery(arguments: arguments, timeoutSeconds: 3)
+        }.value
+        var probed = self
+        probed.keepaliveArguments = SSHKeepaliveOptions.arguments(sshConfigOutput: output)
+        return probed
+    }
+
+    /// Runs `/usr/bin/ssh` with `arguments` (an `-G` query, which opens no connection) and returns
+    /// its output, or nil when it fails or does not finish within `timeoutSeconds`.
+    static func runSSHConfigQuery(arguments: [String], timeoutSeconds: Double) async -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+        process.arguments = arguments
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        let (exited, exit) = AsyncStream<Void>.makeStream()
+        process.terminationHandler = { _ in
+            exit.yield()
+            exit.finish()
+        }
+        do { try process.run() } catch { return nil }
+        // The 3-second limit is the intended behaviour (a query that hangs gets cmux's defaults),
+        // so it is a cancellable deadline raced against the exit, not a poll.
+        let finishedInTime = await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await _ in exited { return true }
+                return true
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(timeoutSeconds))
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+        guard finishedInTime else {
+            process.terminate()
+            return nil
+        }
+        guard process.terminationStatus == 0 else { return nil }
+        // `-G` prints a few kilobytes, well under a pipe's buffer, so the exit came first.
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        return String(data: data, encoding: .utf8)
     }
 }
