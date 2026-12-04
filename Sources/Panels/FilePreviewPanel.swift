@@ -220,6 +220,11 @@ enum FileExternalOpenMenuStyle {
     case header
     case chrome
 
+    /// The symbol the button draws.
+    var symbolName: String {
+        "square.and.arrow.up"
+    }
+
     var buttonSize: CGSize {
         switch self {
         case .header:
@@ -282,7 +287,7 @@ struct FileExternalOpenMenu: View {
         case .header:
             PanelHeaderIconGlyph(systemName: "square.and.arrow.up")
         case .chrome:
-            Image(systemName: "square.and.arrow.up")
+            Image(systemName: style.symbolName)
                 .cmuxFont(size: 16, weight: .semibold)
                 .foregroundStyle(.secondary)
                 .frame(width: style.buttonSize.width, height: style.buttonSize.height)
