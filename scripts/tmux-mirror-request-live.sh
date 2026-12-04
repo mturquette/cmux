@@ -131,6 +131,9 @@ send_request "$sock" "$pane" "$(request_json stale "$ROOT/docs/notes.md")"
 cli tmux-mirror --socket-path "$sock" --no-focus attach "$S" >/dev/null 2>&1
 ws=""; i=0; while [ -z "$ws" ] && [ "$i" -lt 50 ]; do ws="$(workspace_of "$S")"; sleep 0.2; i=$((i + 1)); done
 info "workspace $ws, pane $pane"
+# Someone typing the command is in this workspace, so it is the selected one. (Tabs added to an
+# unselected mirror workspace only show in its tab list once it is selected.)
+cli rpc workspace.select "{\"workspace_id\":\"$ws\"}" >/dev/null 2>&1
 sleep 3
 expect "the value left before the attach opened nothing" count_is "$ws" 0
 expect "and got no reply" [ -z "$(reply_of "$sock" "$pane")" ]
