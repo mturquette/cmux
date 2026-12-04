@@ -32,7 +32,7 @@ struct cmuxApp: App {
     @StateObject var closedItemHistoryStore: ClosedItemHistoryStore
     @StateObject private var sidebarState: SidebarState
     /// Redraws the File menu's "Print…" item when the focused pane's ability to print changes.
-    @ObservedObject private var printAvailability = PanePrintAvailability.shared
+    @StateObject private var printAvailability = PanePrintAvailability.shared
     @State private var keyboardShortcutSettingsObserver = KeyboardShortcutSettingsObserver.shared
     @AppStorage(AppearanceSettings.appearanceModeKey) private var appearanceMode = AppearanceSettings.defaultMode.rawValue
     @AppStorage(TitlebarControlsStyle.storageKey) private var titlebarControlsStyle = TitlebarControlsStyle.defaultRawValue

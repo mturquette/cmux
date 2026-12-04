@@ -99,6 +99,8 @@ else
 fi
 
 check R3 "File > Print… follows the focused pane, in the real menu item (review F120)"
+# The menu is used while cmux is the active app, so bring it to the front first.
+/usr/bin/open -b "$DOMAIN" >/dev/null 2>&1 && sleep 1 || info "could not bring the app to the front"
 state="$(can_print)"
 if [ "$state" = true ]; then pass "can print with a PDF preview focused"; else fail "with a PDF preview focused: '${state:-missing}'"; fi
 if wait_for_menu true 5; then pass "the menu item is enabled"; else fail "the menu item is not enabled with a PDF focused"; fi
