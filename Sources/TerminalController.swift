@@ -2161,6 +2161,8 @@ class TerminalController {
         case "remote.tmux.root_frames": return v2RemoteTmuxRootFrames(id: request.id)
         case "debug.markdown.style": return v2DebugMarkdownStyle(id: request.id, params: request.params)
         case "debug.tmux.status_line": return v2DebugTmuxStatusLine(id: request.id)
+        case "debug.print.state": return v2DebugPrintState(id: request.id)
+        case "debug.print.to_pdf": return v2DebugPrintToPDF(id: request.id, params: request.params)
 #endif
         case "sidebar.custom.validate":
             return v2Result(id: request.id, v2CustomSidebarValidate(params: request.params))

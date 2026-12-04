@@ -1,0 +1,53 @@
+#if DEBUG
+import AppKit
+import Foundation
+
+/// Debug socket methods for the printing live checks (BACKLOG 20, roadmap item 7).
+extension TerminalController {
+    /// `debug.print.state`: `{canPrint, target}` for the focused pane of the main window, the
+    /// same answer the File menu's "Print…" item uses (R3).
+    nonisolated func v2DebugPrintState(id: Any?) -> String {
+        v2VmCall(id: id, timeoutSeconds: 10) {
+            await MainActor.run {
+                guard let app = AppDelegate.shared else { return ["canPrint": false, "target": NSNull()] }
+                let window = Self.debugPrintWindow(app)
+                let resolved = app.focusedPanePrintTarget(in: window)
+                return [
+                    "canPrint": resolved != nil,
+                    "target": resolved.map { String(describing: $0.target) } ?? NSNull(),
+                ]
+            }
+        }
+    }
+
+    /// `debug.print.to_pdf {path}`: prints the focused pane to a PDF file at `path`, without a
+    /// dialog, and answers `{printed}` once the file is written.
+    nonisolated func v2DebugPrintToPDF(id: Any?, params: [String: Any]) -> String {
+        guard let path = params["path"] as? String, path.hasPrefix("/") else {
+            return v2Error(id: id, code: "invalid_params", message: "path must be an absolute file path")
+        }
+        return v2VmCall(id: id, timeoutSeconds: 60) {
+            let printed: Bool = await withCheckedContinuation { continuation in
+                Task { @MainActor in
+                    guard let app = AppDelegate.shared else { return continuation.resume(returning: false) }
+                    let started = app.printFocusedPane(
+                        in: Self.debugPrintWindow(app),
+                        savingTo: URL(fileURLWithPath: path)
+                    ) { continuation.resume(returning: $0) }
+                    if !started { continuation.resume(returning: false) }
+                }
+            }
+            return ["printed": printed]
+        }
+    }
+
+    /// The window the File menu would act on, or the first main window when nothing is key
+    /// (the test VM's app is often not frontmost).
+    @MainActor
+    private static func debugPrintWindow(_ app: AppDelegate) -> NSWindow? {
+        if let key = NSApp.keyWindow, app.contextForMainWindow(key) != nil { return key }
+        if let main = NSApp.mainWindow, app.contextForMainWindow(main) != nil { return main }
+        return NSApp.windows.first { app.contextForMainWindow($0) != nil }
+    }
+}
+#endif

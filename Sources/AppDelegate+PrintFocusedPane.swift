@@ -24,24 +24,79 @@ extension AppDelegate {
     }
 
     /// Opens the print sheet for the focused pane of `window` (the key window by default).
+    /// With `url`, it saves the printout there as a PDF without any dialog instead; the
+    /// debug socket uses this for the live checks.
     ///
+    /// - Parameter completion: Called once the printout is saved or the sheet closes, with
+    ///   whether it printed. Not called when this returns false.
     /// - Returns: false when nothing can print there, so a shortcut goes on to the pane (R3).
     @discardableResult
-    func printFocusedPane(in window: NSWindow? = nil) -> Bool {
+    func printFocusedPane(
+        in window: NSWindow? = nil,
+        savingTo url: URL? = nil,
+        completion: @escaping @MainActor (Bool) -> Void = { _ in }
+    ) -> Bool {
         guard let resolved = focusedPanePrintTarget(in: window ?? NSApp.keyWindow) else { return false }
         // One print sheet per window: a second request while one is open does nothing (A3).
-        guard resolved.window.attachedSheet == nil else { return true }
+        guard url != nil || resolved.window.attachedSheet == nil else { return true }
         let printInfo = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
+        if let url {
+            printInfo.jobDisposition = .save
+            printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
+        }
         switch resolved.target {
         case .pdfPreview:
             guard let preview = resolved.panel as? FilePreviewPanel,
                   let document = preview.nativeViewSessions.pdf.printableDocument,
                   let operation = PanePrinter.pdfOperation(for: document, printInfo: printInfo)
             else { return false }
-            operation.showsPrintPanel = true
-            operation.showsProgressPanel = true
-            operation.runModal(for: resolved.window, delegate: nil, didRun: nil, contextInfo: nil)
+            PanePrinter.run(operation, in: resolved.window, showingPanel: url == nil, completion: completion)
         }
         return true
+    }
+}
+
+extension PanePrinter {
+    /// Runs `operation` as a sheet on `window`, or without any panel when `showingPanel` is
+    /// false, and reports whether it printed.
+    static func run(
+        _ operation: NSPrintOperation,
+        in window: NSWindow,
+        showingPanel: Bool,
+        completion: @escaping @MainActor (Bool) -> Void
+    ) {
+        operation.showsPrintPanel = showingPanel
+        operation.showsProgressPanel = showingPanel
+        guard showingPanel else {
+            completion(operation.run())
+            return
+        }
+        let delegate = PanePrintSheetDelegate(completion: completion)
+        operation.runModal(
+            for: window,
+            delegate: delegate,
+            didRun: #selector(PanePrintSheetDelegate.printOperationDidRun(_:success:contextInfo:)),
+            contextInfo: Unmanaged.passRetained(delegate).toOpaque()
+        )
+    }
+}
+
+/// Receives the end of a print sheet. It keeps itself alive through `contextInfo` until then.
+private final class PanePrintSheetDelegate: NSObject {
+    private let completion: @MainActor (Bool) -> Void
+
+    init(completion: @escaping @MainActor (Bool) -> Void) {
+        self.completion = completion
+    }
+
+    @objc func printOperationDidRun(
+        _ operation: NSPrintOperation,
+        success: Bool,
+        contextInfo: UnsafeMutableRawPointer?
+    ) {
+        if let contextInfo {
+            Unmanaged<PanePrintSheetDelegate>.fromOpaque(contextInfo).release()
+        }
+        MainActor.assumeIsolated { completion(success) }
     }
 }
