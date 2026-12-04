@@ -7,6 +7,8 @@ enum PanePrintTarget: Equatable {
     case pdfPreview
     /// A Markdown viewer, through a light copy of its page (``MarkdownPrintCopy``).
     case markdown
+    /// A browser pane, through WebKit's print with the site's own print layout (Q-X1 a).
+    case browser
 }
 
 /// Decides what the Print command does for a pane. It works from ``Subject``, a description
@@ -15,9 +17,11 @@ enum PanePrintRouter {
     /// The parts of a pane that decide whether it can print.
     enum Subject: Equatable {
         case markdown
+        /// A browser pane; a PDF shown in it prints through the same operation.
+        case browser
         /// A file preview; `printablePDF` is true when its PDF is loaded and unlocked.
         case filePreview(mode: FilePreviewMode, isFileUnavailable: Bool, printablePDF: Bool)
-        /// Terminals, browsers and every other pane.
+        /// Terminals and every other pane.
         case other
     }
 
@@ -28,7 +32,7 @@ enum PanePrintRouter {
             return .pdfPreview
         case .markdown:
             return .markdown
-        case .filePreview, .other, nil:
+        case .filePreview, .browser, .other, nil:
             return nil
         }
     }
@@ -38,6 +42,7 @@ enum PanePrintRouter {
     static func subject(for panel: (any Panel)?) -> Subject? {
         guard let panel else { return nil }
         if panel is MarkdownPanel { return .markdown }
+        if panel is BrowserPanel { return .browser }
         if let preview = panel as? FilePreviewPanel {
             return .filePreview(
                 mode: preview.previewMode,
