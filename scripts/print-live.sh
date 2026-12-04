@@ -64,7 +64,7 @@ for style in systemControlGroup liquidGlass materialCapsule borderedCapsule thin
   pdf="$ROOT/pdfs/toolbar-$style.pdf"
   if ! make_pdf "$pdf"; then fail "could not make a PDF for $style"; continue; fi
   defaults write "$DOMAIN" filePreviewPDFChromeStyleVariant -string "$style"
-  if cli open "$pdf" >/dev/null 2>&1; then
+  if cli open --focus true "$pdf" >/dev/null 2>&1; then
     sleep 3
     cli shot --out "$SHOTS/pdf-toolbar-$style.png" >/dev/null 2>&1 && pass "screenshot pdf-toolbar-$style.png" \
       || fail "screenshot failed for $style"
