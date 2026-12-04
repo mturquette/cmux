@@ -423,6 +423,9 @@ extension RemoteTmuxController {
     /// The view takes no ssh transport: everything it needs from the host, including creating
     /// the hidden view session, now rides its own control stream.
     func startMultiplexedHost(host: RemoteTmuxHost, manager: TabManager) async throws {
+        // Read the user's ssh keepalive settings before any ssh for this host can open the shared
+        // connection, whose keepalives then last for its life (BACKLOG 6, review of T5).
+        let host = await host.withProbedKeepalive()
         let view = RemoteTmuxViewConnection(host: host, ownerId: Self.multiplexerOwnerId)
         view.attachQuietLimits = attachQuietLimits
         view.onWorkspacesChanged = { [weak self, weak manager, weak view] in

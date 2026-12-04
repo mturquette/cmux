@@ -38,6 +38,9 @@ extension RemoteTmuxController {
         workspaceName: String? = nil,
         sessionName: String? = nil
     ) async throws -> RemoteTmuxAttachOutcome {
+        // Read the user's ssh keepalive settings before any ssh for this host can open the shared
+        // connection, whose keepalives then last for its life (BACKLOG 6, review of T5).
+        let host = await host.withProbedKeepalive()
         // Multiplexer mode: mirror the host's sessions over ONE shared `-CC` view
         // stream. Hosts limited to a single concurrent connection can't run the
         // per-session attach burst below — the first attach occupies the only
