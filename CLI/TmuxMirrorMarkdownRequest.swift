@@ -135,10 +135,9 @@ struct TmuxMirrorPaneRequestClient {
             id: id, pane: pane.paneID, path: absolutePath, focus: request.focus, fontSize: request.fontSize
         ) else { return .tooLong }
         defer {
-            _ = tmux([
-                "set-option", "-pu", "-t", pane.paneID, "@cmux_request", ";",
-                "set-option", "-pu", "-t", pane.paneID, "@cmux_reply",
-            ])
+            // Separate calls: tmux may refuse to unset an option that is not set.
+            _ = tmux(["set-option", "-pu", "-t", pane.paneID, "@cmux_request"])
+            _ = tmux(["set-option", "-pu", "-t", pane.paneID, "@cmux_reply"])
         }
         // A reply left by an earlier command must not be read as this one's.
         _ = tmux(["set-option", "-pu", "-t", pane.paneID, "@cmux_reply"])
