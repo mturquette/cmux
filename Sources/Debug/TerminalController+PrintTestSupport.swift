@@ -10,7 +10,7 @@ extension TerminalController {
     /// real item, as drawn (review F120).
     nonisolated func v2DebugPrintState(id: Any?) -> String {
         v2VmCall(id: id, timeoutSeconds: 10) {
-            await MainActor.run { () -> [String: Any] in
+            var state = await MainActor.run { () -> [String: Any] in
                 guard let app = AppDelegate.shared else {
                     return ["canPrint": false, "target": NSNull(), "openPrintCopies": MarkdownPrintCopy.openCount]
                 }
@@ -21,8 +21,16 @@ extension TerminalController {
                     "target": resolved.map { String(describing: $0.target) } ?? NSNull(),
                     "openPrintCopies": MarkdownPrintCopy.openCount,
                     "menuItemEnabled": Self.printMenuItemEnabled() as Any? ?? NSNull(),
+                    "printItemCount": Self.printMenuItems().count,
                 ]
             }
+            // Diagnosis only: the same item after the menu was asked to redraw, to tell a missed
+            // update apart from a wrong item or a wrong answer.
+            await MainActor.run { PanePrintAvailability.shared.refresh() }
+            try? await Task.sleep(for: .milliseconds(300))
+            let enabledAfterRefresh = await MainActor.run { Self.printMenuItemEnabled() }
+            state["menuItemEnabledAfterRefresh"] = enabledAfterRefresh as Any? ?? NSNull()
+            return state
         }
     }
 
@@ -59,13 +67,17 @@ extension TerminalController {
     /// The File menu's "Print…" item, found by its title.
     @MainActor
     private static func printMenuItem() -> NSMenuItem? {
+        printMenuItems().first
+    }
+
+    /// Every main-menu item titled "Print…"; there should be exactly one.
+    @MainActor
+    private static func printMenuItems() -> [NSMenuItem] {
         let title = String(localized: "menu.file.print", defaultValue: "Print…")
-        func search(_ menu: NSMenu?) -> NSMenuItem? {
-            for item in menu?.items ?? [] {
-                if item.title == title { return item }
-                if let found = search(item.submenu) { return found }
+        func search(_ menu: NSMenu?) -> [NSMenuItem] {
+            (menu?.items ?? []).flatMap { item in
+                (item.title == title ? [item] : []) + search(item.submenu)
             }
-            return nil
         }
         return search(NSApp.mainMenu)
     }

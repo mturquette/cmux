@@ -81,6 +81,12 @@ final class PanePrintAvailability: ObservableObject {
 
     /// Bumped on every event that can change the answer; the menu reads it to subscribe.
     @Published private(set) var revision = 0
+
+    /// Asks the File menu to read the Print item's state again.
+    func refresh() {
+        revision &+= 1
+    }
+
     private var observers: [NSObjectProtocol] = []
 
     private init() {
@@ -92,7 +98,9 @@ final class PanePrintAvailability: ObservableObject {
         ]
         for name in names {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.revision &+= 1 }
+                // Bump on the next main-actor turn: the notifications arrive while the focus or
+                // document change is still being applied, and the menu must read the settled state.
+                Task { @MainActor in self?.refresh() }
             })
         }
     }
