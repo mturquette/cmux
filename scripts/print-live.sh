@@ -3,9 +3,10 @@
 #
 # Runs only inside the test VM, against a running tagged Debug app (CMUX_TAG).
 #  - T7 and review F119: a PDF opened in each of the six PDF toolbar styles, with a screenshot
-#    of each, saved under $PRINT_SHOTS_DIR (default: a temporary folder that is listed).
-#  - R3: the File menu's "Print…" item is enabled while a PDF preview is focused and greyed
-#    out while a terminal is focused.
+#    of each taken with `cmux shot`, saved under $PRINT_SHOTS_DIR (default: a temporary folder that is listed).
+#  - T6: the focused PDF prints to a PDF file through the debug socket (`debug.print.to_pdf`).
+#  - R3: the answer the File menu's "Print…" item uses (`debug.print.state`) is "can print"
+#    while a PDF preview is focused and "cannot" while a terminal is focused.
 set -u
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,21 +41,9 @@ trap cleanup EXIT
 
 cli() { CMUX_QUIET=1 CMUX_TAG="$TAG" "$REPO_ROOT/scripts/cmux-debug-cli.sh" "$@"; }
 
-# The tagged app's process name, for System Events.
-app_process() {
-  /usr/bin/osascript -e "tell application \"System Events\" to get name of first process whose bundle identifier is \"$DOMAIN\"" 2>/dev/null
-}
-
-# "true" or "false": whether File > Print… is enabled in the tagged app, or empty if missing.
-print_item_enabled() {
-  local process; process="$(app_process)"
-  [ -n "$process" ] || return 1
-  /usr/bin/osascript \
-    -e "tell application \"System Events\" to tell process \"$process\"" \
-    -e 'set frontmost to true' \
-    -e 'delay 0.5' \
-    -e 'get enabled of menu item "Print…" of menu "File" of menu bar item "File" of menu bar 1' \
-    -e 'end tell' 2>/dev/null
+# "true" or "false": whether the focused pane can print, as the File menu item sees it.
+can_print() {
+  cli rpc debug.print.state '{}' 2>/dev/null | python3 -I -c 'import json, sys; print(str(json.load(sys.stdin).get("canPrint")).lower())' 2>/dev/null
 }
 
 make_pdf() {
@@ -77,19 +66,23 @@ for style in systemControlGroup liquidGlass materialCapsule borderedCapsule thin
   defaults write "$DOMAIN" filePreviewPDFChromeStyleVariant -string "$style"
   if cli open "$pdf" >/dev/null 2>&1; then
     sleep 3
-    /usr/sbin/screencapture -x "$SHOTS/pdf-toolbar-$style.png" && pass "screenshot $SHOTS/pdf-toolbar-$style.png" \
+    cli shot --out "$SHOTS/pdf-toolbar-$style.png" >/dev/null 2>&1 && pass "screenshot pdf-toolbar-$style.png" \
       || fail "screenshot failed for $style"
   else
     fail "cmux open failed for $style"
   fi
 done
 
+check T6 "the focused PDF prints to a file"
+out="$ROOT/printed.pdf"
+if cli rpc debug.print.to_pdf "{\"path\":\"$out\"}" 2>/dev/null | grep -q "\"printed\" *: *true" && [ -s "$out" ]; then pass "printed $(wc -c < "$out" | tr -d " ") bytes"; else fail "no printout at $out"; fi
+
 check R3 "File > Print… follows the focused pane"
-state="$(print_item_enabled)"
+state="$(can_print)"
 if [ "$state" = true ]; then pass "enabled with a PDF preview focused"; else fail "with a PDF preview focused: '${state:-missing}'"; fi
 if cli new-surface --type terminal >/dev/null 2>&1 || cli new-pane --type terminal >/dev/null 2>&1; then
   sleep 2
-  state="$(print_item_enabled)"
+  state="$(can_print)"
   if [ "$state" = false ]; then pass "greyed out with a terminal focused"; else fail "with a terminal focused: '${state:-missing}'"; fi
 else
   fail "could not open a terminal surface"
