@@ -131,6 +131,8 @@ wait_workspace() {
 # ---------------------------------------------------------------------------
 mkdir -p "$ROOT/docs/dir with space"
 printf '# Notes\n' > "$ROOT/docs/notes.md"
+# Each request that should open a new tab names its own file: a file already open reuses its tab (Q-V5).
+for n in m4 m6 g1 m8; do printf '# %s\n' "$n" > "$ROOT/docs/$n.md"; done
 SPECIAL="$ROOT/docs/dir with space/it's \"q\" café.md"
 printf '# Special\n' > "$SPECIAL"
 
@@ -177,12 +179,12 @@ expect "a 64 KB value gets no reply" no_reply_within "$sock" big 2
 # F107: over the control stream's 1 MiB line limit. The mirror must drop it, not reconnect.
 send_request "$sock" "$pane" "$(python3 -I -c 'print("x" * 1100000)')"
 expect "a 1.1 MB value gets no reply" no_reply_within "$sock" huge 3
-expect "the next good request is answered" ask "$sock" "$pane" m4 "$ROOT/docs/notes.md"
+expect "the next good request is answered" ask "$sock" "$pane" m4 "$ROOT/docs/m4.md"
 expect "ok" [ "$(reply_field "$sock" "$pane" ok)" = true ]
 expect "a third tab opened" wait_until 5 count_is "$S" 3
 
 check M5 "a repeated id is not a new request"
-send_request "$sock" "$pane" "$(request_json m4 "$pane" "$ROOT/docs/notes.md")"
+send_request "$sock" "$pane" "$(request_json m4 "$pane" "$ROOT/docs/m4.md")"
 sleep 3
 expect "no tab opened" count_is "$S" 3
 
@@ -190,7 +192,7 @@ check M6 "a request from a pane in another window"
 t "$sock" new-window -d -t "=$S:" -c "$ROOT"
 pane2="$(t "$sock" display -p -t "=$S:1" '#{pane_id}')"
 sleep 2
-expect "it is answered" ask "$sock" "$pane2" m6 "$ROOT/docs/notes.md"
+expect "it is answered" ask "$sock" "$pane2" m6 "$ROOT/docs/m6.md"
 expect "ok" [ "$(reply_field "$sock" "$pane2" ok)" = true ]
 expect "the tab opened in the same mirror workspace" wait_until 5 count_is "$S" 4
 
@@ -199,7 +201,7 @@ check M7 "a global value is taken once, by the pane it names (F108)"
 t "$sock" set-option -pu -t "$pane" @cmux_request
 t "$sock" set-option -pu -t "$pane2" @cmux_request
 sleep 1
-t "$sock" set-option -g @cmux_request "$(request_json g1 "$pane2" "$ROOT/docs/notes.md")"
+t "$sock" set-option -g @cmux_request "$(request_json g1 "$pane2" "$ROOT/docs/g1.md")"
 expect "it is answered" wait_reply "$sock" g1 10
 expect "by the pane it names" [ "$(reply_field "$sock" "$pane2" id)" = g1 ]
 sleep 2
@@ -212,7 +214,7 @@ expect "and opens nothing" count_is "$S" 5
 check M8 "a request from the selected workspace"
 cli rpc workspace.select "{\"workspace_id\":\"$ws\"}" >/dev/null 2>&1
 sleep 1
-expect "it is answered" ask "$sock" "$pane" m8 "$ROOT/docs/notes.md"
+expect "it is answered" ask "$sock" "$pane" m8 "$ROOT/docs/m8.md"
 expect "a tab opened beside the window tabs" wait_until 5 count_is "$S" 6
 
 
@@ -339,6 +341,7 @@ expect "with no other cmux, other commands exit 127" rc_is "$ROOT/c8q" 127
 t "$sock7" send-keys -t "$pane7" -l "command -v cmux > $ROOT/c8n.which; echo done > $ROOT/c8n.rc"
 t "$sock7" send-keys -t "$pane7" Enter
 wait_until 15 test -s "$ROOT/c8n.rc"
+expect "a pane that is not mirrored has no helper cmux" bash -c '! grep -qF "/.local/share/cmux/tmux-agent/" "$1"' _ "$ROOT/c8n.which"
 
 check C9 "a clean detach removes the mirror marker when no other control client remains (F135)"
 S9="detach$$"
@@ -422,6 +425,19 @@ expect "with --focus true the open tab comes forward" ask_focus "$sock" "$pane" 
 expect "still no new tab" count_is "$S" "$count"
 expect "and it has focus" wait_until 5 focused_is "$ws" 1
 
+# mirror_events: the local mirror's recent connection events about the mark and requests.
+mirror_events() {
+  cli rpc remote.tmux.state "{\"transport\":\"local\",\"socket_path\":\"$sock\",\"session\":\"$S\"}" 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    d = json.load(sys.stdin); d = d.get("result", d)
+    print("\n".join(e for e in d.get("recent_events", []) if "last-client" in e or "pane-request" in e))
+except Exception:
+    pass'
+}
+# last_mark_seen: what the app last heard about the mark ("this app", "another app" or "none").
+last_mark_seen() { mirror_events | grep '^last-client ' | tail -1 | sed 's/^last-client //'; }
+mark_seen_is() { [ "$(last_mark_seen)" = "$1" ]; }
 check D1 "the app typed in last opens the file; another app's mark makes this one wait (T10, A2, Q-V3)"
 mark() { t "$sock" show-options -gqv @cmux_last_client 2>/dev/null; }
 printf '# D1\n' > "$ROOT/docs/d1.md"
@@ -431,11 +447,13 @@ expect "and the mark is not another app's" [ "$(mark)" != other ]
 # Another app (simulated) is used last: this app waits for it, then answers when nobody has.
 t "$sock" set-option -g @cmux_last_client other
 t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
-sleep 2
+expect "the app hears that another app was used last" wait_until 10 mark_seen_is "another app"
 count="$(tab_count "$S")"
+info "mark before the request: $(mark)"
 send_request "$sock" "$pane" "$(request_json d1a "$pane" "$ROOT/docs/d1.md")"
 expect "no answer while the other app may still answer" no_reply_within "$sock" d1a 2
 expect "answered once the grace has passed and nobody answered" wait_reply "$sock" d1a 8
+info "mirror events: $(mirror_events | tail -4 | tr '\n' '|')"
 expect "one tab opened" wait_until 5 count_is "$S" $((count + 1))
 # The other app answers within the grace (simulated by a reply): this app opens nothing.
 t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
@@ -453,7 +471,6 @@ cli send --surface "$TERM_SURF" " " >/dev/null 2>&1
 expect "typing takes the mark back" wait_until 5 bash -c '[ "$("$1" -S "$2" show-options -gqv @cmux_last_client)" != other ]' _ "$TMUX_BIN" "$sock"
 sleep 2
 expect "a request is answered well inside the grace" ask "$sock" "$pane" d1c "$ROOT/docs/d1.md" 2
-expect "a pane that is not mirrored has no helper cmux" bash -c '! grep -qF "/.local/share/cmux/tmux-agent/" "$1"' _ "$ROOT/c8n.which"
 # ---------------------------------------------------------------------------
 # ssh: the VM's own sshd on localhost, which the loopback link tests also use. ssh-tmux mirrors
 # the default tmux server of the remote user, so the session gets a name unique to this run

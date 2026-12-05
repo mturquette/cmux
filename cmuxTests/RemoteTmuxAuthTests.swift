@@ -497,6 +497,7 @@ import Testing
             .listWindows(reorderGeneration: 0, retainedPaneIDs: []),
             .other, // then the window-order subscription
             .other, // then the client-roster subscription
+            .other, // then the subscription to the app used last (Q-V3)
         ])
     }
 
