@@ -32,9 +32,14 @@ extension CMUXCLI {
         )
         guard client.isMirrored() else { return false }
         for option in request.ignoredOptions {
-            FileHandle.standardError.write(Data(
-                "cmux: \(option) is ignored in a tmux mirror pane; the file opens beside the window tabs.\n".utf8
-            ))
+            let notice = String(
+                format: String(
+                    localized: "cli.markdown.mirrorPane.optionIgnored",
+                    defaultValue: "cmux: %@ is ignored in a tmux mirror pane; the file opens beside the window tabs."
+                ),
+                option
+            )
+            FileHandle.standardError.write(Data((notice + "\n").utf8))
         }
         let absolutePath = resolvePath(request.path)
         switch client.send(request, absolutePath: absolutePath) {
@@ -47,9 +52,17 @@ extension CMUXCLI {
         case let .answered(false, message):
             throw CLIError(message: message)
         case .noAnswer:
-            throw CLIError(message: "No cmux app is mirroring this pane (no answer within \(Int(TmuxMirrorPaneRequestClient.replyTimeout)) seconds).")
+            // The 10 is `TmuxMirrorPaneRequestClient.replyTimeout`; the text names it as a fixed
+            // value, so the catalog needs no plural forms.
+            throw CLIError(message: String(
+                localized: "cli.markdown.mirrorPane.noAnswer",
+                defaultValue: "No cmux app is mirroring this pane (no answer within 10 seconds)."
+            ))
         case .tooLong:
-            throw CLIError(message: "The path is too long for a request from a tmux mirror pane.")
+            throw CLIError(message: String(
+                localized: "cli.markdown.mirrorPane.pathTooLong",
+                defaultValue: "The path is too long for a request from a tmux mirror pane."
+            ))
         }
         return true
     }
