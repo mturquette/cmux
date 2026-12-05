@@ -145,17 +145,11 @@ class RemoteTmuxCmuxShimTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("No cmux app is mirroring this pane", result.stderr)
         self.assertEqual([c[-1] for c in self._calls()[-2:]], ["@cmux_request", "@cmux_reply"])
-
-    def test_an_unseen_request_is_sent_again_with_a_new_id(self):
-        # The app ignores the first value in a pane it has just started watching, so a command
-        # run at once in a new pane goes unseen; the second attempt is answered.
-        start = time.monotonic()
-        result = self._run("markdown", "open", "x.md", extra_env={"TMUX_ANSWER_FROM": "2"})
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertLess(time.monotonic() - start, 6)
-        sets = [json.loads(c[-1])["id"] for c in self._calls() if c[:2] == ["set-option", "-p"] and "@cmux_request" in c]
-        self.assertEqual(len(sets), 2)
-        self.assertNotEqual(sets[0], sets[1])
+        # Review F134: one request and one wait. The app takes the first value of a pane created
+        # after it attached, so a second attempt could only open the file twice.
+        sets = [c for c in self._calls() if c[:2] == ["set-option", "-p"] and "@cmux_request" in c]
+        self.assertEqual(len(sets), 1)
+        self.assertEqual(len([c for c in self._calls() if "wait-for" in c]), 1)
 
     def test_hostile_path_travels_as_data(self):
         name = "$(touch pwned); `touch pwned2` \"q\".md"

@@ -118,7 +118,7 @@ import Testing
         #expect(value["focus"] as? Bool == true)
         #expect(value["font_size"] as? Double == 14)
         #expect(channel == "cmux-req-abc123")
-        #expect(limit == 2)
+        #expect(limit == 10)
     }
 
     @Test func errorRepliesAreReported() {
@@ -140,45 +140,35 @@ import Testing
         #expect(client(fake).send(request, absolutePath: "/w/a.md") == .noAnswer)
     }
 
-    /// A command run at once in a new pane can set its request before the app watches the pane;
-    /// the app takes that first value as one left before the attach. The next attempt carries a
-    /// new id, which the app does take, and the attempts together wait 10 seconds.
-    @Test func anUnseenRequestIsSentAgainWithANewId() {
-        let fake = FakeTmux()
-        fake.answerQueue = [false, true]
-        fake.reply = #"{"id":"id2","message":"Opened /w/a.md","ok":true}"#
-        var ids = ["id1", "id2", "id3"]
-        var waits: [TimeInterval] = []
-        let client = TmuxMirrorPaneRequestClient(
-            pane: TmuxMirrorPane(environment: ["TMUX": "/tmp/s,1,0", "TMUX_PANE": "%7"])!,
-            tmux: { fake.run($0) },
-            waitFor: { _, timeout in
-                waits.append(timeout)
-                return fake.answerQueue.isEmpty ? false : fake.answerQueue.removeFirst()
-            },
-            makeID: { ids.removeFirst() }
-        )
-        let request = TmuxMirrorMarkdownRequest(path: "a.md", focus: false, fontSize: nil, ignoredOptions: [])
-        #expect(client.send(request, absolutePath: "/w/a.md") == .answered(ok: true, message: "Opened /w/a.md"))
-        let sentIDs = fake.calls
-            .filter { $0.first == "set-option" && $0.contains("@cmux_request") && !$0.contains("-pu") }
-            .compactMap { try? JSONSerialization.jsonObject(with: Data(($0.last ?? "").utf8)) as? [String: Any] }
-            .compactMap { $0["id"] as? String }
-        #expect(sentIDs == ["id1", "id2"])
-
-        let silent = FakeTmux()
-        silent.answers = false
-        waits = []
-        ids = ["a", "b", "c"]
-        let silentClient = TmuxMirrorPaneRequestClient(
-            pane: TmuxMirrorPane(environment: ["TMUX": "/tmp/s,1,0", "TMUX_PANE": "%7"])!,
-            tmux: { silent.run($0) },
-            waitFor: { _, timeout in waits.append(timeout); return false },
-            makeID: { ids.removeFirst() }
-        )
-        #expect(silentClient.send(request, absolutePath: "/w/a.md") == .noAnswer)
-        #expect(waits.reduce(0, +) == 10)
-        #expect(waits.count == 3)
+    /// Review F134: the request is sent once and waited on for the whole 10 seconds. The app
+    /// takes the first value of a pane created after it attached, so a second attempt with a new
+    /// id could only open the file again when the first answer is late.
+    @Test func theRequestIsSentOnceAndWaitedOnForTenSeconds() {
+        for answers in [true, false] {
+            let fake = FakeTmux()
+            fake.answers = answers
+            fake.reply = #"{"id":"id1","message":"Opened /w/a.md","ok":true}"#
+            var ids = ["id1", "id2", "id3"]
+            var waits: [TimeInterval] = []
+            let client = TmuxMirrorPaneRequestClient(
+                pane: TmuxMirrorPane(environment: ["TMUX": "/tmp/s,1,0", "TMUX_PANE": "%7"])!,
+                tmux: { fake.run($0) },
+                waitFor: { _, timeout in
+                    waits.append(timeout)
+                    return fake.answers
+                },
+                makeID: { ids.removeFirst() }
+            )
+            let request = TmuxMirrorMarkdownRequest(path: "a.md", focus: false, fontSize: nil, ignoredOptions: [])
+            let outcome = client.send(request, absolutePath: "/w/a.md")
+            #expect(outcome == (answers ? .answered(ok: true, message: "Opened /w/a.md") : .noAnswer))
+            let sentIDs = fake.calls
+                .filter { $0.first == "set-option" && $0.contains("@cmux_request") && !$0.contains("-pu") }
+                .compactMap { try? JSONSerialization.jsonObject(with: Data(($0.last ?? "").utf8)) as? [String: Any] }
+                .compactMap { $0["id"] as? String }
+            #expect(sentIDs == ["id1"])
+            #expect(waits == [10])
+        }
     }
 
     @Test func bothOptionsAreClearedWhateverHappens() {
