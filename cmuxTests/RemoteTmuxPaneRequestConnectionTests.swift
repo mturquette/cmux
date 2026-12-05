@@ -201,3 +201,24 @@ import Testing
         #expect(messages.contains(.subscriptionChanged(name: "cmux_req_7", value: "ok")))
     }
 }
+
+/// Review F135: the mirror marker goes away when the session's last control client leaves.
+@MainActor
+@Suite struct RemoteTmuxMirrorMarkerReleaseTests {
+    /// The attach installs a session hook. When a client detaches (or its connection is lost),
+    /// the hook removes `CMUX_REMOTE_TMUX_MIRROR` if no control client remains on the session.
+    /// tmux before 3.4 has no client loop (`#{L:}` is empty there), so it removes the marker
+    /// only when no client at all remains.
+    @Test func theAttachInstallsAHookThatRemovesTheMarkerWithTheLastControlClient() {
+        let commands = RemoteTmuxControlConnection.mirrorEnvironmentSetupCommands(
+            target: "$7", pairs: [RemoteTmuxControlConnection.mirrorMarkerEnvironmentKey: "1"]
+        )
+        let condition = "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},"
+            + "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}}}"
+        #expect(commands.last == "set-hook -t $7 'client-detached[83]' \"if-shell -F '\(condition)' "
+            + "'set-environment -u CMUX_REMOTE_TMUX_MIRROR'\"")
+        // The marker itself is set before the hook, so a detach racing the attach cannot leave it.
+        #expect(commands.firstIndex { $0.contains("CMUX_REMOTE_TMUX_MIRROR '1'") } ?? .max
+            < commands.firstIndex { $0.hasPrefix("set-hook") } ?? .min)
+    }
+}
