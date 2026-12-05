@@ -205,8 +205,12 @@ import Testing
 /// Review F135: the mirror marker goes away when the session's last control client leaves.
 @MainActor
 @Suite struct RemoteTmuxMirrorMarkerReleaseTests {
-    private static let condition = "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},"
-        + "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}}}"
+    /// Review F142: the marker goes only when no control client is left on the whole server, so
+    /// a second app (on its own view session, or on another route) keeps it. Before tmux 3.4
+    /// there is no client loop to count with, so the marker stays: a stale marker costs a
+    /// 10-second wait, a missing one a wrong answer.
+    private static let condition = "#{&&:#{e|>=|f|0:#{s/[^0-9.]//:version},3.4},"
+        + "#{==:#{L:#{?#{client_control_mode},x,}},}}"
 
     /// A per-session mirror installs a hook on its own session. When a client detaches (or its
     /// connection is lost), the hook removes `CMUX_REMOTE_TMUX_MIRROR` if no control client
