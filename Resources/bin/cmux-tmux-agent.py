@@ -299,11 +299,10 @@ def mirrored(context):
     return marker.strip() == 'CMUX_REMOTE_TMUX_MIRROR=1'
 
 
-# How long each attempt waits for the reply; together, the 10 seconds of R5. The app ignores the
-# first value it sees in a pane it has just started watching (it may have been left before the
-# attach), so a command run at once in a new pane can go unseen; the next attempt, with a new id,
-# is a change the app takes.
-ATTEMPT_WAITS = (2, 3, 5)
+# How long the command waits for the reply (R5). One attempt: the app takes the first value of a
+# pane created after it attached, so a second request with a new id could only open the file twice
+# (review F134).
+REPLY_TIMEOUT = 10
 
 
 def markdown_request(context, parsed, json_output):
@@ -341,17 +340,12 @@ def markdown_request(context, parsed, json_output):
     # A reply left by an earlier command must not be read as this one's.
     unset('@cmux_reply')
     try:
-        for wait in ATTEMPT_WAITS:
-            request_id = uuid.uuid4().hex
-            tmux_call(context, 'set-option', '-p', '-t', pane, '@cmux_request', request_value(request_id))
-            try:
-                subprocess.run([context['tmux'], '-S', context['socket'], 'wait-for', 'cmux-req-' + request_id],
-                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               timeout=wait, check=True)
-            except subprocess.TimeoutExpired:
-                continue
-            reply = tmux_call(context, 'show-options', '-pqv', '-t', pane, '@cmux_reply')
-            break
+        request_id = uuid.uuid4().hex
+        tmux_call(context, 'set-option', '-p', '-t', pane, '@cmux_request', request_value(request_id))
+        subprocess.run([context['tmux'], '-S', context['socket'], 'wait-for', 'cmux-req-' + request_id],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=REPLY_TIMEOUT, check=True)
+        reply = tmux_call(context, 'show-options', '-pqv', '-t', pane, '@cmux_reply')
     except (OSError, subprocess.SubprocessError):
         reply = ''
     finally:

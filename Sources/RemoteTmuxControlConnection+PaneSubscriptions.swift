@@ -492,13 +492,22 @@ extension RemoteTmuxControlConnection {
         ]
     }
 
-    /// One report of a pane's `@cmux_request`. The first report after subscribing is the
-    /// value an earlier command left behind, so it only primes the pane. After that, a value
-    /// that is a valid request with a new id goes to the request observers; an empty value
-    /// (the command cleared it), an invalid one, or a repeated id is ignored.
+    /// Marks every pane the connection knows now as possibly holding a request an earlier
+    /// command left behind: at the attach's first window list and at a reconnect (review F134).
+    /// A pane whose first report already came is left alone.
+    func markPaneRequestsPossiblyStale() {
+        for window in windowsByID.values {
+            paneRequestPossiblyStale.formUnion(window.paneIDsInOrder.filter { !paneRequestPrimed.contains($0) })
+        }
+    }
+
+    /// One report of a pane's `@cmux_request`. For a pane known at the attach or a reconnect,
+    /// the first report after subscribing may be a value an earlier command left behind, so it
+    /// only primes the pane; a pane created later takes its first report like any other (review
+    /// F134). A value that is a valid request with a new id goes to the request observers; an
+    /// empty value (the command cleared it), an invalid one, or a repeated id is ignored.
     func handlePaneRequestReport(paneId: Int, value: String) {
-        guard paneRequestPrimed.contains(paneId) else {
-            paneRequestPrimed.insert(paneId)
+        if paneRequestPrimed.insert(paneId).inserted, paneRequestPossiblyStale.remove(paneId) != nil {
             if let request = RemoteTmuxPaneRequest(optionValue: value) {
                 lastPaneRequestID[paneId] = request.id
             }

@@ -174,9 +174,12 @@ final class RemoteTmuxControlConnection {
     var paneForegroundStates: [Int: PaneForegroundState] = [:]
     /// Latest hook values, retained for mirrors created after subscription delivery.
     var paneAgentStatuses: [Int: RemoteTmuxAgentStatus] = [:]
-    /// Panes whose `@cmux_request` subscription has reported its first value. That first value
-    /// is whatever an earlier command left behind, so it is never a new request (BACKLOG 9a).
+    /// Panes whose `@cmux_request` subscription has reported its first value (BACKLOG 9a).
     var paneRequestPrimed: Set<Int> = []
+    /// Panes the connection knew when it attached or reconnected. Their first `@cmux_request`
+    /// report may be a value an earlier command left behind, so it is not taken. A pane created
+    /// later cannot hold such a value, and its first report is a request (review F134).
+    var paneRequestPossiblyStale: Set<Int> = []
     /// The id of the last request taken from each pane, so a repeated value is not taken twice.
     var lastPaneRequestID: [Int: String] = [:]
     /// In-flight close-time activity queries by token (see
@@ -1626,8 +1629,10 @@ final class RemoteTmuxControlConnection {
         // rest of the connection's life.
         borderStatusSubscribedWindows.removeAll()
         borderStatusByWindow.removeAll()
-        // The new client's request subscriptions report their current value first again.
+        // The new client's request subscriptions report their current value first again, and
+        // for the panes known now that value may be one left during the outage.
         paneRequestPrimed.removeAll()
+        markPaneRequestsPossiblyStale()
         // Windows may close during the outage, and a restarted server reuses ids from @0, so
         // every status line goes; the rows empty until tmux reports again (review F90).
         for windowId in statusLines.removeAll() { observers.emitStatusLineChanged(windowId) }
