@@ -576,6 +576,33 @@ fi
 
 "$TMUX_BIN" -S "$sock" kill-server >/dev/null 2>&1
 
+# Last, because it switches the app to the beta multiplexer.
+check C10 "with the multiplexer, another client detaching keeps the marker; cmux's detach removes it (F140)"
+TAG_BUNDLE="$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/./g; s/^\.+//; s/\.+$//')"
+defaults write "com.cmuxterm.app.debug.$TAG_BUNDLE" remoteTmux.multiplexer.beta.enabled -bool true
+S10="mux$$"
+sock10="$(new_server c10 "$S10")"
+pane10="$(t "$sock10" display -p -t "=$S10:" '#{pane_id}')"
+pid10="$(t "$sock10" display -p '#{pid}')"
+marker10() { t "$sock10" show-environment -t "=$S10" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null; }
+cli tmux-mirror --socket-path "$sock10" --no-focus attach "$S10" >/dev/null 2>&1
+wait_workspace "$S10" >/dev/null
+expect "the attach sets the marker" wait_until 10 bash -c '[ "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" = CMUX_REMOTE_TMUX_MIRROR=1 ]' _ "$TMUX_BIN" "$sock10" "$S10"
+info "clients: $(t "$sock10" list-clients -F '#{session_name}/#{client_control_mode}' | tr '\n' ' ')"
+# A plain terminal client on the mirrored session comes and goes.
+( sleep 20 | script -q /dev/null "$TMUX_BIN" -S "$sock10" attach -t "=$S10" >/dev/null 2>&1 & )
+expect "a plain client attached" wait_until 10 bash -c '"$1" -S "$2" list-clients -t "=$3" -F "#{client_control_mode}" | grep -qx 0' _ "$TMUX_BIN" "$sock10" "$S10"
+t "$sock10" list-clients -t "=$S10" -F '#{client_name} #{client_control_mode}' | awk '$2 == 0 { print $1 }' | while read -r c; do t "$sock10" detach-client -t "$c"; done
+expect "the plain client left" wait_until 10 bash -c '! "$1" -S "$2" list-clients -t "=$3" -F "#{client_control_mode}" | grep -qx 0' _ "$TMUX_BIN" "$sock10" "$S10"
+sleep 1
+expect "the marker stays while cmux mirrors the session" [ "$(marker10)" = CMUX_REMOTE_TMUX_MIRROR=1 ]
+env TMUX="$sock10,$pid10,0" TMUX_PANE="$pane10" CMUX_SOCKET_PATH="$APP_SOCK" "$CLI_BIN" tmux-mirror detach > "$ROOT/c10.out" 2>&1
+info "detach: $(cat "$ROOT/c10.out")"
+expect "cmux's client leaves the server" wait_until 15 bash -c '! "$1" -S "$2" list-clients -F "#{client_control_mode}" | grep -qx 1' _ "$TMUX_BIN" "$sock10"
+expect "and the marker is gone" wait_until 5 bash -c '[ -z "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" ]' _ "$TMUX_BIN" "$sock10" "$S10"
+"$TMUX_BIN" -S "$sock10" kill-server >/dev/null 2>&1
+defaults write "com.cmuxterm.app.debug.$TAG_BUNDLE" remoteTmux.multiplexer.beta.enabled -bool false
+
 echo
 echo "passed: $PASSES  failed: $FAILURES"
 [ "$FAILURES" -gt 0 ] && echo "failed checks: ${FAILED_IDS[*]}"

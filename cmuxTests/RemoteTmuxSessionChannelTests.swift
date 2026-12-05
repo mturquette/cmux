@@ -56,11 +56,15 @@ import Testing
                 RemoteTmuxControlConnection.mirrorMarkerEnvironmentKey: "1",
                 "CMUX_WORKSPACE_ID": "workspace-1",
             ]
-        )
-        // The identity pairs, unsetting the terminal that started the tmux server, and the hook
-        // that removes the marker with the last control client (review F135).
+        ) + [
+            // Review F140: the marker's release hook goes on the shared stream's own (view)
+            // session, $1 here, where cmux's control client is, not on the mirrored session.
+            RemoteTmuxControlConnection.mirrorMarkerReleaseHookCommand(viewSession: "$1", markedSessionId: 7),
+        ]
+        // The identity pairs, unsetting the terminal that started the tmux server, and the hook.
         #expect(expected.count == 4)
         #expect(expected.contains("set-environment -t $7 -r CMUX_SURFACE_ID"))
+        #expect(!expected.contains { $0.hasPrefix("set-hook -t $7") })
 
         channel.setMirrorEnvironment(["CMUX_WORKSPACE_ID": "workspace-1"])
         let identityCommands = source.sentCommands.filter { $0.hasPrefix("set-environment ") || $0.hasPrefix("set-hook ") }

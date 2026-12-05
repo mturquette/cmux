@@ -205,21 +205,51 @@ import Testing
 /// Review F135: the mirror marker goes away when the session's last control client leaves.
 @MainActor
 @Suite struct RemoteTmuxMirrorMarkerReleaseTests {
-    /// The attach installs a session hook. When a client detaches (or its connection is lost),
-    /// the hook removes `CMUX_REMOTE_TMUX_MIRROR` if no control client remains on the session.
-    /// tmux before 3.4 has no client loop (`#{L:}` is empty there), so it removes the marker
-    /// only when no client at all remains.
-    @Test func theAttachInstallsAHookThatRemovesTheMarkerWithTheLastControlClient() {
+    private static let condition = "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},"
+        + "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}}}"
+
+    /// A per-session mirror installs a hook on its own session. When a client detaches (or its
+    /// connection is lost), the hook removes `CMUX_REMOTE_TMUX_MIRROR` if no control client
+    /// remains on the session. tmux before 3.4 has no client loop (`#{L:}` is empty there), so it
+    /// removes the marker only when no client at all remains.
+    @Test func aSessionMirrorInstallsAHookThatRemovesTheMarkerWithTheLastControlClient() throws {
+        #expect(RemoteTmuxControlConnection.mirrorMarkerReleaseHookCommand(target: "$7")
+            == "set-hook -t $7 'client-detached[83]' \"if-shell -F '\(Self.condition)' "
+            + "'set-environment -u CMUX_REMOTE_TMUX_MIRROR'\"")
+        let connection = RemoteTmuxControlConnection(host: RemoteTmuxHost(destination: "user@host"), sessionName: "work")
+        let pipe = Pipe()
+        let writer = RemoteTmuxControlPipeWriter(
+            handle: pipe.fileHandleForWriting, label: "marker-release-test", maxPendingBytes: 1 << 16, onFailure: {}
+        )
+        connection.installStdinWriterForTesting(writer)
+        connection.handleMessageForTesting(.enter)
+        connection.handleMessageForTesting(.commandResult(commandNumber: 0, lines: [], isError: false))
+        defer { connection.stop() }
+        connection.pushMirrorSessionEnvironment()
+        writer.close()
+        let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
+        try? pipe.fileHandleForReading.close()
+        let sent = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+        let marker = try #require(sent.firstIndex { $0.contains("CMUX_REMOTE_TMUX_MIRROR '1'") })
+        let hook = try #require(sent.firstIndex(of: RemoteTmuxControlConnection.mirrorMarkerReleaseHookCommand(target: "'work'")))
+        // The marker is set before the hook, so a detach racing the attach cannot leave it.
+        #expect(marker < hook)
+    }
+
+    /// Review F140: with the multiplexer, cmux's control client sits on the hidden view session,
+    /// not on the session it mirrors. A hook on the mirrored session would see no control client
+    /// there and remove the marker when any other client left. So the hook goes on the view
+    /// session, one entry per mirrored session, and removes that session's marker when cmux's
+    /// own client leaves the view session.
+    @Test func aMultiplexedSessionsMarkerGoesWithTheViewSessionsClient() {
+        #expect(RemoteTmuxControlConnection.mirrorMarkerReleaseHookCommand(viewSession: "$1", markedSessionId: 7)
+            == "set-hook -t $1 'client-detached[1007]' \"if-shell -F '\(Self.condition)' "
+            + "'set-environment -t $7 -u CMUX_REMOTE_TMUX_MIRROR'\"")
+        // The shared setup commands carry no hook: each caller installs the one that fits it.
         let commands = RemoteTmuxControlConnection.mirrorEnvironmentSetupCommands(
             target: "$7", pairs: [RemoteTmuxControlConnection.mirrorMarkerEnvironmentKey: "1"]
         )
-        let condition = "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},"
-            + "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}}}"
-        #expect(commands.last == "set-hook -t $7 'client-detached[83]' \"if-shell -F '\(condition)' "
-            + "'set-environment -u CMUX_REMOTE_TMUX_MIRROR'\"")
-        // The marker itself is set before the hook, so a detach racing the attach cannot leave it.
-        #expect(commands.firstIndex { $0.contains("CMUX_REMOTE_TMUX_MIRROR '1'") } ?? .max
-            < commands.firstIndex { $0.hasPrefix("set-hook") } ?? .min)
+        #expect(!commands.contains { $0.hasPrefix("set-hook") })
     }
 }
 

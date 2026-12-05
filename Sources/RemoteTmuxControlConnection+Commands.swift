@@ -126,6 +126,9 @@ extension RemoteTmuxControlConnection {
             + "\"if-shell -F '\(condition)' 'set-environment -u \(mirrorMarkerEnvironmentKey)'\""
     }
 
+    /// The release hook for a session mirrored through the multiplexer (review F140).
+    static func mirrorMarkerReleaseHookCommand(viewSession: String, markedSessionId: Int) -> String { "" }
+
     /// Builds the `set-environment -t <target> KEY VALUE` command lines for a
     /// push, dropping any pair that could break the line-oriented control
     /// stream. Pure (and deterministic — sorted by key) so tests can pin the
