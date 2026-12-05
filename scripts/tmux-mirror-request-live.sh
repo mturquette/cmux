@@ -339,6 +339,32 @@ expect "with no other cmux, other commands exit 127" rc_is "$ROOT/c8q" 127
 t "$sock7" send-keys -t "$pane7" -l "command -v cmux > $ROOT/c8n.which; echo done > $ROOT/c8n.rc"
 t "$sock7" send-keys -t "$pane7" Enter
 wait_until 15 test -s "$ROOT/c8n.rc"
+
+check C9 "a clean detach removes the mirror marker when no other control client remains (F135)"
+S9="detach$$"
+sock9="$(new_server c9 "$S9")"
+pane9="$(t "$sock9" display -p -t "=$S9:" '#{pane_id}')"
+pid9="$(t "$sock9" display -p '#{pid}')"
+marker9() { t "$sock9" show-environment -t "=$S9" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null; }
+cli tmux-mirror --socket-path "$sock9" --no-focus attach "$S9" >/dev/null 2>&1
+wait_workspace "$S9" >/dev/null
+expect "the attach sets the marker" wait_until 10 bash -c '[ "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" = CMUX_REMOTE_TMUX_MIRROR=1 ]' _ "$TMUX_BIN" "$sock9" "$S9"
+# A second control client (another app, say) keeps the marker through this app's detach.
+( sleep 600 | "$TMUX_BIN" -S "$sock9" -C attach -t "=$S9" >/dev/null 2>&1 & )
+wait_until 10 bash -c '[ "$("$1" -S "$2" list-clients -t "=$3" -F x | wc -l)" -ge 2 ]' _ "$TMUX_BIN" "$sock9" "$S9"
+env TMUX="$sock9,$pid9,0" TMUX_PANE="$pane9" CMUX_SOCKET_PATH="$APP_SOCK" "$CLI_BIN" tmux-mirror detach > "$ROOT/c9.out" 2>&1
+info "detach: $(cat "$ROOT/c9.out")"
+expect "the app's control client leaves" wait_until 15 bash -c '[ "$("$1" -S "$2" list-clients -t "=$3" -F x | wc -l)" -eq 1 ]' _ "$TMUX_BIN" "$sock9" "$S9"
+expect "another control client keeps the marker" [ "$(marker9)" = CMUX_REMOTE_TMUX_MIRROR=1 ]
+"$TMUX_BIN" -S "$sock9" detach-client -s "=$S9" >/dev/null 2>&1
+cli tmux-mirror --socket-path "$sock9" --no-focus attach "$S9" >/dev/null 2>&1
+expect "attached again" wait_until 15 bash -c '[ "$("$1" -S "$2" list-clients -t "=$3" -F x | wc -l)" -eq 1 ]' _ "$TMUX_BIN" "$sock9" "$S9"
+sleep 2
+env TMUX="$sock9,$pid9,0" TMUX_PANE="$pane9" CMUX_SOCKET_PATH="$APP_SOCK" "$CLI_BIN" tmux-mirror detach > "$ROOT/c9b.out" 2>&1
+info "detach: $(cat "$ROOT/c9b.out")"
+expect "the last control client leaves" wait_until 15 bash -c '[ "$("$1" -S "$2" list-clients -t "=$3" -F x | wc -l)" -eq 0 ]' _ "$TMUX_BIN" "$sock9" "$S9"
+expect "and the marker is gone" wait_until 5 bash -c '[ -z "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" ]' _ "$TMUX_BIN" "$sock9" "$S9"
+"$TMUX_BIN" -S "$sock9" kill-server >/dev/null 2>&1
 expect "a pane that is not mirrored has no helper cmux" bash -c '! grep -qF "/.local/share/cmux/tmux-agent/" "$1"' _ "$ROOT/c8n.which"
 # ---------------------------------------------------------------------------
 # ssh: the VM's own sshd on localhost, which the loopback link tests also use. ssh-tmux mirrors

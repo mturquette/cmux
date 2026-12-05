@@ -57,17 +57,18 @@ import Testing
                 "CMUX_WORKSPACE_ID": "workspace-1",
             ]
         )
-        // The identity pairs, plus unsetting the terminal that started the tmux server.
-        #expect(expected.count == 3)
+        // The identity pairs, unsetting the terminal that started the tmux server, and the hook
+        // that removes the marker with the last control client (review F135).
+        #expect(expected.count == 4)
         #expect(expected.contains("set-environment -t $7 -r CMUX_SURFACE_ID"))
 
         channel.setMirrorEnvironment(["CMUX_WORKSPACE_ID": "workspace-1"])
-        let identityCommands = source.sentCommands.filter { $0.hasPrefix("set-environment ") }
+        let identityCommands = source.sentCommands.filter { $0.hasPrefix("set-environment ") || $0.hasPrefix("set-hook ") }
         #expect(identityCommands == expected, "setting the identity on a connected stream publishes it")
 
         source.sentCommands.removeAll()
         source.fireReconnectReady()
-        #expect(source.sentCommands.filter { $0.hasPrefix("set-environment ") } == expected,
+        #expect(source.sentCommands.filter { $0.hasPrefix("set-environment ") || $0.hasPrefix("set-hook ") } == expected,
                 "a reconnect republishes the identity")
 
         channel.detach()
