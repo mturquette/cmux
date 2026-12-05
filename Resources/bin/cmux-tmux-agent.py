@@ -299,6 +299,10 @@ def mirrored(context):
     return marker.strip() == 'CMUX_REMOTE_TMUX_MIRROR=1'
 
 
+# The messages below stay in English on purpose: this helper runs with python3 on the remote host,
+# outside the app bundle, so it cannot read the string catalog. The Swift CLI prints the same
+# messages from the catalog (cli.markdown.mirrorPane.*) (review F136).
+#
 # How long the command waits for the reply (R5). One attempt: the app takes the first value of a
 # pane created after it attached, so a second request with a new id could only open the file twice
 # (review F134).

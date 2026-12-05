@@ -647966,6 +647966,48 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@ 的伺服器上沒有 tmux 工作階段。" } }
       }
     },
+    "cli.markdown.mirrorPane.optionIgnored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "cmux: %@ is ignored in a tmux mirror pane; the file opens beside the window tabs." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "cmux: يتم تجاهل %@ في جزء مرآة tmux؛ يُفتح الملف بجانب علامات تبويب النافذة." } },
+        "de": { "stringUnit": { "state": "translated", "value": "cmux: %@ wird in einem tmux-Spiegelbereich ignoriert; die Datei öffnet sich neben den Fenster-Tabs." } },
+        "es": { "stringUnit": { "state": "translated", "value": "cmux: %@ se ignora en un panel espejo de tmux; el archivo se abre junto a las pestañas de ventana." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "cmux : %@ est ignoré dans un volet miroir tmux ; le fichier s’ouvre à côté des onglets de fenêtre." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "cmux: tmux ミラーのペインでは %@ は無視されます。ファイルはウィンドウタブの横に開きます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "cmux: tmux 미러 창에서는 %@이(가) 무시됩니다. 파일은 창 탭 옆에 열립니다." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "cmux：在 tmux 镜像窗格中会忽略 %@；文件会在窗口标签页旁打开。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "cmux：在 tmux 鏡像窗格中會忽略 %@；檔案會在視窗分頁旁開啟。" } }
+      }
+    },
+    "cli.markdown.mirrorPane.noAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No cmux app is mirroring this pane (no answer within 10 seconds)." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا يوجد تطبيق cmux يعكس هذا الجزء (لا رد خلال 10 ثوانٍ)." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Keine cmux-App spiegelt diesen Bereich (keine Antwort innerhalb von 10 Sekunden)." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ninguna app de cmux refleja este panel (sin respuesta en 10 segundos)." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Aucune app cmux ne reflète ce volet (pas de réponse en 10 secondes)." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このペインをミラーしている cmux アプリはありません（10 秒以内に応答がありませんでした）。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 창을 미러링하는 cmux 앱이 없습니다(10초 안에 응답 없음)." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有 cmux 应用在镜像此窗格（10 秒内无响应）。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "沒有 cmux App 在鏡像此窗格（10 秒內無回應）。" } }
+      }
+    },
+    "cli.markdown.mirrorPane.pathTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The path is too long for a request from a tmux mirror pane." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "المسار طويل جدًا لطلب من جزء مرآة tmux." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Der Pfad ist zu lang für eine Anfrage aus einem tmux-Spiegelbereich." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La ruta es demasiado larga para una solicitud desde un panel espejo de tmux." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Le chemin est trop long pour une requête depuis un volet miroir tmux." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "パスが長すぎるため、tmux ミラーのペインから要求できません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "경로가 너무 길어 tmux 미러 창에서 요청할 수 없습니다." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "路径过长，无法从 tmux 镜像窗格发出请求。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "路徑過長，無法從 tmux 鏡像窗格發出請求。" } }
+      }
+    },
     "dialog.remoteTmux.newSessionFailed.localMessage": {
       "extractionState": "manual",
       "localizations": {
