@@ -365,6 +365,94 @@ info "detach: $(cat "$ROOT/c9b.out")"
 expect "the last control client leaves" wait_until 15 bash -c '[ "$("$1" -S "$2" list-clients -t "=$3" -F x | wc -l)" -eq 0 ]' _ "$TMUX_BIN" "$sock9" "$S9"
 expect "and the marker is gone" wait_until 5 bash -c '[ -z "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" ]' _ "$TMUX_BIN" "$sock9" "$S9"
 "$TMUX_BIN" -S "$sock9" kill-server >/dev/null 2>&1
+
+# ---------------------------------------------------------------------------
+# Step 4: focus (Q-V4), reuse (Q-V5) and the app used last (Q-V3).
+# ask_focus <sock> <pane> <id> <path>: like ask, with "focus": true.
+ask_focus() {
+  send_request "$1" "$2" "$(python3 -I -c 'import json, sys; print(json.dumps({"id": sys.argv[1], "pane": sys.argv[2], "verb": "markdown.open", "path": sys.argv[3], "focus": True}, ensure_ascii=False))' "$3" "$2" "$4")"
+  wait_reply "$1" "$3" 10 && [ "$(reply_field "$1" "$2" id)" = "$3" ]
+}
+# focused_markdown <workspace id>: 1 when the workspace's focused surface is a Markdown viewer.
+focused_markdown() {
+  cli rpc surface.list "{\"workspace_id\":\"$1\"}" 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+print(sum(1 for s in d.get("surfaces", []) if str(s.get("type", "")) == "markdown" and s.get("focused") is True))'
+}
+focused_is() { [ "$(focused_markdown "$1")" = "$2" ]; }
+# A terminal surface of the mirror workspace, for typing through the app.
+mirror_terminal() {
+  cli rpc surface.list "{\"workspace_id\":\"$1\"}" 2>/dev/null | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin); d = d.get("result", d)
+for s in d.get("surfaces", []):
+    if str(s.get("type", "")) == "terminal":
+        print(s.get("id")); break'
+}
+printf '# D2\n' > "$ROOT/docs/d2.md"
+printf '# D2 focus\n' > "$ROOT/docs/d2f.md"
+cli rpc workspace.select "{\"workspace_id\":\"$ws\"}" >/dev/null 2>&1
+TERM_SURF="$(mirror_terminal "$ws")"
+cli rpc surface.focus "{\"surface_id\":\"$TERM_SURF\"}" >/dev/null 2>&1
+# Type once through the app, so this app holds the mark for D2 and D3.
+cli send --surface "$TERM_SURF" " " >/dev/null 2>&1
+sleep 2
+
+check D2 "a request's tab opens without focus unless --focus true (T6, Q-V4)"
+info "terminal surface $TERM_SURF"
+before="$(tab_count "$S")"
+expect "a request without --focus is answered" ask "$sock" "$pane" d2a "$ROOT/docs/d2.md"
+expect "its tab opened" wait_until 5 count_is "$S" $((before + 1))
+sleep 1
+expect "focus stayed off the viewer" focused_is "$ws" 0
+expect "a request with --focus true is answered" ask_focus "$sock" "$pane" d2b "$ROOT/docs/d2f.md"
+expect "its tab opened" wait_until 5 count_is "$S" $((before + 2))
+expect "and took focus" wait_until 5 focused_is "$ws" 1
+
+check D3 "a file already open reuses its tab (Q-V5)"
+cli rpc surface.focus "{\"surface_id\":\"$TERM_SURF\"}" >/dev/null 2>&1
+count="$(tab_count "$S")"
+printf '# D2 changed\n' > "$ROOT/docs/d2.md"
+expect "the repeat request is answered" ask "$sock" "$pane" d3a "$ROOT/docs/d2.md"
+sleep 1
+expect "no new tab" count_is "$S" "$count"
+expect "focus stayed off the viewer" focused_is "$ws" 0
+expect "with --focus true the open tab comes forward" ask_focus "$sock" "$pane" d3b "$ROOT/docs/d2.md"
+expect "still no new tab" count_is "$S" "$count"
+expect "and it has focus" wait_until 5 focused_is "$ws" 1
+
+check D1 "the app typed in last opens the file; another app's mark makes this one wait (T10, A2, Q-V3)"
+mark() { t "$sock" show-options -gqv @cmux_last_client 2>/dev/null; }
+printf '# D1\n' > "$ROOT/docs/d1.md"
+info "mark after typing through the app: $(mark)"
+expect "typing through the app set a mark" [ -n "$(mark)" ]
+expect "and the mark is not another app's" [ "$(mark)" != other ]
+# Another app (simulated) is used last: this app waits for it, then answers when nobody has.
+t "$sock" set-option -g @cmux_last_client other
+t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
+sleep 2
+count="$(tab_count "$S")"
+send_request "$sock" "$pane" "$(request_json d1a "$pane" "$ROOT/docs/d1.md")"
+expect "no answer while the other app may still answer" no_reply_within "$sock" d1a 2
+expect "answered once the grace has passed and nobody answered" wait_reply "$sock" d1a 8
+expect "one tab opened" wait_until 5 count_is "$S" $((count + 1))
+# The other app answers within the grace (simulated by a reply): this app opens nothing.
+t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
+count="$(tab_count "$S")"
+send_request "$sock" "$pane" "$(request_json d1b "$pane" "$ROOT/docs/d2f.md")"
+sleep 1
+t "$sock" set-option -p -t "$pane" @cmux_reply '{"id":"d1b","ok":true,"message":"other app"}'
+sleep 5
+expect "an answer from the other app keeps this app from opening the file" count_is "$S" "$count"
+expect "and this app did not overwrite the reply" [ "$(reply_field "$sock" "$pane" message)" = "other app" ]
+t "$sock" set-option -pu -t "$pane" @cmux_request >/dev/null 2>&1
+t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
+# Typing through this app takes the mark back, and a request is answered at once.
+cli send --surface "$TERM_SURF" " " >/dev/null 2>&1
+expect "typing takes the mark back" wait_until 5 bash -c '[ "$("$1" -S "$2" show-options -gqv @cmux_last_client)" != other ]' _ "$TMUX_BIN" "$sock"
+sleep 2
+expect "a request is answered well inside the grace" ask "$sock" "$pane" d1c "$ROOT/docs/d1.md" 2
 expect "a pane that is not mirrored has no helper cmux" bash -c '! grep -qF "/.local/share/cmux/tmux-agent/" "$1"' _ "$ROOT/c8n.which"
 # ---------------------------------------------------------------------------
 # ssh: the VM's own sshd on localhost, which the loopback link tests also use. ssh-tmux mirrors

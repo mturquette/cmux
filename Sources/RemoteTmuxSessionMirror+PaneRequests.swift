@@ -18,9 +18,9 @@ extension RemoteTmuxSessionMirror {
             openLocal: { path, tabID, focus, fontSize in
                 Self.openLocalFile(in: workspace, path: path, beside: tabID, focus: focus, fontSize: fontSize)
             },
-            openRemote: { path, surfaceID in
+            openRemote: { path, surfaceID, focus in
                 AppDelegate.shared?.remoteTmuxController.mirrorFileOpener
-                    .openRequested(workspace: workspace, surfaceID: surfaceID, path: path) ?? false
+                    .openRequested(workspace: workspace, surfaceID: surfaceID, path: path, focus: focus) ?? false
             }
         )
         let reply = router.handle(paneId: paneId, request: request)

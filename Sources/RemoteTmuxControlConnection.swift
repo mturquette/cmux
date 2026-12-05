@@ -182,6 +182,11 @@ final class RemoteTmuxControlConnection {
     var paneRequestPossiblyStale: Set<Int> = []
     /// The id of the last request taken from each pane, so a repeated value is not taken twice.
     var lastPaneRequestID: [Int: String] = [:]
+    /// The last value tmux reported for `@cmux_last_client`, the app the owner typed in last
+    /// (Q-V3); nil before the first report.
+    var lastClientKnownValue: String?
+    /// Requests waiting for the app used last to answer, by pane (Q-V3).
+    var deferredPaneRequestTasks: [Int: Task<Void, Never>] = [:]
     /// In-flight close-time activity queries by token (see
     /// ``queryWindowActivity(windowId:completion:)``). Failed with `nil` when the
     /// control stream becomes unusable, so a pending close decision falls back to

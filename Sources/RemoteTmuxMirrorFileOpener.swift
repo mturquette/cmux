@@ -40,7 +40,8 @@ final class RemoteTmuxMirrorFileOpener {
     private let now: () -> Date
     private let sourceLookup: @MainActor (Workspace, UUID) -> RemoteTmuxMirrorFileSource?
     private let directoryLookup: @MainActor (Workspace, UUID) -> String?
-    private let present: @MainActor (Workspace, UUID, String) -> Presentation
+    /// Opens the local copy; the last argument says whether its tab takes focus (Q-V4).
+    private let present: @MainActor (Workspace, UUID, String, Bool) -> Presentation
     private let report: @MainActor (Error, UUID) -> Void
     private let requiresSelectedWorkspace: Bool
     private let isWorkspaceSelected: @MainActor (Workspace) -> Bool
@@ -75,7 +76,7 @@ final class RemoteTmuxMirrorFileOpener {
         directoryLookup: @escaping @MainActor (Workspace, UUID) -> String? = { workspace, surfaceID in
             workspace.remoteTmuxMirrorPaneDirectory(surfaceID: surfaceID)
         },
-        present: @escaping @MainActor (Workspace, UUID, String) -> Presentation = RemoteTmuxMirrorFileOpener.presentInCmux,
+        present: @escaping @MainActor (Workspace, UUID, String, Bool) -> Presentation = RemoteTmuxMirrorFileOpener.presentInCmux,
         report: @escaping @MainActor (Error, UUID) -> Void,
         requiresSelectedWorkspace: Bool = true,
         isWorkspaceSelected: @escaping @MainActor (Workspace) -> Bool = { workspace in
@@ -146,7 +147,7 @@ final class RemoteTmuxMirrorFileOpener {
     ///
     /// - Returns: false when the pane is not an ssh or et mirror pane.
     @discardableResult
-    func openRequested(workspace: Workspace, surfaceID: UUID, path: String) -> Bool {
+    func openRequested(workspace: Workspace, surfaceID: UUID, path: String, focus: Bool = false) -> Bool {
         guard let source = sourceLookup(workspace, surfaceID) else { return false }
         tasks[surfaceID]?.task.cancel()
         if let refusal = source.refusal {
@@ -155,7 +156,7 @@ final class RemoteTmuxMirrorFileOpener {
         }
         // The command was told the file is on its way, so it opens even if the person has
         // moved to another workspace meanwhile (review F109).
-        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false, requested: true)
+        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false, requested: true, focus: true)
         return true
     }
 
@@ -174,7 +175,8 @@ final class RemoteTmuxMirrorFileOpener {
         tokens: [String],
         source: RemoteTmuxMirrorFileSource,
         isRefresh: Bool,
-        requested: Bool = false
+        requested: Bool = false,
+        focus: Bool = true
     ) {
         tasks[surfaceID]?.task.cancel()
         let requestID = UUID()
@@ -198,7 +200,7 @@ final class RemoteTmuxMirrorFileOpener {
                     }
                     return
                 }
-                self.show(copy, workspace: workspace, surfaceID: surfaceID, source: source)
+                self.show(copy, workspace: workspace, surfaceID: surfaceID, source: source, focus: focus)
             } catch is CancellationError {
                 return
             } catch {
@@ -314,8 +316,8 @@ final class RemoteTmuxMirrorFileOpener {
         return true
     }
 
-    private func show(_ copy: Copy, workspace: Workspace, surfaceID: UUID, source: RemoteTmuxMirrorFileSource) {
-        switch present(workspace, surfaceID, copy.localPath) {
+    private func show(_ copy: Copy, workspace: Workspace, surfaceID: UUID, source: RemoteTmuxMirrorFileSource, focus: Bool) {
+        switch present(workspace, surfaceID, copy.localPath, focus) {
         case .markdown(let panel):
             openCopies[copy.localPath] = WeakMarkdownPanel(panel: panel)
             let remotePath = copy.remotePath
@@ -344,16 +346,16 @@ final class RemoteTmuxMirrorFileOpener {
             report(refusal, surfaceID)
             return
         }
-        start(workspace: workspace, surfaceID: surfaceID, tokens: [remotePath], source: source, isRefresh: true)
+        start(workspace: workspace, surfaceID: surfaceID, tokens: [remotePath], source: source, isRefresh: true, focus: false)
     }
 
     // MARK: - Presenting
 
     /// Opens the local copy the way a local Command-click would: Markdown in the
     /// Markdown viewer, other routed files in their cmux viewer.
-    static func presentInCmux(workspace: Workspace, surfaceID: UUID, path: String) -> Presentation {
+    static func presentInCmux(workspace: Workspace, surfaceID: UUID, path: String, focus: Bool) -> Presentation {
         if FileRouteSettingsStore.isMarkdownPath(path),
-           let panel = workspace.openOrFocusMarkdownSplit(from: surfaceID, filePath: path) {
+           let panel = workspace.openOrFocusMarkdownSplit(from: surfaceID, filePath: path, focus: focus) {
             // Socket reads (`surface.list`) come from a published snapshot; a tab opened outside
             // a socket call must republish it, or agents cannot find the viewer (review F111).
             TerminalController.shared.externalTopologyDidChange()
