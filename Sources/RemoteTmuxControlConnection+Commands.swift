@@ -114,12 +114,14 @@ extension RemoteTmuxControlConnection {
             + mirrorRemovedEnvironmentKeys.map { "set-environment -t \(target) -r \($0)" }
     }
 
-    /// True when no control client is on the hook's session: none is attached at all, or the
-    /// client loop (`#{L:}`, tmux 3.4) lists clients but none is a control client on this
-    /// session. Before 3.4 the loop is empty, so only the first half can hold.
+    /// True when no control client is left anywhere on the server (review F142). Another cmux
+    /// may mirror the session from its own view session or by another route, and a hook cannot
+    /// tell which control client is which app, so any control client keeps the marker. That
+    /// errs towards a stale marker (a 10-second wait) over a missing one (a wrong answer).
+    /// Counting needs the client loop (`#{L:}`, tmux 3.4); on an older server the version test
+    /// fails and the marker stays.
     private static let noControlClientCondition =
-        "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},"
-        + "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}}}"
+        "#{&&:#{e|>=|f|0:#{s/[^0-9.]//:version},3.4},#{==:#{L:#{?#{client_control_mode},x,}},}}"
 
     /// The session hook that removes ``mirrorMarkerEnvironmentKey`` when the session's last
     /// control client leaves (review F135). Without it, `cmux markdown open` in a session no app
