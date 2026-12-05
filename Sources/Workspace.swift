@@ -10569,22 +10569,22 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
     /// Returns `nil` when no existing viewer matches and split creation
     /// fails, so callers can fall back to the preferred editor / system opener.
     @discardableResult
+    /// Opens `filePath` in the Markdown viewer, or reuses the viewer that already shows it.
+    /// `focus` false leaves focus where it is: a new tab opens behind, a reused one stays put
+    /// (`cmux markdown open` from a mirror pane, Q-V4 and Q-V5).
     func openOrFocusMarkdownSplit(
         from panelId: UUID,
-        filePath: String
+        filePath: String,
+        focus: Bool = true
     ) -> MarkdownPanel? {
         guard !isRetiredFromOwningTabManager else { return nil }
-        let canonical = (filePath as NSString).resolvingSymlinksInPath
-        for (existingId, panel) in panels {
-            guard let md = panel as? MarkdownPanel else { continue }
-            if (md.filePath as NSString).resolvingSymlinksInPath == canonical {
-                focusPanel(existingId)
-                return md
-            }
+        if let existingId = markdownPanelId(showing: filePath), let md = panels[existingId] as? MarkdownPanel {
+            if focus { focusPanel(existingId) }
+            return md
         }
 
         if let targetPane = remoteTmuxMirrorViewerPane(forSourcePanelId: panelId) ?? preferredRightSideTargetPane(fromPanelId: panelId) {
-            return newMarkdownSurface(inPane: targetPane, filePath: filePath, focus: true)
+            return newMarkdownSurface(inPane: targetPane, filePath: filePath, focus: focus)
         }
 
         return newMarkdownSplit(
@@ -10592,8 +10592,17 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
             orientation: .horizontal,
             insertFirst: false,
             filePath: filePath,
-            focus: true
+            focus: focus
         )
+    }
+
+    /// The Markdown viewer in this workspace that shows `filePath`, symlinks resolved.
+    func markdownPanelId(showing filePath: String) -> UUID? {
+        let canonical = (filePath as NSString).resolvingSymlinksInPath
+        return panels.first { _, panel in
+            guard let md = panel as? MarkdownPanel else { return false }
+            return (md.filePath as NSString).resolvingSymlinksInPath == canonical
+        }?.key
     }
 
     func newMarkdownSplit(

@@ -18,9 +18,9 @@ extension RemoteTmuxSessionMirror {
             openLocal: { path, tabID, focus, fontSize in
                 Self.openLocalFile(in: workspace, path: path, beside: tabID, focus: focus, fontSize: fontSize)
             },
-            openRemote: { path, surfaceID in
+            openRemote: { path, surfaceID, focus in
                 AppDelegate.shared?.remoteTmuxController.mirrorFileOpener
-                    .openRequested(workspace: workspace, surfaceID: surfaceID, path: path) ?? false
+                    .openRequested(workspace: workspace, surfaceID: surfaceID, path: path, focus: focus) ?? false
             }
         )
         let reply = router.handle(paneId: paneId, request: request)
@@ -64,6 +64,15 @@ extension RemoteTmuxSessionMirror {
         }
         guard FileManager.default.isReadableFile(atPath: resolved) else {
             return "cmux cannot read \(path)."
+        }
+        // Q-V5: a file already open reuses its tab, which reloads and comes forward only with
+        // --focus true, so a command run in a loop cannot pile up tabs.
+        if let existingId = workspace.markdownPanelId(showing: path),
+           let existing = workspace.panels[existingId] as? MarkdownPanel {
+            _ = existing.reloadFromDisk()
+            if let fontSize { _ = existing.setFontSize(MarkdownFontSizeSettings.clamp(fontSize)) }
+            if focus { workspace.focusPanel(existingId) }
+            return nil
         }
         guard workspace.remoteTmuxMirrorMarkdownTab(
             from: tabID,

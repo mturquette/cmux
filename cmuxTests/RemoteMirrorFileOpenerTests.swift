@@ -20,6 +20,8 @@ import Testing
         var fetches: [RemoteTmuxMirrorFileFetchRequest] = []
         var homeLookups = 0
         var presented: [String] = []
+        /// Whether each presentation asked for focus (Q-V4).
+        var focuses: [Bool] = []
         var reported: [Error] = []
         var panels: [MarkdownPanel] = []
     }
@@ -133,7 +135,8 @@ import Testing
             now: { now },
             sourceLookup: { _, _ in state.source },
             directoryLookup: { _, _ in state.directory },
-            present: { workspace, _, path in
+            present: { workspace, _, path, focus in
+                recorder.focuses.append(focus)
                 recorder.presented.append(path)
                 let panel = MarkdownPanel(workspaceId: workspace.id, filePath: path)
                 recorder.panels.append(panel)
@@ -460,6 +463,22 @@ import Testing
         await waitForIdle(h.opener)
         #expect(h.recorder.presented.count == 1)
         #expect(h.recorder.reported.isEmpty)
+    }
+
+    /// Q-V4: a click focuses the copy's tab; a command's request focuses it only with
+    /// `--focus true`.
+    @Test func onlyAClickOrFocusTrueFocusesTheCopy() async throws {
+        let h = try harness()
+        defer { try? FileManager.default.removeItem(at: h.cache) }
+        h.fetcher.files["/home/owner/project/plan.md"] = Data("# Plan\n".utf8)
+
+        #expect(h.opener.open(workspace: h.workspace, surfaceID: h.surfaceID, tokens: ["/home/owner/project/plan.md"]))
+        await waitForIdle(h.opener)
+        #expect(h.opener.openRequested(workspace: h.workspace, surfaceID: h.surfaceID, path: "/home/owner/project/plan.md"))
+        await waitForIdle(h.opener)
+        #expect(h.opener.openRequested(workspace: h.workspace, surfaceID: h.surfaceID, path: "/home/owner/project/plan.md", focus: true))
+        await waitForIdle(h.opener)
+        #expect(h.recorder.focuses == [true, false, true])
     }
 
     static func regularFiles(in folder: URL) -> [String] {

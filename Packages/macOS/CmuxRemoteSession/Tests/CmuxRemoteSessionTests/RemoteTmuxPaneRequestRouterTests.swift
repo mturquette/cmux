@@ -11,7 +11,7 @@ import Testing
 
     private final class Calls {
         var local: [(path: String, tab: UUID, focus: Bool, fontSize: Double?)] = []
-        var remote: [(path: String, surface: UUID)] = []
+        var remote: [(path: String, surface: UUID, focus: Bool)] = []
     }
 
     private func router(
@@ -30,8 +30,8 @@ import Testing
                 calls.local.append((path, tab, focus, fontSize))
                 return localError
             },
-            openRemote: { path, surface in
-                calls.remote.append((path, surface))
+            openRemote: { path, surface, focus in
+                calls.remote.append((path, surface, focus))
                 return remoteTakes
             }
         )
@@ -72,6 +72,9 @@ import Testing
         #expect(calls.remote.count == 1)
         #expect(calls.remote.first?.path == "/notes/plan.md")
         #expect(calls.remote.first?.surface == surface)
+        // Q-V4: the request's focus reaches the fetch, so the copy's tab opens without focus
+        // unless the command asked for it.
+        #expect(calls.remote.first?.focus == true)
         #expect(calls.local.isEmpty)
     }
 
