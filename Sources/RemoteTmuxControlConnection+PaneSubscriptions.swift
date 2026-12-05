@@ -523,3 +523,21 @@ extension RemoteTmuxControlConnection {
         observers.emitPaneRequest(paneId, request)
     }
 }
+
+// MARK: - The app used last (Q-V3)
+
+extension RemoteTmuxControlConnection {
+    /// This app's mark in `@cmux_last_client`. One per app process, so every connection of this
+    /// app to a server carries the same mark.
+    nonisolated static let lastClientToken = ""
+    /// The session-level subscription to `@cmux_last_client`.
+    nonisolated static let lastClientSubscriptionName = "cmux_lastc"
+    /// How long a request waits when another app was used last, before this app takes it.
+    nonisolated static let lastClientGraceMilliseconds = 0
+
+    /// The one read that says whether a waiting request is still unanswered.
+    static func paneRequestTakeoverQuery(paneId: Int, id: String) -> String { "" }
+
+    /// Whether ``paneRequestTakeoverQuery(paneId:id:)`` found the request still waiting.
+    static func paneRequestTakeoverAllowed(_ lines: [String]?) -> Bool { false }
+}

@@ -25,9 +25,10 @@ public struct RemoteTmuxPaneRequestRouter {
     public var surfaceForPane: (_ paneId: Int) -> UUID?
     /// Opens a file on this Mac beside `tabID`; returns an error message, or nil on success.
     public var openLocal: (_ path: String, _ tabID: UUID, _ focus: Bool, _ fontSize: Double?) -> String?
-    /// Starts fetching and opening a file on the mirror's host for `surfaceID`; false when
+    /// Starts fetching and opening a file on the mirror's host for `surfaceID`, focusing its tab
+    /// when `focus` is true (Q-V4); false when
     /// that pane cannot fetch files.
-    public var openRemote: (_ path: String, _ surfaceID: UUID) -> Bool
+    public var openRemote: (_ path: String, _ surfaceID: UUID, _ focus: Bool) -> Bool
 
     /// A router with the given host, lookups and openers.
     public init(
@@ -35,7 +36,7 @@ public struct RemoteTmuxPaneRequestRouter {
         tabForPane: @escaping (_ paneId: Int) -> UUID?,
         surfaceForPane: @escaping (_ paneId: Int) -> UUID?,
         openLocal: @escaping (_ path: String, _ tabID: UUID, _ focus: Bool, _ fontSize: Double?) -> String?,
-        openRemote: @escaping (_ path: String, _ surfaceID: UUID) -> Bool
+        openRemote: @escaping (_ path: String, _ surfaceID: UUID, _ focus: Bool) -> Bool
     ) {
         self.host = host
         self.tabForPane = tabForPane
@@ -64,7 +65,7 @@ public struct RemoteTmuxPaneRequestRouter {
                 guard let surface = surfaceForPane(paneId) else {
                     return reply(false, "cmux does not show this pane (%\(paneId)).")
                 }
-                guard openRemote(request.path, surface) else {
+                guard openRemote(request.path, surface, true) else {
                     return reply(false, "cmux cannot fetch files from this pane.")
                 }
                 return reply(true, "Fetching \(name):\(request.path); cmux shows it when it arrives.")

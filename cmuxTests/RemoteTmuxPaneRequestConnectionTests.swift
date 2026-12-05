@@ -222,3 +222,108 @@ import Testing
             < commands.firstIndex { $0.hasPrefix("set-hook") } ?? .min)
     }
 }
+
+/// Q-V3 (owner answer a): with two apps mirroring one session, the app the owner last typed in
+/// opens the file. tmux cannot tell (a control client's `client_activity` does not move when it
+/// sends keys), so each app marks itself in the server-wide `@cmux_last_client` when it sends
+/// keystrokes, and watches that option.
+@MainActor
+@Suite struct RemoteTmuxLastClientTests {
+    private func connectedWire() -> (RemoteTmuxControlConnection, RemoteTmuxControlPipeWriter, Pipe) {
+        let connection = RemoteTmuxControlConnection(host: RemoteTmuxHost(destination: "user@host"), sessionName: "work")
+        let pipe = Pipe()
+        let writer = RemoteTmuxControlPipeWriter(
+            handle: pipe.fileHandleForWriting, label: "last-client-test", maxPendingBytes: 1 << 16, onFailure: {}
+        )
+        connection.installStdinWriterForTesting(writer)
+        connection.handleMessageForTesting(.enter)
+        connection.handleMessageForTesting(.commandResult(commandNumber: 0, lines: [], isError: false))
+        return (connection, writer, pipe)
+    }
+
+    private func sentCommands(_ writer: RemoteTmuxControlPipeWriter, _ pipe: Pipe) throws -> [String] {
+        writer.close()
+        let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
+        try? pipe.fileHandleForReading.close()
+        return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+    }
+
+    private func request(_ id: String, pane: Int) -> String {
+        #"{"id":"\#(id)","pane":"%\#(pane)","verb":"markdown.open","path":"/notes/plan.md"}"#
+    }
+
+    private var claim: String { "set-option -g @cmux_last_client \(RemoteTmuxControlConnection.lastClientToken)" }
+
+    /// Typing marks this app before the keys go out, once; after another app marks itself,
+    /// the next keystroke marks this app again.
+    @Test func keystrokesMarkThisAppOncePerChange() throws {
+        let (connection, writer, pipe) = connectedWire()
+        defer { connection.stop() }
+        connection.sendKeys(paneId: 7, data: Data("ab".utf8))
+        connection.sendKey(paneId: 7, key: try #require(RemoteTmuxKeyName(rawName: "enter")))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_lastc", value: "other"))
+        // Bytes that start with ESC may be the terminal answering a program's query (a cursor
+        // report, a colour reply, a focus event), which every mirroring app sends; they do not
+        // count as typing.
+        connection.sendKeys(paneId: 7, data: Data("\u{1b}[I".utf8))
+        connection.sendKeys(paneId: 7, data: Data("\u{1b}]11;rgb:0000/0000/0000\u{1b}\\".utf8))
+        connection.sendKeys(paneId: 7, data: Data("c".utf8))
+        let sent = try sentCommands(writer, pipe)
+        #expect(sent.filter { $0 == claim }.count == 2)
+        let escapeWrites = try #require(sent.firstIndex { $0.hasPrefix("send-keys -t %7 -H 1b 5b 49") })
+        #expect(sent[escapeWrites - 1] != claim)
+        let firstClaim = try #require(sent.firstIndex(of: claim))
+        let firstKeys = try #require(sent.firstIndex { $0.hasPrefix("send-keys") })
+        #expect(firstClaim < firstKeys)
+        #expect(RemoteTmuxControlConnection.lastClientToken.count >= 16)
+        #expect(RemoteTmuxControlConnection.lastClientToken.allSatisfy { $0.isLetter || $0.isNumber })
+    }
+
+    /// The attach watches the mark: one session-level subscription.
+    @Test func theAttachWatchesTheMark() throws {
+        let (connection, writer, pipe) = connectedWire()
+        defer { connection.stop() }
+        connection.requestWindowsAndSubscribeAfterAttach()
+        let sent = try sentCommands(writer, pipe)
+        #expect(sent.contains("refresh-client -B 'cmux_lastc::#{@cmux_last_client}'"))
+    }
+
+    /// tmux reports the changed subscriptions of one tick in name order, so the mark set before
+    /// a command ran is always seen before that command's request.
+    @Test func theMarkIsReportedBeforeRequests() {
+        #expect(RemoteTmuxControlConnection.lastClientSubscriptionName < RemoteTmuxControlConnection.paneRequestSubscriptionPrefix)
+    }
+
+    /// A request is taken at once when no app has marked itself or this app has; when another app
+    /// was used last, it waits for that app to answer.
+    @Test func aRequestWaitsWhenAnotherAppWasUsedLast() {
+        let (connection, _, _) = connectedWire()
+        defer { connection.stop() }
+        var ids: [String] = []
+        let token = connection.addObserver(onPaneRequest: { ids.append($1.id) })
+        defer { connection.removeObserver(token) }
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_lastc", value: "other"))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_9", value: request("a", pane: 9)))
+        #expect(ids.isEmpty)
+        connection.handleMessageForTesting(.subscriptionChanged(
+            name: "cmux_lastc", value: RemoteTmuxControlConnection.lastClientToken
+        ))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_9", value: request("b", pane: 9)))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_lastc", value: ""))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_9", value: request("c", pane: 9)))
+        #expect(ids == ["b", "c"])
+    }
+
+    /// If the app used last does not answer (it quit, or does not mirror this pane), this app
+    /// takes the request after a grace period, but only when tmux says in one read that the
+    /// request is still waiting and nobody has replied.
+    @Test func aWaitingRequestIsTakenOnlyIfStillUnanswered() {
+        #expect(RemoteTmuxControlConnection.paneRequestTakeoverQuery(paneId: 9, id: "abc")
+            == "display-message -p -t %9 '#{&&:#{==:#{@cmux_reply},},#{m:*abc*,#{@cmux_request}}}'")
+        #expect(RemoteTmuxControlConnection.paneRequestTakeoverAllowed(["1"]))
+        #expect(!RemoteTmuxControlConnection.paneRequestTakeoverAllowed(["0"]))
+        #expect(!RemoteTmuxControlConnection.paneRequestTakeoverAllowed(nil))
+        #expect(RemoteTmuxControlConnection.lastClientGraceMilliseconds >= 2_000)
+        #expect(RemoteTmuxControlConnection.lastClientGraceMilliseconds <= 4_000)
+    }
+}
