@@ -354,7 +354,15 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
         else { return }
         var pairs = mirrorEnvironment
         pairs[RemoteTmuxControlConnection.mirrorMarkerEnvironmentKey] = "1"
-        for command in RemoteTmuxControlConnection.mirrorEnvironmentSetupCommands(target: target, pairs: pairs) {
+        var commands = RemoteTmuxControlConnection.mirrorEnvironmentSetupCommands(target: target, pairs: pairs)
+        // cmux's control client is on the shared stream's view session, so the marker's release
+        // hook goes there, keyed by this session (review F140).
+        if let viewSessionId = underlying.sessionId, let markedSessionId = scopedSessionId {
+            commands.append(RemoteTmuxControlConnection.mirrorMarkerReleaseHookCommand(
+                viewSession: "$\(viewSessionId)", markedSessionId: markedSessionId
+            ))
+        }
+        for command in commands {
             guard underlying.send(command) else { return }
         }
         let installTarget = scopedSessionId.map { "$\($0)" } ?? scopedSessionName
