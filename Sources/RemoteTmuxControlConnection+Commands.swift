@@ -88,7 +88,9 @@ extension RemoteTmuxControlConnection {
         else { return }
         var pairs = mirrorEnvironment
         pairs[Self.mirrorMarkerEnvironmentKey] = "1"
+        // This connection's control client is on `target`, so the release hook goes there too.
         let commands = Self.mirrorEnvironmentSetupCommands(target: target, pairs: pairs)
+            + [Self.mirrorMarkerReleaseHookCommand(target: target)]
         if !commands.isEmpty {
             _ = sendBatchInternal(commands, kinds: commands.map { _ in .other })
         }
@@ -103,31 +105,44 @@ extension RemoteTmuxControlConnection {
     /// too, so the attach unsets them for the session's new panes (`set-environment -r`).
     static let mirrorRemovedEnvironmentKeys = ["CMUX_SURFACE_ID"]
 
-    /// Every command a mirror attach sends to set up the session's environment.
+    /// Every command a mirror attach sends to set up the session's environment. The marker's
+    /// release hook is not among them: where it goes depends on which session cmux's control
+    /// client is on (``mirrorMarkerReleaseHookCommand(target:)`` for a per-session mirror,
+    /// ``mirrorMarkerReleaseHookCommand(viewSession:markedSessionId:)`` for the multiplexer).
     static func mirrorEnvironmentSetupCommands(target: String, pairs: [String: String]) -> [String] {
         mirrorEnvironmentCommands(target: target, pairs: pairs)
             + mirrorRemovedEnvironmentKeys.map { "set-environment -t \(target) -r \($0)" }
-            + [mirrorMarkerReleaseHookCommand(target: target)]
     }
+
+    /// True when no control client is on the hook's session: none is attached at all, or the
+    /// client loop (`#{L:}`, tmux 3.4) lists clients but none is a control client on this
+    /// session. Before 3.4 the loop is empty, so only the first half can hold.
+    private static let noControlClientCondition =
+        "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},"
+        + "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}}}"
 
     /// The session hook that removes ``mirrorMarkerEnvironmentKey`` when the session's last
     /// control client leaves (review F135). Without it, `cmux markdown open` in a session no app
     /// mirrors any more would wait out its 10 seconds for an answer that cannot come.
     ///
     /// `client-detached` runs for a deliberate detach and for a client whose connection was
-    /// lost, after that client has left the list. The condition removes the marker when no
-    /// client is attached, or when the client loop (`#{L:}`, tmux 3.4) lists clients but none
-    /// is a control client on this session. Before 3.4 the loop is empty, so only the first
-    /// half can hold. A fixed hook index makes every attach replace its own entry.
+    /// lost, after that client has left the list. A fixed hook index makes every attach replace
+    /// its own entry. The entry stays in the server after cmux leaves; it does nothing on a
+    /// session without the marker.
     static func mirrorMarkerReleaseHookCommand(target: String) -> String {
-        let noControlClient = "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}"
-        let condition = "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},\(noControlClient)}}"
-        return "set-hook -t \(target) 'client-detached[83]' "
-            + "\"if-shell -F '\(condition)' 'set-environment -u \(mirrorMarkerEnvironmentKey)'\""
+        "set-hook -t \(target) 'client-detached[83]' "
+            + "\"if-shell -F '\(noControlClientCondition)' 'set-environment -u \(mirrorMarkerEnvironmentKey)'\""
     }
 
-    /// The release hook for a session mirrored through the multiplexer (review F140).
-    static func mirrorMarkerReleaseHookCommand(viewSession: String, markedSessionId: Int) -> String { "" }
+    /// The release hook for a session mirrored through the multiplexer (review F140). cmux's
+    /// control client sits on the hidden view session there, so the hook goes on the view
+    /// session and removes the mirrored session's marker when cmux's client leaves it. Each
+    /// mirrored session has its own entry, indexed by its id.
+    static func mirrorMarkerReleaseHookCommand(viewSession: String, markedSessionId: Int) -> String {
+        "set-hook -t \(viewSession) 'client-detached[\(1_000 + markedSessionId)]' "
+            + "\"if-shell -F '\(noControlClientCondition)' "
+            + "'set-environment -t $\(markedSessionId) -u \(mirrorMarkerEnvironmentKey)'\""
+    }
 
     /// Builds the `set-environment -t <target> KEY VALUE` command lines for a
     /// push, dropping any pair that could break the line-oriented control
