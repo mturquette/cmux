@@ -46,11 +46,26 @@ import Testing
         #expect(sent.contains { $0.hasPrefix("refresh-client") && $0.contains(" -B cmux_req_7") && !$0.contains(":%7:") })
     }
 
-    /// tmux reports the option's current value once on subscribe. That value was left by
-    /// an earlier command, so it is not a new request; only later changes are.
+    /// Publishes the attach's first window list with one window holding `panes`.
+    private func attach(_ connection: RemoteTmuxControlConnection, panes: [Int]) {
+        let leaves = panes.enumerated().map { index, pane in
+            RemoteTmuxLayoutNode(width: 80, height: 24, x: 0, y: index * 25, content: .pane(pane))
+        }
+        let layout = leaves.count == 1
+            ? leaves[0]
+            : RemoteTmuxLayoutNode(width: 80, height: 24 * leaves.count, x: 0, y: 0, content: .vertical(leaves))
+        connection.initialBatchStaged[1] = RemoteTmuxWindow(id: 1, width: 80, height: layout.height, layout: layout)
+        connection.initialBatchAwaiting = []
+        connection.flushInitialBatchIfDrained()
+    }
+
+    /// tmux reports the option's current value once on subscribe. For a pane that existed when
+    /// the app attached, that value may have been left by an earlier command, so it is not a
+    /// new request; only later changes are.
     @Test func theFirstReportIsNotARequestAndLaterOnesAre() {
         let (connection, _, _) = connectedWire()
         defer { connection.stop() }
+        attach(connection, panes: [7])
         var seen: [(Int, RemoteTmuxPaneRequest)] = []
         let token = connection.addObserver(onPaneRequest: { seen.append(($0, $1)) })
         defer { connection.removeObserver(token) }
@@ -62,6 +77,44 @@ import Testing
         #expect(seen.first?.0 == 7)
         #expect(seen.first?.1.id == "new")
         #expect(seen.first?.1.path == "/notes/plan.md")
+    }
+
+    /// Review F134: a pane created after the attach cannot hold a value an earlier command left,
+    /// so its first report is a request. A command run at once in a new pane is answered on its
+    /// first try, and the command needs no retry that could open the file twice.
+    @Test func aPaneCreatedAfterTheAttachTakesItsFirstReport() {
+        let (connection, _, _) = connectedWire()
+        defer { connection.stop() }
+        attach(connection, panes: [7])
+        var ids: [String] = []
+        let token = connection.addObserver(onPaneRequest: { ids.append($1.id) })
+        defer { connection.removeObserver(token) }
+
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_9", value: request("first", pane: 9)))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_9", value: request("first", pane: 9)))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_7", value: request("left", pane: 7)))
+        #expect(ids == ["first"])
+    }
+
+    /// Review F134: a pane the app knew when the stream dropped is treated as possibly stale
+    /// again after the reconnect: a value left during the outage is not taken, a later one is.
+    @Test func aPaneKnownAtTheReconnectIgnoresItsFirstReportAgain() {
+        let (connection, writer, pipe) = connectedWire()
+        defer {
+            connection.stop()
+            writer.close()
+            try? pipe.fileHandleForReading.close()
+        }
+        attach(connection, panes: [4])
+        var ids: [String] = []
+        let token = connection.addObserver(onPaneRequest: { ids.append($1.id) })
+        defer { connection.removeObserver(token) }
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: ""))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("a", pane: 4)))
+        connection.beginReconnecting()
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("b", pane: 4)))
+        connection.handleMessageForTesting(.subscriptionChanged(name: "cmux_req_4", value: request("c", pane: 4)))
+        #expect(ids == ["a", "c"])
     }
 
     /// An empty value (the command cleared it), an invalid value, and a repeated id are not
