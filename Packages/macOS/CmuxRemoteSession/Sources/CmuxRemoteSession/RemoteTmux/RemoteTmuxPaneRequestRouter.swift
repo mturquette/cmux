@@ -65,7 +65,7 @@ public struct RemoteTmuxPaneRequestRouter {
                 guard let surface = surfaceForPane(paneId) else {
                     return reply(false, "cmux does not show this pane (%\(paneId)).")
                 }
-                guard openRemote(request.path, surface, true) else {
+                guard openRemote(request.path, surface, request.focus) else {
                     return reply(false, "cmux cannot fetch files from this pane.")
                 }
                 return reply(true, "Fetching \(name):\(request.path); cmux shows it when it arrives.")

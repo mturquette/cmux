@@ -415,6 +415,7 @@ extension RemoteTmuxControlConnection {
 
     func prunePaneState(keeping paneIDs: Set<Int>) {
         discardPendingPaneSeeds(keeping: paneIDs)
+        cancelDeferredPaneRequests(keeping: paneIDs)
         paneHeaderLabels = paneHeaderLabels.filter { paneIDs.contains($0.key) }
         paneTitleMetadataByPane = paneTitleMetadataByPane.filter { paneIDs.contains($0.key) }
         paneTitleMetadataLiveRevisionByPane = paneTitleMetadataLiveRevisionByPane.filter {

@@ -156,7 +156,7 @@ final class RemoteTmuxMirrorFileOpener {
         }
         // The command was told the file is on its way, so it opens even if the person has
         // moved to another workspace meanwhile (review F109).
-        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false, requested: true, focus: true)
+        start(workspace: workspace, surfaceID: surfaceID, tokens: [path], source: source, isRefresh: false, requested: true, focus: focus)
         return true
     }
 

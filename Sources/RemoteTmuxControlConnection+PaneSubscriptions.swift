@@ -88,6 +88,7 @@ extension RemoteTmuxControlConnection {
         requestWindows()
         if !isSharedViewStream { subscribeSessionDigest() }
         subscribeClientRoster()
+        subscribeLastClient()
     }
 
     /// A ``windowOrderSubscriptionName`` push. The session's windows changed order with no
@@ -519,6 +520,15 @@ extension RemoteTmuxControlConnection {
               lastPaneRequestID[paneId] != request.id
         else { return }
         lastPaneRequestID[paneId] = request.id
+        if let other = lastClientKnownValue, !other.isEmpty, other != Self.lastClientToken {
+            // Another app was typed in last, so it should open the file (Q-V3). This app takes
+            // the request only if that app has not answered once the grace period is over.
+            record("pane-request %\(paneId) \(request.verb.rawValue) id=\(request.id) waits for \(other)")
+            deferPaneRequest(paneId: paneId, request: request)
+            return
+        }
+        // A newer request from the pane replaces one still held for another app.
+        deferredPaneRequestTasks.removeValue(forKey: paneId)?.cancel()
         record("pane-request %\(paneId) \(request.verb.rawValue) id=\(request.id)")
         observers.emitPaneRequest(paneId, request)
     }
@@ -528,16 +538,82 @@ extension RemoteTmuxControlConnection {
 
 extension RemoteTmuxControlConnection {
     /// This app's mark in `@cmux_last_client`. One per app process, so every connection of this
-    /// app to a server carries the same mark.
-    nonisolated static let lastClientToken = ""
-    /// The session-level subscription to `@cmux_last_client`.
+    /// app to a server carries the same mark, and a request in any session this app mirrors
+    /// counts as this app's.
+    nonisolated static let lastClientToken = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+    /// The server-wide user option that names the app the owner typed in last.
+    nonisolated static let lastClientOption = "@cmux_last_client"
+    /// The session-level subscription to ``lastClientOption``. tmux reports the subscriptions
+    /// that changed in one tick in name order, and this name sorts before
+    /// ``paneRequestSubscriptionPrefix``, so a mark set before a command ran is always seen
+    /// before that command's request.
     nonisolated static let lastClientSubscriptionName = "cmux_lastc"
-    /// How long a request waits when another app was used last, before this app takes it.
-    nonisolated static let lastClientGraceMilliseconds = 0
+    /// The command that subscribes to ``lastClientOption``.
+    nonisolated static let lastClientSubscriptionCommand =
+        "refresh-client -B '\(lastClientSubscriptionName)::#{\(lastClientOption)}'"
+    /// How long a request waits when another app was used last, before this app takes it. That
+    /// app answers within about a second; the command waits 10.
+    nonisolated static let lastClientGraceMilliseconds = 3_000
 
-    /// The one read that says whether a waiting request is still unanswered.
-    static func paneRequestTakeoverQuery(paneId: Int, id: String) -> String { "" }
+    /// Marks this app as the one typed in last, before keystrokes go to tmux. Sent only when
+    /// tmux's last report named another app (or none), so typing costs one extra command per
+    /// switch between apps, not one per key.
+    func claimLastClientIfNeeded() {
+        guard lastClientKnownValue != Self.lastClientToken else { return }
+        guard sendInternal("set-option -g \(Self.lastClientOption) \(Self.lastClientToken)", kind: .other) else { return }
+        lastClientKnownValue = Self.lastClientToken
+    }
+
+    /// Subscribes to ``lastClientOption``; the first report is its current value.
+    func subscribeLastClient() {
+        lastClientKnownValue = nil
+        send(Self.lastClientSubscriptionCommand)
+    }
+
+    /// One report of ``lastClientOption``.
+    func handleLastClientReport(_ value: String) {
+        lastClientKnownValue = value
+        record("last-client \(value == Self.lastClientToken ? "this app" : value.isEmpty ? "none" : "another app")")
+    }
+
+    /// The one read that says whether a waiting request is still unanswered: the pane carries no
+    /// reply and still holds the request with this id. tmux evaluates both in one command, so no
+    /// answer can land between them. Request ids are limited to `A-Z a-z 0-9 - _`.
+    static func paneRequestTakeoverQuery(paneId: Int, id: String) -> String {
+        "display-message -p -t %\(paneId) '#{&&:#{==:#{@cmux_reply},},#{m:*\(id)*,#{@cmux_request}}}'"
+    }
 
     /// Whether ``paneRequestTakeoverQuery(paneId:id:)`` found the request still waiting.
-    static func paneRequestTakeoverAllowed(_ lines: [String]?) -> Bool { false }
+    static func paneRequestTakeoverAllowed(_ lines: [String]?) -> Bool {
+        lines?.first?.trimmingCharacters(in: .whitespaces) == "1"
+    }
+
+    /// Holds `request` for the grace period, then takes it if it is still unanswered. A later
+    /// request from the same pane replaces the held one.
+    func deferPaneRequest(paneId: Int, request: RemoteTmuxPaneRequest) {
+        deferredPaneRequestTasks[paneId]?.cancel()
+        deferredPaneRequestTasks[paneId] = Task { @MainActor [weak self] in
+            await RemoteTmuxRetryDelay.wait(milliseconds: Self.lastClientGraceMilliseconds)
+            guard !Task.isCancelled, let self else { return }
+            let lines = await self.queryWithTimeout(
+                Self.paneRequestTakeoverQuery(paneId: paneId, id: request.id), timeout: 2
+            )
+            guard !Task.isCancelled else { return }
+            self.deferredPaneRequestTasks[paneId] = nil
+            guard Self.paneRequestTakeoverAllowed(lines), self.lastPaneRequestID[paneId] == request.id else {
+                self.record("pane-request %\(paneId) id=\(request.id) answered elsewhere")
+                return
+            }
+            self.record("pane-request %\(paneId) \(request.verb.rawValue) id=\(request.id) taken after the grace")
+            self.observers.emitPaneRequest(paneId, request)
+        }
+    }
+
+    /// Drops every held request (the connection stopped, or the panes left).
+    func cancelDeferredPaneRequests(keeping paneIDs: Set<Int> = []) {
+        for (paneId, task) in deferredPaneRequestTasks where !paneIDs.contains(paneId) {
+            task.cancel()
+            deferredPaneRequestTasks[paneId] = nil
+        }
+    }
 }

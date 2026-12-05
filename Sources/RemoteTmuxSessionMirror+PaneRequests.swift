@@ -65,6 +65,15 @@ extension RemoteTmuxSessionMirror {
         guard FileManager.default.isReadableFile(atPath: resolved) else {
             return "cmux cannot read \(path)."
         }
+        // Q-V5: a file already open reuses its tab, which reloads and comes forward only with
+        // --focus true, so a command run in a loop cannot pile up tabs.
+        if let existingId = workspace.markdownPanelId(showing: path),
+           let existing = workspace.panels[existingId] as? MarkdownPanel {
+            _ = existing.reloadFromDisk()
+            if let fontSize { _ = existing.setFontSize(MarkdownFontSizeSettings.clamp(fontSize)) }
+            if focus { workspace.focusPanel(existingId) }
+            return nil
+        }
         guard workspace.remoteTmuxMirrorMarkdownTab(
             from: tabID,
             filePath: path,
