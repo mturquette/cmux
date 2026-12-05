@@ -471,6 +471,48 @@ cli send --surface "$TERM_SURF" " " >/dev/null 2>&1
 expect "typing takes the mark back" wait_until 5 bash -c '[ "$("$1" -S "$2" show-options -gqv @cmux_last_client)" != other ]' _ "$TMUX_BIN" "$sock"
 sleep 2
 expect "a request is answered well inside the grace" ask "$sock" "$pane" d1c "$ROOT/docs/d1.md" 2
+
+# ---------------------------------------------------------------------------
+# Step 5: floods, and nothing left behind (R8; T7, A5).
+check F1 "100 requests in one second from one pane (A5)"
+printf '# F1\n' > "$ROOT/docs/f1.md"
+t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
+count="$(tab_count "$S")"
+i=1
+while [ "$i" -le 100 ]; do send_request "$sock" "$pane" "$(request_json "flood$i" "$pane" "$ROOT/docs/f1.md")"; i=$((i + 1)); done
+expect "the last request is answered" wait_reply "$sock" flood100 10
+expect "the app still answers its socket" bash -c 'CMUX_QUIET=1 CMUX_TAG="$1" "$2/scripts/cmux-debug-cli.sh" ping >/dev/null 2>&1' _ "$TAG" "$REPO_ROOT"
+expect "at most one new tab (the requests name one file)" bash -c '[ "$1" -le "$2" ]' _ "$(tab_count "$S")" $((count + 1))
+t "$sock" set-option -pu -t "$pane" @cmux_request >/dev/null 2>&1
+t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
+
+check F2 "ten panes run the command at once (A5)"
+count="$(tab_count "$S")"
+panes=""
+i=1
+while [ "$i" -le 10 ]; do
+  printf '# F2 %s\n' "$i" > "$ROOT/docs/f2-$i.md"
+  panes="$panes $(t "$sock" new-window -d -P -F '#{pane_id}' -t "=$S:" -c "$ROOT/docs")"
+  i=$((i + 1))
+done
+sleep 2
+i=1
+for p in $panes; do
+  ( cd "$ROOT/docs" && env TMUX="$sock,$SERVER_PID,0" TMUX_PANE="$p" CMUX_SOCKET_PATH="$APP_SOCK" \
+      "$CLI_BIN" markdown open "f2-$i.md" > "$ROOT/f2-$i.out" 2> "$ROOT/f2-$i.err"; echo $? > "$ROOT/f2-$i.rc" ) &
+  i=$((i + 1))
+done
+wait
+ok=0; i=1
+while [ "$i" -le 10 ]; do rc_is "$ROOT/f2-$i" 0 && ok=$((ok + 1)); i=$((i + 1)); done
+info "commands that printed OK: $ok of 10; first error: $(cat "$ROOT"/f2-*.err 2>/dev/null | head -1)"
+expect "every command exits 0" [ "$ok" = 10 ]
+expect "ten new tabs" wait_until 10 count_is "$S" $((count + 10))
+
+check T7 "the commands left no request or reply in their panes (R8)"
+left=0; for p in $panes; do [ -n "$(t "$sock" display -p -t "$p" '#{@cmux_request}#{@cmux_reply}')" ] && left=$((left + 1)); done
+info "panes with a value left: $left"
+expect "every pane is clean" [ "$left" = 0 ]
 # ---------------------------------------------------------------------------
 # ssh: the VM's own sshd on localhost, which the loopback link tests also use. ssh-tmux mirrors
 # the default tmux server of the remote user, so the session gets a name unique to this run
@@ -513,6 +555,19 @@ if ssh -o BatchMode=yes -o ConnectTimeout=5 localhost true >/dev/null 2>&1; then
   expect "exit 0" rc_is "$ROOT/s3" 0
   expect "prints OK, fetching" starts_with "$ROOT/s3.out" "OK Fetching"
   expect "one more tab beside the window tabs" wait_until 20 count_is "$R" $((before + 1))
+
+  check A7 "the ssh stream drops while a request waits: answered at most once (A7)"
+  printf '# A7\n' > "$ROOT/docs/a7.md"
+  "$TMUX_BIN" set-option -pu -t "$rpane" @cmux_reply >/dev/null 2>&1
+  cpid="$("$TMUX_BIN" list-clients -t "=$R" -F '#{client_control_mode} #{client_pid}' | awk '$1 == 1 { print $2; exit }')"
+  info "control client pid $cpid"
+  kill -9 "$cpid" 2>/dev/null
+  send_request "$DEFSOCK" "$rpane" "$(request_json a7 "$rpane" "$ROOT/docs/a7.md")"
+  expect "the mirror reconnects" wait_until 30 bash -c '"$1" list-clients -t "=$2" -F "#{client_control_mode}" | grep -q 1' _ "$TMUX_BIN" "$R"
+  if wait_reply "$DEFSOCK" a7 12; then info "the request was answered after the reconnect"; else info "the request timed out"; fi
+  expect "it is not answered a second time" no_reply_within "$DEFSOCK" a7 5
+  "$TMUX_BIN" set-option -pu -t "$rpane" @cmux_request >/dev/null 2>&1
+  expect "a request after the reconnect is answered" ask "$DEFSOCK" "$rpane" a7b "$ROOT/docs/a7.md" 15
 else
   check S1 "ssh mirror"
   info "ssh localhost does not log in with a key in this VM; ssh checks skipped"
