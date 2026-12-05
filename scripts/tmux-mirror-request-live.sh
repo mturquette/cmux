@@ -450,9 +450,20 @@ t "$sock" set-option -pu -t "$pane" @cmux_reply >/dev/null 2>&1
 expect "the app hears that another app was used last" wait_until 10 mark_seen_is "another app"
 count="$(tab_count "$S")"
 info "mark before the request: $(mark)"
-send_request "$sock" "$pane" "$(request_json d1a "$pane" "$ROOT/docs/d1.md")"
-expect "no answer while the other app may still answer" no_reply_within "$sock" d1a 2
-expect "answered once the grace has passed and nobody answered" wait_reply "$sock" d1a 8
+# The waiter starts before the request, so the time to the reply is measured from the request.
+d1value="$(request_json d1a "$pane" "$ROOT/docs/d1.md")"
+"$TMUX_BIN" -S "$sock" wait-for cmux-req-d1a >/dev/null 2>&1 &
+d1waiter=$!
+d1start=$(date +%s)
+send_request "$sock" "$pane" "$d1value"
+i=0
+while kill -0 "$d1waiter" 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.1; i=$((i + 1)); done
+d1elapsed=$(( $(date +%s) - d1start ))
+if kill -0 "$d1waiter" 2>/dev/null; then kill "$d1waiter" 2>/dev/null; d1answered=no; else d1answered=yes; fi
+wait "$d1waiter" 2>/dev/null
+info "answered: $d1answered after ${d1elapsed}s"
+expect "answered once the grace has passed and nobody answered" [ "$d1answered" = yes ]
+expect "and not before the grace (3 seconds)" [ "$d1elapsed" -ge 2 ]
 info "mirror events: $(mirror_events | tail -4 | tr '\n' '|')"
 expect "one tab opened" wait_until 5 count_is "$S" $((count + 1))
 # The other app answers within the grace (simulated by a reply): this app opens nothing.
