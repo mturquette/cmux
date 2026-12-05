@@ -107,6 +107,23 @@ extension RemoteTmuxControlConnection {
     static func mirrorEnvironmentSetupCommands(target: String, pairs: [String: String]) -> [String] {
         mirrorEnvironmentCommands(target: target, pairs: pairs)
             + mirrorRemovedEnvironmentKeys.map { "set-environment -t \(target) -r \($0)" }
+            + [mirrorMarkerReleaseHookCommand(target: target)]
+    }
+
+    /// The session hook that removes ``mirrorMarkerEnvironmentKey`` when the session's last
+    /// control client leaves (review F135). Without it, `cmux markdown open` in a session no app
+    /// mirrors any more would wait out its 10 seconds for an answer that cannot come.
+    ///
+    /// `client-detached` runs for a deliberate detach and for a client whose connection was
+    /// lost, after that client has left the list. The condition removes the marker when no
+    /// client is attached, or when the client loop (`#{L:}`, tmux 3.4) lists clients but none
+    /// is a control client on this session. Before 3.4 the loop is empty, so only the first
+    /// half can hold. A fixed hook index makes every attach replace its own entry.
+    static func mirrorMarkerReleaseHookCommand(target: String) -> String {
+        let noControlClient = "#{==:#{L:#{?#{&&:#{==:#{client_session},#{session_name}},#{client_control_mode}},x,}},}"
+        let condition = "#{||:#{==:#{session_attached},0},#{&&:#{!=:#{L:c},},\(noControlClient)}}"
+        return "set-hook -t \(target) 'client-detached[83]' "
+            + "\"if-shell -F '\(condition)' 'set-environment -u \(mirrorMarkerEnvironmentKey)'\""
     }
 
     /// Builds the `set-environment -t <target> KEY VALUE` command lines for a
