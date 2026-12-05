@@ -1210,6 +1210,7 @@ final class RemoteTmuxControlConnection {
         connectionState = .ended
         paneColors.removeAll()
         sentPaneColors.removeAll()
+        cancelDeferredPaneRequests()
         awaitingInteractiveAuth = false
         cancelScheduledWork()
         teardownProcessHandles()
@@ -1638,6 +1639,8 @@ final class RemoteTmuxControlConnection {
         // for the panes known now that value may be one left during the outage.
         paneRequestPrimed.removeAll()
         markPaneRequestsPossiblyStale()
+        // A held request's check would go unanswered on the dead stream; its command times out.
+        cancelDeferredPaneRequests()
         // Windows may close during the outage, and a restarted server reuses ids from @0, so
         // every status line goes; the rows empty until tmux reports again (review F90).
         for windowId in statusLines.removeAll() { observers.emitStatusLineChanged(windowId) }
@@ -2108,6 +2111,7 @@ final class RemoteTmuxControlConnection {
                 // coordinator's in-flight reconcile guard).
                 observers.notifyTopologyChanged()
             } else if name == Self.windowOrderSubscriptionName { handleWindowOrderDigest(value) }
+            else if name == Self.lastClientSubscriptionName { handleLastClientReport(value) }
             else if name == Self.clientRosterSubscriptionName { handleClientRoster(value) }
         case let .commandResult(_, lines, isError):
             // The first block on each control stream is the attach command's own —

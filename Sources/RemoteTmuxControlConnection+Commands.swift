@@ -535,6 +535,10 @@ extension RemoteTmuxControlConnection {
     @discardableResult
     func sendKeys(paneId: Int, data: Data) -> Bool {
         guard !data.isEmpty else { return true }
+        // A write that starts with ESC may be the terminal answering a program's query (a cursor
+        // report, a colour reply, a focus event), which every mirroring app sends, so it does not
+        // mark this app as the one typed in last (Q-V3). Typing a command ends with Enter.
+        if data.first != 0x1b { claimLastClientIfNeeded() }
         let hex = Self.hexByteArguments(data)
         return sendInternal("send-keys -t %\(paneId) -H \(hex)", kind: .other)
     }
@@ -543,7 +547,8 @@ extension RemoteTmuxControlConnection {
     /// advertised terminal and live input modes.
     @discardableResult
     func sendKey(paneId: Int, key: RemoteTmuxKeyName) -> Bool {
-        sendInternal("send-keys -t %\(paneId) \(key.value)", kind: .other)
+        claimLastClientIfNeeded()
+        return sendInternal("send-keys -t %\(paneId) \(key.value)", kind: .other)
     }
 
     nonisolated static func hexByteArguments(_ data: Data) -> String {
