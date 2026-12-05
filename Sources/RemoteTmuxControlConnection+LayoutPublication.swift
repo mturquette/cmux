@@ -135,6 +135,7 @@ extension RemoteTmuxControlConnection {
         rebuildPublishedPaneOwnership()
         initialBatchStaged = [:]
         initialBatchAwaiting = nil
+        markPaneRequestsPossiblyStale()
         prunePaneState(keeping: paneIDsForStatePruning())
         record("initial-batch-published")
         // Readiness is claimed here and nowhere earlier: this is the first point at which the
@@ -423,6 +424,7 @@ extension RemoteTmuxControlConnection {
         paneForegroundStates = paneForegroundStates.filter { paneIDs.contains($0.key) }
         paneAgentStatuses = paneAgentStatuses.filter { paneIDs.contains($0.key) }
         paneRequestPrimed = paneRequestPrimed.filter { paneIDs.contains($0) }
+        paneRequestPossiblyStale = paneRequestPossiblyStale.filter { paneIDs.contains($0) }
         lastPaneRequestID = lastPaneRequestID.filter { paneIDs.contains($0.key) }
         paneColors = paneColors.filter { paneIDs.contains($0.key) }
         sentPaneColors = sentPaneColors.filter { paneIDs.contains($0.key) }

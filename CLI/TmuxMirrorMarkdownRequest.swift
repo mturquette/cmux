@@ -128,18 +128,14 @@ struct TmuxMirrorPaneRequestClient {
             && result.output.trimmingCharacters(in: .whitespacesAndNewlines) == "\(Self.mirrorMarker)=1"
     }
 
-    /// How long each attempt waits for the reply; they add up to ``replyTimeout``. The app
-    /// ignores the first value it sees in a pane it has just started watching (it may have been
-    /// left before the attach), so a command run at once in a new pane can go unseen; the next
-    /// attempt, with a new id, is a change the app takes.
-    static let attemptWaits: [TimeInterval] = [2, 3, 5]
-
     /// Leaves the request, waits for the reply, and clears both options whatever happens (R8).
+    /// One attempt: the app takes the first value of a pane created after it attached, so a
+    /// second request with a new id could only open the file twice (review F134).
     func send(_ request: TmuxMirrorMarkdownRequest, absolutePath: String) -> Outcome {
-        guard Self.requestValue(
-            id: String(repeating: "x", count: 32), pane: pane.paneID, path: absolutePath,
-            focus: request.focus, fontSize: request.fontSize
-        ) != nil else { return .tooLong }
+        let id = makeID()
+        guard let value = Self.requestValue(
+            id: id, pane: pane.paneID, path: absolutePath, focus: request.focus, fontSize: request.fontSize
+        ) else { return .tooLong }
         defer {
             // Separate calls: tmux may refuse to unset an option that is not set.
             _ = tmux(["set-option", "-pu", "-t", pane.paneID, "@cmux_request"])
@@ -147,20 +143,12 @@ struct TmuxMirrorPaneRequestClient {
         }
         // A reply left by an earlier command must not be read as this one's.
         _ = tmux(["set-option", "-pu", "-t", pane.paneID, "@cmux_reply"])
-        for wait in Self.attemptWaits {
-            let id = makeID()
-            guard let value = Self.requestValue(
-                id: id, pane: pane.paneID, path: absolutePath, focus: request.focus, fontSize: request.fontSize
-            ) else { return .tooLong }
-            guard tmux(["set-option", "-p", "-t", pane.paneID, "@cmux_request", value]).status == 0 else {
-                return .noAnswer
-            }
-            guard waitFor("cmux-req-\(id)", wait) else { continue }
-            let reply = tmux(["show-options", "-pqv", "-t", pane.paneID, "@cmux_reply"])
-            guard reply.status == 0, let parsed = Self.parseReply(reply.output, id: id) else { return .noAnswer }
-            return .answered(ok: parsed.ok, message: parsed.message)
-        }
-        return .noAnswer
+        guard tmux(["set-option", "-p", "-t", pane.paneID, "@cmux_request", value]).status == 0,
+              waitFor("cmux-req-\(id)", Self.replyTimeout)
+        else { return .noAnswer }
+        let reply = tmux(["show-options", "-pqv", "-t", pane.paneID, "@cmux_reply"])
+        guard reply.status == 0, let parsed = Self.parseReply(reply.output, id: id) else { return .noAnswer }
+        return .answered(ok: parsed.ok, message: parsed.message)
     }
 
     /// The request as the one-line JSON value the app reads, or nil when it is over 4 KB.

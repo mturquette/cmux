@@ -496,6 +496,9 @@ extension RemoteTmuxControlConnection {
         // this reseed's own list-windows restage, which is what re-issues them.
         // Clearing them here would be too late: the restage has already run.
         pendingReconnectSeedIDs.removeAll(keepingCapacity: true)
+        // Panes the restage found, including ones created during the outage, may hold a request
+        // whose command has given up (review F134).
+        markPaneRequestsPossiblyStale()
         var seenPaneIDs: Set<Int> = []
         pendingReconnectPaneIDs = windowsByID.keys.sorted().flatMap { windowId in
             (windowsByID[windowId]?.paneIDsInOrder ?? []).filter {
