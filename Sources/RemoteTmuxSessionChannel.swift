@@ -138,7 +138,11 @@ final class RemoteTmuxSessionChannel: RemoteTmuxSessionSource {
     /// means "not published yet", not "forget the identity we already learned".
     func setScopedSessionId(_ id: Int?) {
         guard let id else { return }
+        let learnt = scopedSessionId == nil
         scopedSessionId = id
+        // An identity published by name carried no marker release hook, which is keyed by the
+        // id; publish again now that the id is known (review F143).
+        if learnt, underlying.connectionState == .connected { publishMirrorEnvironment() }
     }
 
     // MARK: - RemoteTmuxSessionSource: scoped reads
