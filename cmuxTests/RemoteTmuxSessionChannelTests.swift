@@ -81,6 +81,24 @@ import Testing
         #expect(source.sentCommands.isEmpty, "a detached channel publishes nothing")
     }
 
+    /// Review F143: a channel that publishes before it knows its session id installs no release
+    /// hook (the hook is keyed by the id). Once the id is learnt, it publishes again with the hook.
+    @Test func channelInstallsTheReleaseHookOnceItsSessionIdIsKnown() {
+        let source = ReconnectFanOutFakeSource()
+        let channel = RemoteTmuxSessionChannel(
+            underlying: source, sessionName: "alpha", sessionId: nil, windowIds: [10]
+        )
+        channel.setMirrorEnvironment(["CMUX_WORKSPACE_ID": "workspace-1"])
+        #expect(!source.sentCommands.contains { $0.hasPrefix("set-hook") })
+        source.sentCommands.removeAll()
+        channel.setScopedSessionId(7)
+        #expect(source.sentCommands.contains(
+            RemoteTmuxControlConnection.mirrorMarkerReleaseHookCommand(viewSession: "$1", markedSessionId: 7)
+        ))
+        #expect(source.sentCommands.contains { $0.hasPrefix("set-environment -t $7 CMUX_REMOTE_TMUX_MIRROR") })
+        channel.detach()
+    }
+
     @Test func channelScopesPaneAgentStatusToItsSession() {
         let source = ReconnectFanOutFakeSource()
         source.windowsByID[10] = RemoteTmuxWindow(

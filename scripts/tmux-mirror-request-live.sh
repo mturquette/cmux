@@ -369,6 +369,25 @@ expect "the last control client leaves" wait_until 15 bash -c '[ "$("$1" -S "$2"
 expect "and the marker is gone" wait_until 5 bash -c '[ -z "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" ]' _ "$TMUX_BIN" "$sock9" "$S9"
 "$TMUX_BIN" -S "$sock9" kill-server >/dev/null 2>&1
 
+check C11 "another app's control client on another session keeps the marker through this app's detach (F142)"
+S11="two$$"
+sock11="$(new_server c11 "$S11")"
+t "$sock11" new-session -d -s "other$$"
+pane11="$(t "$sock11" display -p -t "=$S11:" '#{pane_id}')"
+pid11="$(t "$sock11" display -p '#{pid}')"
+marker11() { t "$sock11" show-environment -t "=$S11" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null; }
+cli tmux-mirror --socket-path "$sock11" --no-focus attach "$S11" >/dev/null 2>&1
+wait_workspace "$S11" >/dev/null
+expect "the attach sets the marker" wait_until 10 bash -c '[ "$("$1" -S "$2" show-environment -t "=$3" CMUX_REMOTE_TMUX_MIRROR 2>/dev/null)" = CMUX_REMOTE_TMUX_MIRROR=1 ]' _ "$TMUX_BIN" "$sock11" "$S11"
+# The second app, as the multiplexer has it: a control client on a session of its own.
+( sleep 600 | "$TMUX_BIN" -S "$sock11" -C attach -t "=other$$" >/dev/null 2>&1 & )
+wait_until 10 bash -c '"$1" -S "$2" list-clients -t "=other$3" -F x | grep -q x' _ "$TMUX_BIN" "$sock11" "$$"
+env TMUX="$sock11,$pid11,0" TMUX_PANE="$pane11" CMUX_SOCKET_PATH="$APP_SOCK" "$CLI_BIN" tmux-mirror detach > "$ROOT/c11.out" 2>&1
+expect "this app's client leaves the session" wait_until 15 bash -c '[ "$("$1" -S "$2" list-clients -t "=$3" -F x | wc -l)" -eq 0 ]' _ "$TMUX_BIN" "$sock11" "$S11"
+sleep 1
+expect "the other app keeps the marker" [ "$(marker11)" = CMUX_REMOTE_TMUX_MIRROR=1 ]
+"$TMUX_BIN" -S "$sock11" kill-server >/dev/null 2>&1
+
 # ---------------------------------------------------------------------------
 # Step 4: focus (Q-V4), reuse (Q-V5) and the app used last (Q-V3).
 # ask_focus <sock> <pane> <id> <path>: like ask, with "focus": true.
