@@ -2,9 +2,10 @@ import AppKit
 import CmuxRemoteSession
 import Foundation
 
-/// Draws a mirror workspace's tmux status line for its sidebar row (BACKLOG 3 and 10): one
-/// line, `status-left` then `status-right` with a small gap, in tmux's colours, cut in the
-/// middle when it is too long (Q-T1 (a), Q-T2 (a)). The text uses an installed Nerd Font,
+/// Draws a mirror workspace's tmux status line for its sidebar row (BACKLOG 3 and 10):
+/// `status-left` then `status-right` with a small gap, in tmux's colours (Q-T2 (a)). The text
+/// wraps at word boundaries, so a line too long for the sidebar continues on a second line; the
+/// row's view caps it at two lines (owner decision (b), 2026-12-05, replacing Q-T1 (a)). The text uses an installed Nerd Font,
 /// Meslo first, so powerline arrows draw instead of showing as boxes (Q-T5 (a)).
 ///
 /// Text with no colour of its own is drawn in tmux's `status-style`, as tmux draws it, and
@@ -22,7 +23,7 @@ struct SidebarTmuxStatusLineRenderer {
         guard !line.isEmpty else { return nil }
         let font = Self.statusFont(size: fontSize)
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byTruncatingMiddle
+        paragraph.lineBreakMode = .byWordWrapping
         let base = line.baseStyle
         let result = NSMutableAttributedString()
         let sides = [line.left, line.right].filter { !$0.isEmpty }
