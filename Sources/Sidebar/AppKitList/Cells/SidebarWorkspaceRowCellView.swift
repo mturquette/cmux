@@ -43,8 +43,8 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
     private let closeButton = SidebarHeaderGlyphButton()
     // Detail slots
     private let descriptionView = SidebarRowTextView(lines: 12)
-    /// tmux's status line for a mirror workspace: one line under the title (BACKLOG 3 and 10).
-    private let tmuxStatusView = SidebarRowTextView(lines: 1)
+    /// tmux's status line for a mirror workspace, under the title (BACKLOG 3 and 10).
+    private let tmuxStatusView = SidebarWorkspaceRowTableCellView.makeTmuxStatusView()
     private let subtitleView = SidebarRowTextView(lines: 2)
     private let remoteTargetView = SidebarRowTextView(lines: 1)
     private let remoteStatusView = SidebarRowTextView(lines: 1)
@@ -686,14 +686,7 @@ final class SidebarWorkspaceRowTableCellView: NSTableCellView {
                 palette: Self.terminalThemePalette()
             ).attributedString(for: $0)
         }
-        tmuxStatusView.isHidden = tmuxStatus == nil
-        if let tmuxStatus {
-            tmuxStatusView.attributedStringValue = tmuxStatus
-            tmuxStatusView.lineBreakMode = .byTruncatingMiddle
-            tmuxStatusView.toolTip = snapshot.tmuxStatusLine?.plainText
-        } else {
-            tmuxStatusView.toolTip = nil
-        }
+        Self.showTmuxStatus(tmuxStatus, hover: snapshot.tmuxStatusLine?.plainText, in: tmuxStatusView)
 
         let conversationSubtitle: String? = {
             guard !settings.hidesAllDetails, settings.iMessageModeEnabled else { return nil }
@@ -1586,5 +1579,61 @@ extension SidebarWorkspaceRowTableCellView {
     /// terminal's (review F91). The Ghostty config is cached, so this is cheap per layout.
     static func terminalThemePalette() -> [Int: NSColor] {
         GhosttyConfig.loadForCmux().palette.filter { (0..<16).contains($0.key) }
+    }
+
+    /// The view that draws the status line under the row's title.
+    static func makeTmuxStatusView() -> SidebarRowTextView {
+        SidebarRowTextView(lines: 1)
+    }
+
+    /// Shows `text` in the status view, or hides it when there is none. The hover text is the
+    /// whole line, so nothing cut from the row is lost.
+    static func showTmuxStatus(_ text: NSAttributedString?, hover: String?, in view: SidebarRowTextView) {
+        view.isHidden = text == nil
+        guard let text else {
+            view.toolTip = nil
+            return
+        }
+        view.attributedStringValue = text
+        view.lineBreakMode = .byTruncatingMiddle
+        view.toolTip = hover
+    }
+
+    /// The status line as laid out in `view` at `width`, for tests and the live probe.
+    static func tmuxStatusLayout(of view: SidebarRowTextView, width: CGFloat) -> SidebarTmuxStatusRowLayout {
+        let text = view.attributedStringValue
+        let paragraph = text.length > 0
+            ? text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
+            : nil
+        return SidebarTmuxStatusRowLayout(
+            width: width,
+            height: view.measuredHeight(width: width),
+            lineHeight: view.measuredHeight(width: .greatestFiniteMagnitude),
+            toolTip: view.toolTip,
+            lineBreakMode: paragraph?.lineBreakMode ?? view.lineBreakMode
+        )
+    }
+
+    /// This row's status line as currently laid out, or nil when the row shows none.
+    var tmuxStatusLayoutForTesting: SidebarTmuxStatusRowLayout? {
+        guard !tmuxStatusView.isHidden else { return nil }
+        var layout = Self.tmuxStatusLayout(of: tmuxStatusView, width: tmuxStatusView.frame.width)
+        layout.height = tmuxStatusView.frame.height
+        return layout
+    }
+}
+
+/// How a row's tmux status line is laid out: its size, one line's height, the hover text and
+/// the line-break mode its text is drawn with.
+struct SidebarTmuxStatusRowLayout: Equatable {
+    var width: CGFloat
+    var height: CGFloat
+    var lineHeight: CGFloat
+    var toolTip: String?
+    var lineBreakMode: NSLineBreakMode
+
+    /// The number of drawn lines.
+    var lines: Int {
+        lineHeight > 0 ? Int((height / lineHeight).rounded()) : 0
     }
 }

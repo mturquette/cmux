@@ -1,4 +1,5 @@
 #if DEBUG
+import AppKit
 import CmuxRemoteSession
 import CmuxSidebar
 import CmuxSwiftRender
@@ -53,7 +54,7 @@ extension TerminalController {
                     guard case let .array(tabs)? = fields["tabs"] else { return [] }
                     return tabs.map { string(object($0)["surfaceId"]) }
                 }()
-                rows.append([
+                let row: [String: Any] = [
                     "title": workspace.title,
                     "workspaceId": workspace.id.uuidString,
                     "selected": manager.selectedTabId == workspace.id,
@@ -70,11 +71,54 @@ extension TerminalController {
                     "customSidebarStatusLeft": string(tmux["statusLeft"]),
                     "customSidebarStatusRight": string(tmux["statusRight"]),
                     "customSidebarTabSurfaces": tabSurfaces,
-                ])
+                ]
+                rows.append(row.merging(Self.statusRowLayoutFields(workspaceId: workspace.id)) { $1 })
             }
         }
         let data = (try? JSONSerialization.data(withJSONObject: ["workspaces": rows])) ?? Data()
         return String(data: data, encoding: .utf8) ?? "{\"workspaces\":[]}"
+    }
+
+    /// How the sidebar row of `workspaceId` lays out its status line, as drawn now: `rowStatusLines`,
+    /// `rowStatusHeight`, `rowStatusLineHeight`, `rowStatusWidth`, `rowStatusToolTip`,
+    /// `rowStatusLineBreak` (`wrap`, `middle`, `tail` or `other`) and `rowHeight`. Empty when the
+    /// row is not on screen or shows no status line.
+    @MainActor
+    private static func statusRowLayoutFields(workspaceId: UUID) -> [String: Any] {
+        for window in NSApp.windows {
+            guard let content = window.contentView,
+                  let cell = sidebarRowCell(in: content, workspaceId: workspaceId),
+                  let layout = cell.tmuxStatusLayoutForTesting
+            else { continue }
+            let lineBreak: String = switch layout.lineBreakMode {
+            case .byWordWrapping, .byCharWrapping: "wrap"
+            case .byTruncatingMiddle: "middle"
+            case .byTruncatingTail: "tail"
+            default: "other"
+            }
+            return [
+                "rowStatusLines": layout.lines,
+                "rowStatusHeight": Double(layout.height),
+                "rowStatusLineHeight": Double(layout.lineHeight),
+                "rowStatusWidth": Double(layout.width),
+                "rowStatusToolTip": layout.toolTip ?? "",
+                "rowStatusLineBreak": lineBreak,
+                "rowHeight": Double(cell.frame.height),
+            ]
+        }
+        return [:]
+    }
+
+    @MainActor
+    private static func sidebarRowCell(in view: NSView, workspaceId: UUID) -> SidebarWorkspaceRowTableCellView? {
+        if let cell = view as? SidebarWorkspaceRowTableCellView,
+           cell.currentModelForMeasurement?.workspaceId == workspaceId {
+            return cell
+        }
+        for subview in view.subviews {
+            if let cell = sidebarRowCell(in: subview, workspaceId: workspaceId) { return cell }
+        }
+        return nil
     }
 
     @MainActor

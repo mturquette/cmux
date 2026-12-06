@@ -157,6 +157,49 @@ focus_window work "$w0"
 expect "after window 0's tab is selected, the row shows win-0, whatever tmux's own window" \
   wait_until 10 status_is work right "win-0"
 
+check T13 "a line too long for the sidebar wraps to two lines, at most (owner decision (b))"
+# At the default sidebar width. A short line first, for the one-line row height.
+t "$sock" set -g status-left-length 500
+t "$sock" set -g status-right-length 500
+t "$sock" set -g status-left 'S'
+t "$sock" set -g status-right 'R'
+wait_until 10 status_is work rowStatusLines 1
+short_row="$(status work rowHeight)"
+info "short line: $(status work rowStatusLines) line(s), status width $(status work rowStatusWidth), row height $short_row"
+expect "a short line is one line" status_is work rowStatusLines 1
+# A line like the owner's: powerline segments, the host name and the date.
+long_left="#[fg=colour231,bg=colour31] petit #[fg=colour31,bg=colour236]$(printf '\356\202\260')#[fg=colour250] ~/src/cmux $(printf '\356\202\261') tl/dogfood "
+long_right="#[fg=colour236]$(printf '\356\202\262')#[fg=colour250,bg=colour236] 17:59 $(printf '\356\202\263') Sat 2026-12-05 "
+t "$sock" set -g status-left "$long_left"
+t "$sock" set -g status-right "$long_right"
+expect "the row has the long line" wait_until 10 status_has work right "2026-12-05"
+wait_until 10 status_is work rowStatusLines 2
+info "long line: $(status work rowStatusLines) line(s), one line $(status work rowStatusLineHeight), status height $(status work rowStatusHeight), row height $(status work rowHeight), break $(status work rowStatusLineBreak)"
+expect "the long line wraps to two lines" status_is work rowStatusLines 2
+expect "it is not cut in the middle" status_is work rowStatusLineBreak wrap
+expect "the hover text is the whole line" \
+  bash -c '[ "$1" = "$2  $3" ]' _ "$(status work rowStatusToolTip)" "$(status work left)" "$(status work right)"
+expect "the row grows by one status line" python3 -I -c '
+import sys
+short, long, line = (float(v) for v in sys.argv[1:4])
+sys.exit(0 if abs((long - short) - line) <= 2 else 1)
+' "${short_row:-0}" "$(status work rowHeight)" "$(status work rowStatusLineHeight)"
+if [ -n "${STATUS_SHOT_DIR:-}" ]; then
+  info "screenshot: $(cli shot --out "$STATUS_SHOT_DIR/status-wrap-default-width.png" 2>&1 | head -c 300)"
+fi
+# A line far too long for two lines stays at two, cut at the end.
+t "$sock" set -g status-left "$(printf 'segment %.0s' $(seq 1 50))"
+t "$sock" set -g status-right 'Sat 2026-12-05'
+expect "the very long line reaches the row" wait_until 10 status_has work left "segment segment"
+wait_until 10 status_is work rowStatusLines 2
+info "very long line: $(status work rowStatusLines) line(s), status height $(status work rowStatusHeight)"
+expect "a very long line stays at two lines" status_is work rowStatusLines 2
+expect "and its hover text is still the whole line" status_has work rowStatusToolTip "Sat 2026-12-05"
+if [ -n "${STATUS_SHOT_DIR:-}" ]; then
+  info "screenshot: $(cli shot --out "$STATUS_SHOT_DIR/status-wrap-very-long.png" 2>&1 | head -c 300)"
+fi
+t "$sock" set -g status-left '#[fg=red]L-#{session_name}'
+
 check T2 "#() output arrives later and fills the row"
 t "$sock" set -g status-interval 1
 t "$sock" set -g status-right '#(sleep 2; echo late)'
