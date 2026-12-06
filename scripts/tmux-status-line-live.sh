@@ -276,6 +276,14 @@ expect "the prototype's tab ids include window 1's tab" status_has other customS
 cli rpc surface.focus "{\"surface_id\":\"$tab\",\"workspace_id\":\"$(status other workspaceId)\"}" >/dev/null 2>&1
 expect "the click selects the other session" wait_until 5 status_is other selected true
 expect "and shows its window 1" wait_until 10 status_is other right "other-1"
+if [ -n "${STATUS_SHOT_DIR:-}" ]; then
+  check T6b "a picture of the prototype sidebar, for the reviewer"
+  t "$sock2" rename-window -t =other:0 "editor"
+  t "$sock2" rename-window -t =other:1 "build"
+  info "select said: $(cli sidebar select tmux-sessions 2>&1 | head -c 200)"
+  sleep 2
+  info "screenshot: $(cli shot --out "$STATUS_SHOT_DIR/tmux-sessions-sidebar.png" 2>&1 | head -c 300)"
+fi
 "$TMUX_BIN" -S "$sock2" kill-server >/dev/null 2>&1
 
 "$TMUX_BIN" -S "$sock" kill-server >/dev/null 2>&1
