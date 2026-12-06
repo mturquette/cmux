@@ -276,6 +276,30 @@ expect "the prototype's tab ids include window 1's tab" status_has other customS
 cli rpc surface.focus "{\"surface_id\":\"$tab\",\"workspace_id\":\"$(status other workspaceId)\"}" >/dev/null 2>&1
 expect "the click selects the other session" wait_until 5 status_is other selected true
 expect "and shows its window 1" wait_until 10 status_is other right "other-1"
+check T6c "the prototype's window-row click, as the file sends it: workspace.select, then surface.focus (review F147)"
+o0="$(t "$sock2" display -p -t =other:0 '#{window_id}')"; o0="${o0#@}"
+wait_until 10 window_surface_known other "$o0"
+tab0="$(window_surface other "$o0")"
+expect "window 0 has a tab" [ -n "$tab0" ]
+cli rpc workspace.select "{\"workspace_id\":\"$(status renamed workspaceId)\"}" >/dev/null 2>&1
+expect "the other session starts unselected again" wait_until 5 status_is other selected false
+# The two commands the window row's button runs, back to back, as the sidebar dispatches them.
+other_ws="$(status other workspaceId)"
+cli rpc workspace.select "{\"workspace_id\":\"$other_ws\"}" >/dev/null 2>&1
+cli rpc surface.focus "{\"surface_id\":\"$tab0\",\"workspace_id\":\"$other_ws\"}" >/dev/null 2>&1
+expect "the click selects the other session" wait_until 5 status_is other selected true
+expect "and shows window 0, not the tab it last had (window 1)" wait_until 10 status_is other right "other-0"
+# Focus restoration after workspace.select would land later; look again after it would have.
+sleep 2
+expect "two seconds later it still shows window 0" status_is other right "other-0"
+# A row whose tab has no id yet: the file's surface.focus then gets an unresolved id and fails;
+# workspace.select alone must still bring the session forward.
+cli rpc workspace.select "{\"workspace_id\":\"$(status renamed workspaceId)\"}" >/dev/null 2>&1
+wait_until 5 status_is other selected false
+cli rpc workspace.select "{\"workspace_id\":\"$other_ws\"}" >/dev/null 2>&1
+out="$(cli rpc surface.focus "{\"surface_id\":\"t.surfaceId\",\"workspace_id\":\"$other_ws\"}" 2>&1)"
+info "surface.focus with an unresolved id said: $(printf '%s' "$out" | head -c 200)"
+expect "with no tab id, the click still selects the session" wait_until 5 status_is other selected true
 if [ -n "${STATUS_SHOT_DIR:-}" ]; then
   check T6b "a picture of the prototype sidebar, for the reviewer"
   t "$sock2" rename-window -t =other:0 "editor"
