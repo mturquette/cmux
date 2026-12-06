@@ -1581,9 +1581,12 @@ extension SidebarWorkspaceRowTableCellView {
         GhosttyConfig.loadForCmux().palette.filter { (0..<16).contains($0.key) }
     }
 
-    /// The view that draws the status line under the row's title.
+    /// The view that draws the status line under the row's title: a line too long for the
+    /// sidebar wraps to a second line, and the end of the second line is cut when even two lines
+    /// are too few (owner decision (b), 2026-12-05). The row grows with it, because the row
+    /// layout measures the view at the sidebar's width.
     static func makeTmuxStatusView() -> SidebarRowTextView {
-        SidebarRowTextView(lines: 1)
+        SidebarRowTextView(lines: 2)
     }
 
     /// Shows `text` in the status view, or hides it when there is none. The hover text is the
@@ -1595,7 +1598,6 @@ extension SidebarWorkspaceRowTableCellView {
             return
         }
         view.attributedStringValue = text
-        view.lineBreakMode = .byTruncatingMiddle
         view.toolTip = hover
     }
 
